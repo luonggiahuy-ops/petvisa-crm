@@ -1,0 +1,41 @@
+/* v1.30 Hoạt động nhân viên (Quản trị, chỉ Admin) */
+.act-card .card-head { margin-bottom: 8px; }
+.act-filter { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 4px 0 10px; }
+.act-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--card-strong); }
+.act-seg button { border: 0; background: transparent; color: var(--heading); padding: 8px 18px; font: inherit; font-weight: 700; min-height: 40px; cursor: pointer; }
+.act-seg button.active { background: var(--orange); color: #fff; }
+.act-nav { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.act-nav input[type="date"], .act-nav input.vn-date { width: 140px; min-height: 40px; }
+.act-nav .small { min-height: 40px; min-width: 40px; }
+.act-range { margin: 4px 0 10px; color: var(--heading); }
+.act-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.act-kpis > div { background: var(--card-strong); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.act-kpis b { font-size: 1.15rem; color: var(--heading); }
+.act-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.act-badge.on { background: #e3f4e6; color: #1d6b2f; }
+.act-badge.off { background: var(--orange-soft); color: var(--heading); }
+.act-badge.none { background: #eee7df; color: var(--muted); }
+.act-note { margin-top: 12px; line-height: 1.45; }
+.act-desk { display: none; }
+.act-mobile { display: flex; flex-direction: column; gap: 10px; }
+.act-user { background: var(--card-strong); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.act-user-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.act-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.act-grid > div { display: flex; flex-direction: column; gap: 2px; }
+.act-grid b { color: var(--ink); }
+.act-bars { display: flex; gap: 6px; align-items: flex-end; height: 64px; margin-top: 10px; }
+.act-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; position: relative; }
+.act-bar i { display: block; width: 100%; max-width: 22px; background: var(--orange-2); border-radius: 4px 4px 0 0; min-height: 0; }
+.act-bar b { font-size: 0.68rem; color: var(--muted); margin-top: 2px; font-weight: 600; }
+.act-table { width: 100%; border-collapse: collapse; }
+.act-table th { text-align: left; font-size: 0.8rem; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.act-table td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.act-table .act-bars { height: 44px; margin: 0; min-width: 150px; }
+@media (min-width: 1024px) {
+  .act-desk { display: block; }
+  .act-mobile { display: none; }
+  .act-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.act-nav .pv-date-wrap { display: inline-block; } .act-nav .pv-date-text { width: 130px; min-height: 40px; }
+.act-nav .pv-date-hint { display: none; }
+.act-card { scroll-margin-top: 76px; }

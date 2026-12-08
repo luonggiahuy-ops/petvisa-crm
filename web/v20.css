@@ -1,0 +1,67 @@
+/* Petvisa CRM v1.21 Đợt 4: accordion chi tiết ca + ô ngày trên lịch. */
+.pv-acc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pv-acc-sec {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card-strong);
+  overflow: hidden;
+}
+.pv-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--heading);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.pv-acc-head:hover { background: var(--orange-soft); }
+.pv-acc-head:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+.pv-acc-title { flex: 0 0 auto; font-size: 15px; }
+.pv-acc-sum {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pv-acc-chev {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--heading);
+  transition: transform 0.15s ease;
+}
+.pv-acc-sec.is-open .pv-acc-chev { transform: rotate(180deg); }
+.pv-acc-body { display: none; padding: 2px 14px 14px; }
+.pv-acc-sec.is-open .pv-acc-body { display: block; }
+.pv-acc-sec.is-open .pv-acc-sum { display: none; }
+.pv-acc-petblock { margin-top: 8px; padding-top: 4px; }
+.pv-acc-petblock > h4 {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--heading);
+}
+.pv-acc-prefix { margin-bottom: 8px; }
+.cal .day[data-cal-date] { cursor: pointer; }
+.cal .day[data-cal-date]:hover { background: rgba(255, 255, 255, 0.95); border-color: var(--orange-2); }
+@media (max-width: 700px) {
+  .pv-acc-head { min-height: 44px; padding: 10px 12px; }
+  .pv-acc-body { padding: 0 12px 12px; }
+  .cal .day[data-cal-date] { min-height: 72px; }
+}

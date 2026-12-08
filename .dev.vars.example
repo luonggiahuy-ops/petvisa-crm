@@ -1,0 +1,7 @@
+# Sao chép thành .dev.vars (file .dev.vars đã được gitignore).
+DEV_BYPASS_AUTH=true
+TEAM_DOMAIN=https://petvisa.cloudflareaccess.com
+POLICY_AUD=dev-placeholder-aud
+
+# Secret ký webhook Tally (local tự đặt; production: npx wrangler secret put TALLY_SIGNING_SECRET)
+TALLY_SIGNING_SECRET=dev-tally-secret-local-only

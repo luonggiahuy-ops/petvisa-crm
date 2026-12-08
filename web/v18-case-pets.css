@@ -1,0 +1,82 @@
+/* Petvisa CRM v1.18: tab bé trong chi tiết ca, cảnh báo 2 bé PETC, chi phí phụ theo bé. */
+.pvcp-wrap { margin: 16px 0 8px; }
+.pvcp-warn {
+  background: var(--warn-soft);
+  border: 1px solid rgba(154, 91, 0, 0.28);
+  color: var(--warn);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+}
+.pvcp-warn strong { color: var(--heading); }
+.pvcp-suggest { margin-top: 6px; font-size: 13px; }
+.pvcp-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+.pvcp-tabs [role="tab"] {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--heading);
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.pvcp-tabs [role="tab"][aria-selected="true"] {
+  background: var(--orange);
+  color: #fff;
+}
+.pvcp-tabs [role="tab"]:hover { background: var(--orange-soft); }
+.pvcp-tabs [role="tab"][aria-selected="true"]:hover { background: var(--orange); }
+.pvcp-tabs .pvcp-add { margin-left: auto; }
+.pvcp-pane { display: none; }
+.pvcp-pane.active { display: block; }
+.pvcp-info { margin: 0 0 12px; }
+.pvcp-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 0 0 8px;
+}
+.pvcp-mode label { margin: 0; font-weight: 700; color: var(--heading); }
+.pvcp-mode select { display: block; margin-top: 4px; min-width: 180px; }
+.pvcp-costs { margin-top: 8px; }
+.pvcp-costs .pvcp-sum { margin: 0 0 8px; }
+.pvcp-cost {
+  border: 1px solid var(--line);
+  background: var(--card-strong);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+}
+.pvcp-cost-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.pvcp-cost-amt { text-align: right; white-space: nowrap; }
+.pvcp-pays { margin: 8px 0 0; padding: 0; list-style: none; }
+.pvcp-pays li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  padding: 3px 0;
+  border-top: 1px dashed var(--line);
+}
+.pvcp-payform, .pvcp-addform { margin-top: 8px; }
+@media (max-width: 720px) {
+  .pvcp-tabs { gap: 4px; }
+  .pvcp-tabs [role="tab"] { padding: 6px 10px; font-size: 13px; }
+  .pvcp-tabs .pvcp-add { margin-left: 0; width: 100%; }
+  .pvcp-cost-head { flex-direction: column; }
+  .pvcp-cost-amt { text-align: left; }
+}

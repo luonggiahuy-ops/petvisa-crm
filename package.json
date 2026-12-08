@@ -1,0 +1,44 @@
+{
+  "name": "petvisa-crm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CRM nội bộ Petvisa — Cloudflare Workers + D1 + R2",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply petvisa-crm --local -y",
+    "db:seed:local": "wrangler d1 execute petvisa-crm --local --file=./seed.sql",
+    "db:seed:reference": "wrangler d1 execute petvisa-crm --remote --file=./seed-reference.sql",
+    "smoke": "bash scripts/smoke.sh",
+    "test:tally": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-unit.ts",
+    "test:passport": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/passport-unit.ts",
+    "test:checklist": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checklist-unit.ts",
+    "test:milestone": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/milestone-unit.ts",
+    "test:case-pets": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/case-pets-unit.ts",
+    "test:dot3": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dot3-unit.ts",
+    "test:stage-flow": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/stage-flow-unit.ts",
+    "test:activity": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/staff-activity-unit.ts",
+    "test:accordion": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/accordion-unit.ts",
+    "test:doc-templates": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/doc-templates-unit.ts",
+    "test:claim": "npx esbuild scripts/case-claim-unit.ts --bundle --platform=node --format=esm --outfile=/tmp/petvisa-claim-unit.mjs --external:node:sqlite --external:node:fs --external:node:path --external:node:url --log-level=error && CLAIM_TEST_ROOT=$PWD node /tmp/petvisa-claim-unit.mjs",
+    "test:onedrive": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/onedrive-unit.ts",
+    "test:tally-notify": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-notify-unit.ts"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "hono": "^4.10.3",
+    "jose": "^6.1.2",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261125.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.168.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261123.1": true
+  }
+}

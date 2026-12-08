@@ -1,0 +1,50 @@
+/* Petvisa CRM v1.43: Bé, Phản ánh, Việc dùng chung nét với trang ca (.drawer.is-case) */
+/* Chủ của bé */
+.pvk-owners { display: flex; flex-direction: column; }
+.pvk-owner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap;
+  padding: 10px 2px; border-bottom: 1px solid var(--line);
+}
+.pvk-owner:last-child { border-bottom: 0; }
+.pvk-owner-main { min-width: 0; flex: 1 1 220px; }
+.pvk-owner-name { font-weight: 800; color: var(--heading); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.pvk-owner-name a { color: var(--orange); text-decoration: none; }
+.pvk-owner-name a:hover { text-decoration: underline; }
+.pvk-owner-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pvk-owner-acts button.small { min-height: 40px; }
+
+/* Danh sách hồ sơ, phản ánh nhẹ hơn */
+.drawer.is-detail .pvk-sec ul.list { margin: 0; }
+.drawer.is-detail .pvk-sec ul.list li {
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 10px 4px;
+}
+.drawer.is-detail .pvk-sec ul.list li:last-child { border-bottom: 0; }
+.drawer.is-detail .pvk-sec ul.list li.clickable:hover { background: var(--orange-soft); border-radius: 10px; }
+
+/* Phản ánh: khối Việc nội bộ và form Xử lý */
+.drawer.is-detail .pv-todo-box {
+  margin: 0 0 20px; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.drawer.is-detail .pv-todo-box .pv-todo-head {
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent;
+  padding: 0 0 6px; margin: 0 0 10px; font-size: 13px; letter-spacing: 0.04em;
+}
+.drawer.is-detail .pv-todo-box .pv-todo-head h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
+.drawer.is-detail .pvk-sec .comments { margin: 0 0 10px; }
+.drawer.is-detail #fTicketEdit { margin-top: 0 !important; }
+.drawer.is-detail #fComment { margin-top: 8px; }
+
+/* Việc (hộp thoại) */
+.pvk-todo { padding: 0; }
+.pvk-todo .pvc-badges { margin: 0 0 14px; }
+.pvk-todo .pvk-main { margin: 0 0 14px; }
+.pvk-todo .pvk-todo-sec { margin: 0 0 14px; }
+.pvk-todo .pvk-lab {
+  display: flex; align-items: center; margin: 0 0 8px; padding: 0 0 6px;
+  border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 800; letter-spacing: 0.04em; color: var(--heading);
+}
+.pvk-todo .pvc-notes { margin: 0; font-weight: 500; white-space: pre-wrap; }
+.pvk-todo .row-actions { margin-top: 4px; }
+.modal:has(.pvk-todo) #modalTitle { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.modal:has(.pvk-todo) #modalBody .pvk-todo .pvc-row dd a { color: var(--orange); font-weight: 700; text-decoration: none; }
+.modal:has(.pvk-todo) #modalBody .pvk-todo .pvc-row dd a:hover { text-decoration: underline; }

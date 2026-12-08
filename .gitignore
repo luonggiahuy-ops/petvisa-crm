@@ -1,0 +1,44 @@
+# Dependencies / build
+node_modules/
+dist/
+build/
+coverage/
+
+# Cloudflare / Miniflare local state
+.wrangler/
+.mf/
+
+# Local secrets (keep .dev.vars.example: placeholders only)
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+
+# Database dumps, backups, local D1 copies (may contain real customer data)
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.dump
+*backup*.sql
+!migrations/*.sql
+prod-*.sql
+*-prod*.sql
+backups/
+*-backups/
+*-state/
+
+# Screenshots
+screenshots/
+*-shots/
+*.screenshot.png
+
+# Logs / OS
+*.log
+logs/
+.DS_Store
+
+# Tally test fixture with signed Tally access links and a prod test customer's phone/email
+scripts/fixtures/tally-mezzey-test.json

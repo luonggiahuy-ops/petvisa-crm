@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#C2410C" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Petvisa" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>Petvisa CRM</title>
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <script src="/home-boot.js"></script>
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/v16.css" />
+    <link rel="stylesheet" href="/v17.css" />
+    <link rel="stylesheet" href="/v17-ui.css" />
+    <link rel="stylesheet" href="/v17-chrome.css" />
+    <link rel="stylesheet" href="/v17-travel.css" />
+    <link rel="stylesheet" href="/v18-cases.css" />
+    <link rel="stylesheet" href="/v18-case-pets.css" />
+    <link rel="stylesheet" href="/v19-ops.css" />
+    <link rel="stylesheet" href="/v20.css" />
+    <link rel="stylesheet" href="/v21.css" />
+    <link rel="stylesheet" href="/v22.css" />
+    <link rel="stylesheet" href="/v23.css" />
+    <link rel="stylesheet" href="/v24.css" />
+    <link rel="stylesheet" href="/v25.css" />
+    <link rel="stylesheet" href="/v26.css" />
+    <link rel="stylesheet" href="/v27.css" />
+    <link rel="stylesheet" href="/v28-onedrive.css" />
+    <link rel="stylesheet" href="/v30-work.css" />
+    <link rel="stylesheet" href="/v31-customer.css" />
+    <link rel="stylesheet" href="/v32-case.css" />
+    <link rel="stylesheet" href="/v33-detail.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <strong>Petvisa CRM</strong>
+        <span>Khách hàng, hồ sơ thú cưng và vận hành nội bộ</span>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Mục chính">
+        <a href="#dashboard" data-view="dashboard" title="Trang chủ" aria-label="Trang chủ"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.2 11.2 12 4.3l7.8 6.9V19.4a1.3 1.3 0 0 1-1.3 1.3h-4.3v-5.4H9.8v5.4H5.5a1.3 1.3 0 0 1-1.3-1.3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="nav-label">Trang chủ</span></a>
+        <a href="#customers" data-view="customers" title="Khách" aria-label="Khách"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.6 19.2v-1.1A4.4 4.4 0 0 1 8 13.7h2a4.4 4.4 0 0 1 4.4 4.4v1.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.6" cy="9.1" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.8 13.8h1.1a3.8 3.8 0 0 1 3.8 3.8v1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nav-label">Khách</span></a>
+        <a href="#cases" data-view="cases" title="Ca" aria-label="Ca"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 8.2A1.6 1.6 0 0 1 5.2 6.6h3.8l1.5 1.8H18.8A1.6 1.6 0 0 1 20.4 10v8.2a1.6 1.6 0 0 1-1.6 1.6H5.2A1.6 1.6 0 0 1 3.6 18.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="nav-label">Ca</span></a>
+        <a href="#tickets" data-view="tickets" title="Phản ánh" aria-label="Phản ánh"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4.5h6a1 1 0 0 1 1 1V6.2h2.1A1.4 1.4 0 0 1 19.5 7.6v11.5a1.4 1.4 0 0 1-1.4 1.4H5.9A1.4 1.4 0 0 1 4.5 19.1V7.6A1.4 1.4 0 0 1 5.9 6.2H8V5.5a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.2 13.1 10.4 15.2 16 9.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="nav-label">Phản ánh</span></a>
+        <button type="button" class="tab-more" id="btnMore" title="Thêm" aria-label="Thêm" aria-expanded="false" aria-controls="morePanel"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="17.5" cy="12" r="1.7" fill="currentColor"/></svg><span class="nav-label">Thêm</span></button>
+      </nav>
+      <div class="gsearch" role="search">
+        <div class="gsearch-row">
+          <div class="gsearch-field">
+            <input id="gSearch" type="search" autocomplete="off" placeholder="Tìm SĐT, bé, hồ sơ…" aria-label="Tìm nhanh: SĐT, chip, tên bé, mã hồ sơ, ba mẹ" />
+            <kbd class="gsearch-hint" title="Bấm / để tìm nhanh" aria-hidden="true">/</kbd>
+          </div>
+          <div id="gSearchTools" class="gsearch-tools" hidden></div>
+        </div>
+        <div id="gResults" class="gresults"></div>
+      </div>
+      <div class="who">
+        <button id="btnBell" class="ghost bell" type="button" title="Thông báo nhắc việc">Thông báo <span class="tab-badge" id="bellBadge"></span></button>
+        <button id="btnNewCustomer" class="primary" type="button">Khách mới</button>
+        <select id="devUser" title="Tài khoản dev (chỉ local)"></select>
+        <div id="meLabel" class="muted">Đang tải...</div>
+      </div>
+    </header>
+    <nav class="more-panel" id="morePanel" hidden>
+      <div class="more-card">
+        <h2>Thêm</h2>
+        <div class="more-links" id="moreLinks"></div>
+        <button type="button" class="ghost pv-x" id="moreClose" aria-label="Đóng" title="Đóng"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </nav>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Điều hướng điện thoại">
+      <a href="#cases" data-view="cases" title="Ca" aria-label="Ca"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 8.2A1.6 1.6 0 0 1 5.2 6.6h3.8l1.5 1.8H18.8A1.6 1.6 0 0 1 20.4 10v8.2a1.6 1.6 0 0 1-1.6 1.6H5.2A1.6 1.6 0 0 1 3.6 18.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="nav-label">Ca</span></a>
+      <a href="#customers" data-view="customers" title="Khách" aria-label="Khách" class="active"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.6 19.2v-1.1A4.4 4.4 0 0 1 8 13.7h2a4.4 4.4 0 0 1 4.4 4.4v1.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16.6" cy="9.1" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.8 13.8h1.1a3.8 3.8 0 0 1 3.8 3.8v1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nav-label">Khách</span></a>
+      <a href="#mywork" data-view="mywork" title="Việc" aria-label="Việc"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="4.5" width="14" height="16" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9.2h8M8 12.6h8M8 16h5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="nav-label">Việc</span></a>
+      <button type="button" data-more id="btnMoreBottom" title="Thêm" aria-label="Thêm"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="17.5" cy="12" r="1.7" fill="currentColor"/></svg><span class="nav-label">Thêm</span></button>
+    </nav>
+
+    <div class="install-bar" id="installBar" hidden>
+      <div class="install-copy">
+        <strong>Cài ứng dụng</strong>
+        <p class="install-ios-hint" id="installIosHint" hidden>Trên iPhone hoặc iPad: bấm Chia sẻ, rồi chọn Thêm vào Màn hình chính.</p>
+        <p class="install-ios-hint" id="installGuideHint" hidden>Trên Chrome hoặc Edge: mở menu trình duyệt, rồi chọn Cài ứng dụng hoặc Thêm vào màn hình chính. Trên iPhone hoặc iPad: bấm Chia sẻ, rồi chọn Thêm vào Màn hình chính.</p>
+      </div>
+      <div class="install-actions">
+        <button type="button" class="primary" id="btnInstall">Cài ứng dụng</button>
+        <button type="button" class="ghost pv-x" id="installDismiss" aria-label="Đóng" title="Đóng"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+
+    <main>
+      <p class="error" id="error"></p>
+      <section class="view" id="view-dashboard"></section>
+      <section class="view" id="view-customers"></section>
+      <section class="view" id="view-cases"></section>
+      <section class="view" id="view-tickets"></section>
+      <section class="view" id="view-tasks"></section>
+      <section class="view" id="view-calendar"></section>
+      <section class="view" id="view-gantt"></section>
+      <section class="view" id="view-commissions"></section>
+      <section class="view" id="view-finance"></section>
+      <section class="view" id="view-tally"></section>
+      <section class="view" id="view-admin"></section>
+      <section class="view" id="view-docs"></section>
+      <section class="view" id="view-mywork"></section>
+      <section class="view" id="view-notifications"></section>
+    </main>
+
+    <aside class="drawer" id="drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <h2 id="drawerTitle">Chi tiết</h2>
+        <button type="button" class="ghost pv-x" id="drawerClose" aria-label="Đóng" title="Đóng"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="modal" id="modal" aria-hidden="true">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="modalTitle"></h2>
+          <button type="button" class="ghost pv-x" id="modalClose" aria-label="Đóng" title="Đóng"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        </div>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+    <div id="pvProgress" hidden role="progressbar" aria-hidden="true"><div class="pv-progress-bar"></div></div>
+    <div class="toast" id="toast"></div>
+
+    <button type="button" class="crm-fab" id="crmFab" aria-label="Thêm mới" title="Thêm mới" aria-haspopup="menu"><svg class="nav-ico" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <div class="crm-kebab" id="crmKebab" hidden></div>
+
+    <script src="/home-boot.js"></script>
+    <script src="/config.js"></script>
+    <script src="/app.js"></script>
+    <script src="/v14.js"></script>
+    <script src="/v15.js"></script>
+    <script src="/v16.js"></script>
+    <script src="/v17.js"></script>
+    <script src="/v17-ui.js"></script>
+    <script src="/pet-line.js"></script>
+    <script src="/v17-req.js"></script>
+    <script src="/v17-upload.js"></script>
+    <script src="/v17-chrome.js"></script>
+    <script src="/v17-travel.js"></script>
+    <script src="/v18-cases.js"></script>
+    <script src="/v18-files.js"></script>
+    <script src="/v18-signup.js"></script>
+    <script src="/v18-archive.js"></script>
+    <script src="/v18-pets.js"></script>
+    <script src="/v18-customers.js"></script>
+    <script src="/v18-icons.js"></script>
+    <script src="/v18-airports.js"></script>
+    <script src="/v18-mywork.js"></script>
+    <script src="/v18-assign.js"></script>
+    <script src="/v18-case-pets.js"></script>
+    <script src="/v19-ops.js"></script>
+    <script src="/v20-logic.js"></script>
+    <script src="/v20.js"></script>
+    <script src="/v21-doc-templates.js"></script>
+    <script src="/v22-claim.js"></script>
+    <script src="/v23.js"></script>
+    <script src="/v24-activity.js"></script>
+    <script src="/v25-stagebar.js"></script>
+    <script src="/v26-onedrive.js"></script>
+    <script src="/v27-dest.js"></script>
+    <script src="/v29-hidden.js"></script>
+    <script src="/v30-work.js"></script>
+    <script src="/v32-case.js"></script>
+    <script src="/v33-detail.js"></script>
+  </body>
+</html>

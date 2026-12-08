@@ -1,0 +1,27 @@
+/* Template checklist + nhãn Bắt buộc */
+.pv-req-badge {
+  background: #efe4d4;
+  color: #6b3f12;
+  border: 1px solid #d8b48a;
+  font-weight: 600;
+}
+.pv-opt-badge {
+  background: #f3f1ee;
+  color: #5c584f;
+  border: 1px solid #d7d2c8;
+}
+button.pv-req-badge, button.pv-opt-badge {
+  cursor: pointer;
+  font: inherit;
+}
+.pv-dtpl-table { width: 100%; border-collapse: collapse; }
+.pv-dtpl-table th, .pv-dtpl-table td { padding: 0.55rem 0.45rem; border-bottom: 1px solid var(--line, #e6e1d8); vertical-align: top; }
+.pv-dtpl-table tbody tr[data-dtpl] { cursor: pointer; }
+.pv-dtpl-dests { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.25rem 0.8rem; border: 1px solid var(--line, #e6e1d8); padding: 0.6rem 0.8rem; }
+.pv-dtpl-dest { display: flex; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
+.pv-kind-pill.domestic { background: #e8eef5; color: #2c4a6e; }
+@media (max-width: 720px) {
+  .pv-dtpl-table thead { display: none; }
+  .pv-dtpl-table tr { display: block; padding: 0.6rem 0; border-bottom: 1px solid var(--line, #e6e1d8); }
+  .pv-dtpl-table td { display: block; border: 0; padding: 0.15rem 0; }
+}

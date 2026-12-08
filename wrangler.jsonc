@@ -1,0 +1,50 @@
+/**
+ * Cấu hình Wrangler cho CRM Petvisa.
+ * Thay database_id và các biến TEAM_DOMAIN / POLICY_AUD sau khi tạo D1
+ * và ứng dụng Cloudflare Access trên tài khoản Cloudflare MỚI của Petvisa.
+ * Không commit secret. Dùng .dev.vars cho môi trường local.
+ */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "petvisa-crm-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "petvisa-crm",
+      // Thay bằng UUID thật sau lệnh: npx wrangler d1 create petvisa-crm --location=apac
+      "database_id": "107095b9-bfdc-461b-998f-601bdf843503",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "petvisa-crm-files"
+    }
+  ],
+  "assets": {
+    "directory": "./web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/health", "/tra-cuu", "/tra-cuu/*", "/khao-sat", "/khao-sat/*"]
+  },
+  // Nhắc việc hằng ngày 07:30 giờ Việt Nam (00:30 UTC).
+  // Email: chưa bật. Khi petvisa.vn đã onboard Email Sending trong CÙNG tài khoản, thêm:
+  //   "send_email": [{ "name": "EMAIL", "remote": true }]
+  // rồi bật email_enabled trong Quản trị > Nhắc việc. Xem HUONG-DAN-SETUP mục 16.
+  // Sao lưu D1 -> R2: Chủ nhật 02:00-03:55 giờ Việt Nam (thứ bảy 19:00-20:55 UTC), mỗi 5 phút chạy tiếp một phần.
+  "triggers": { "crons": ["30 0 * * *", "*/5 19-20 * * 6"] },
+  "vars": {
+    "TEAM_DOMAIN": "https://late-disk-d5dd.cloudflareaccess.com",
+    "POLICY_AUD": "f0f28f007134969f2c9f5fcd55ba5c744e12ea52ae705937921adce429d6d669",
+    "DEV_BYPASS_AUTH": "false",
+    "MS_TENANT_ID": "28f33ce1-70e4-4850-9b5a-bf9d2b80c2b7",
+    "MS_CLIENT_ID": "427310a7-2dd1-4937-887f-e91c7759b0b1",
+    "MS_DRIVE_USER": "huy.luong@petvisa.vn",
+    "VAPID_SUBJECT": "mailto:it@petvisa.vn",
+    "VAPID_PUBLIC_KEY": "BGAX9cS7B1yrJcRmPgmlqcbs1C8L2rW0a4AzPi9tk47O3NLBWwUj6ZcitSzgq8DN2afeJH032xe6Q6Y-jdwfXfo"
+  }
+}

@@ -1,0 +1,69 @@
+/* Đợt 3: loại ca, nguồn HH, lịch sử thông báo, nút thông báo đẩy. */
+.pv-ops-box {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #e6ddd4);
+  border-radius: 12px;
+  background: #fffaf5;
+}
+.pv-ops-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+@media (max-width: 720px) {
+  .pv-ops-row { grid-template-columns: 1fr; }
+}
+.pv-ops-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pv-ops-flags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.pv-kind-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #efe7dc;
+  color: #5c4a3a;
+}
+.pv-kind-pill.import { background: #e7f0ea; color: #2d5a45; }
+.pv-hh-miss {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fde8d4;
+  color: #8a4b12;
+}
+.pv-hh-miss.soft { font-weight: 600; background: #f3efe8; color: #5c4a3a; }
+.pv-ops-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.pvn-wrap { max-width: 920px; }
+.pvn-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pvn-push { margin: 12px 0; }
+.pvn-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.pvn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pvn-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #e6ddd4);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.pvn-item:hover, .pvn-item:focus { outline: none; border-color: #c9b5a2; }
+.pvn-item.unread { background: #fff6ec; border-color: #e8c9a8; }
+.pvn-item.done { opacity: 0.72; }
+.pvn-item.danger { border-left: 3px solid #c44; }
+.pvn-item.warn { border-left: 3px solid #d4880f; }
+.pvn-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pvn-kind { font-size: 11px; color: #7a6758; text-transform: none; }
+.pvn-body { font-size: 13px; color: #4a3c32; }
+.pvn-meta { font-size: 12px; color: #7a6758; white-space: nowrap; }
+@media (max-width: 720px) {
+  .pvn-item { flex-direction: column; }
+  .pvn-meta { white-space: normal; }
+}

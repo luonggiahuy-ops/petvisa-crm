@@ -1,0 +1,295 @@
+import { Hono } from "hono";
+import { writeAudit } from "../lib/audit";
+import { all, first, run } from "../lib/db";
+import { newId, nowIso } from "../lib/ids";
+import type { AppUser } from "../lib/types";
+import { hasPerm } from "../lib/permissions";
+import { assertViewerCanAccessAny, petOwnerIds, referredCustomerIds } from "../lib/scope";
+import { MAX_ATTACHMENT_BYTES, allowedFileType, contentDisposition, safeName } from "../lib/files";
+import { requirePerm } from "../middleware/rbac";
+
+type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
+
+const attachments = new Hono<AppEnv>();
+
+type Target = { case_id: string | null; pet_id: string | null; document_id: string | null; checklist_item_id: string | null; customer_id: string | null };
+
+function httpError(status: number, message: string): Error {
+  const err = new Error(message);
+  (err as Error & { status: number }).status = status;
+  return err;
+}
+
+/** Kiểm tra case / bé / mục checklist tồn tại, khớp nhau, và người xem được phép (đối tác chỉ khách mình giới thiệu). */
+async function resolveTarget(db: D1Database, user: AppUser, input: Record<string, unknown>): Promise<Target> {
+  let caseId = input.case_id ? String(input.case_id) : null;
+  let petId = input.pet_id ? String(input.pet_id) : null;
+  const documentId = input.document_id ? String(input.document_id) : null;
+  const checklistItemId = input.checklist_item_id ? String(input.checklist_item_id) : null;
+  if (checklistItemId) {
+    const it = await first<{ case_id: string }>(db, "SELECT case_id FROM case_checklist_items WHERE id = ?", checklistItemId);
+    if (!it) throw httpError(404, "Không tìm thấy mục checklist");
+    if (caseId && caseId !== it.case_id) throw httpError(400, "Mục checklist không thuộc hồ sơ này");
+    caseId = it.case_id;
+  }
+  if (documentId) {
+    const doc = await first<{ case_id: string; pet_id: string | null }>(db, "SELECT case_id, pet_id FROM documents WHERE id = ?", documentId);
+    if (!doc) throw httpError(404, "Không tìm thấy mục tài liệu");
+    if (caseId && caseId !== doc.case_id) throw httpError(400, "Mục tài liệu không thuộc hồ sơ này");
+    caseId = doc.case_id;
+    petId = petId || doc.pet_id;
+  }
+  const customerId = input.customer_id ? String(input.customer_id) : null;
+  if (!caseId && !petId && !customerId) throw httpError(400, "Cần chọn tệp thuộc ca, bé hoặc khách");
+  const allowed = await referredCustomerIds(db, user);
+  if (customerId && !caseId && !petId) {
+    // v1.9: tệp gắn trực tiếp với ba mẹ (khách).
+    const cu = await first(db, "SELECT id FROM customers WHERE id = ?", customerId);
+    if (!cu) throw httpError(404, "Không tìm thấy khách");
+    assertViewerCanAccessAny([customerId], allowed);
+    return { case_id: null, pet_id: null, document_id: null, checklist_item_id: null, customer_id: customerId };
+  }
+  if (caseId) {
+    const cs = await first<{ customer_id: string; pet_id: string }>(db, "SELECT customer_id, pet_id FROM cases WHERE id = ?", caseId);
+    if (!cs) throw httpError(404, "Không tìm thấy hồ sơ");
+    if (petId && petId !== cs.pet_id) throw httpError(400, "Bé không thuộc hồ sơ này");
+    petId = petId || cs.pet_id;
+    assertViewerCanAccessAny([cs.customer_id], allowed);
+  } else if (petId) {
+    const pet = await first(db, "SELECT id FROM pets WHERE id = ?", petId);
+    if (!pet) throw httpError(404, "Không tìm thấy bé");
+    assertViewerCanAccessAny(await petOwnerIds(db, petId), allowed);
+  }
+  return { case_id: caseId, pet_id: petId, document_id: documentId, checklist_item_id: checklistItemId, customer_id: null };
+}
+
+/** Gắn tệp vào mục checklist: mục đang "thiếu" tự chuyển "đã nhận". */
+async function markChecklistReceived(db: D1Database, user: AppUser, itemId: string | null): Promise<void> {
+  if (!itemId) return;
+  const now = nowIso();
+  await run(
+    db,
+    "UPDATE case_checklist_items SET status = 'received', received_at = COALESCE(received_at, ?), updated_by = ?, updated_at = ? WHERE id = ? AND status = 'missing'",
+    now, user.id, now, itemId,
+  );
+}
+
+async function assertCanSee(db: D1Database, user: AppUser, row: { case_id: string | null; pet_id: string | null; customer_id?: string | null; tally_submission_id?: string | null }): Promise<void> {
+  const allowed = await referredCustomerIds(db, user);
+  if (!row.case_id && !row.pet_id && row.customer_id) {
+    if (allowed) assertViewerCanAccessAny([row.customer_id], allowed);
+    return;
+  }
+  if (!row.case_id && !row.pet_id) {
+    // Chỉ gắn với hồ sơ Tally chưa xử lý: cần quyền tally.review.
+    if (!hasPerm(user, "tally.review")) throw httpError(404, "Không tìm thấy tệp");
+    return;
+  }
+  if (!allowed) return;
+  const ids: string[] = [];
+  if (row.case_id) {
+    const cs = await first<{ customer_id: string }>(db, "SELECT customer_id FROM cases WHERE id = ?", row.case_id);
+    if (cs) ids.push(cs.customer_id);
+  }
+  if (row.pet_id) ids.push(...(await petOwnerIds(db, row.pet_id)));
+  assertViewerCanAccessAny(ids, allowed);
+}
+
+const LIST_SELECT = `SELECT a.id, a.kind, a.case_id, a.pet_id, a.document_id, a.tally_submission_id, a.label, a.url,
+       a.file_name, a.content_type, a.size_bytes, a.source, a.created_at, a.deleted_at, a.delete_reason, a.checklist_item_id, a.generated_kind,
+       u.full_name AS uploaded_by_name, du.full_name AS deleted_by_name, d.title AS document_title, d.doc_type
+  FROM attachments a
+  LEFT JOIN users u ON u.id = a.uploaded_by
+  LEFT JOIN users du ON du.id = a.deleted_by
+  LEFT JOIN documents d ON d.id = a.document_id`;
+
+/** Tệp của khách (bảng customer_attachments, 0013): cùng dạng dữ liệu với attachments. */
+const CUSTOMER_SELECT = `SELECT a.id, a.kind, NULL AS case_id, NULL AS pet_id, NULL AS document_id, NULL AS tally_submission_id, a.customer_id, a.label, a.url,
+       a.file_name, a.content_type, a.size_bytes, a.source, a.created_at, a.deleted_at, a.delete_reason, NULL AS checklist_item_id, NULL AS generated_kind,
+       u.full_name AS uploaded_by_name, du.full_name AS deleted_by_name, NULL AS document_title, NULL AS doc_type
+  FROM customer_attachments a
+  LEFT JOIN users u ON u.id = a.uploaded_by
+  LEFT JOIN users du ON du.id = a.deleted_by`;
+
+/** Tìm tệp theo id ở attachments, nếu không có thì ở customer_attachments. */
+async function findAttachment(db: D1Database, id: string): Promise<{ row: Record<string, string | null>; table: "attachments" | "customer_attachments" } | null> {
+  const a = await first<Record<string, string | null>>(db, "SELECT * FROM attachments WHERE id = ?", id);
+  if (a) return { row: a, table: "attachments" };
+  const b = await first<Record<string, string | null>>(db, "SELECT * FROM customer_attachments WHERE id = ?", id);
+  return b ? { row: b, table: "customer_attachments" } : null;
+}
+
+attachments.get("/", async (c) => {
+  const user = c.get("user");
+  const q = c.req.query();
+  const clauses: string[] = [];
+  const params: unknown[] = [];
+  if (q.tally_submission_id) {
+    if (!hasPerm(user, "tally.review")) return c.json({ ok: false, error: "Không đủ quyền" }, 403);
+    clauses.push("a.tally_submission_id = ?");
+    params.push(q.tally_submission_id);
+  } else {
+    const target = await resolveTarget(c.env.DB, user, { case_id: q.case_id, pet_id: q.pet_id, document_id: q.document_id, customer_id: q.customer_id });
+    if (target.customer_id) {
+      const showDel = q.include_deleted === "1" && hasPerm(user, "documents.delete");
+      const rows = await all(
+        c.env.DB,
+        `${CUSTOMER_SELECT} WHERE a.customer_id = ?${showDel ? "" : " AND a.deleted_at IS NULL"} ORDER BY a.created_at DESC`,
+        target.customer_id,
+      );
+      return c.json({ ok: true, data: rows });
+    }
+    if (q.document_id) {
+      clauses.push("a.document_id = ?");
+      params.push(target.document_id);
+    } else if (q.case_id) {
+      clauses.push("(a.case_id = ? OR (a.case_id IS NULL AND a.pet_id = ?))");
+      params.push(target.case_id, target.pet_id);
+    } else {
+      clauses.push("a.pet_id = ?");
+      params.push(target.pet_id);
+    }
+  }
+  const showDeleted = q.include_deleted === "1" && hasPerm(user, "documents.delete");
+  if (!showDeleted) clauses.push("a.deleted_at IS NULL");
+  const rows = await all(c.env.DB, `${LIST_SELECT} WHERE ${clauses.join(" AND ")} ORDER BY a.created_at DESC`, ...params);
+  return c.json({ ok: true, data: rows });
+});
+
+/** Tải tệp (multipart: file, case_id / pet_id / document_id, label) hoặc gắn link (JSON: kind=link, url, label). */
+attachments.post("/", requirePerm("documents.upload"), async (c) => {
+  const user = c.get("user");
+  const ct = c.req.header("content-type") || "";
+  const now = nowIso();
+  if (ct.includes("multipart/form-data")) {
+    const declared = Number(c.req.header("content-length") || 0);
+    if (declared > MAX_ATTACHMENT_BYTES + 1024 * 1024) return c.json({ ok: false, error: "Tệp vượt quá 25 MB" }, 413);
+    const form = await c.req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) return c.json({ ok: false, error: "Thiếu tệp" }, 400);
+    if (file.size > MAX_ATTACHMENT_BYTES) return c.json({ ok: false, error: "Tệp vượt quá 25 MB" }, 413);
+    const mime = allowedFileType(file.name, file.type);
+    if (!mime) return c.json({ ok: false, error: "Chỉ nhận PDF, JPG, PNG, HEIC, DOC, DOCX" }, 415);
+    const input: Record<string, unknown> = {};
+    for (const k of ["case_id", "pet_id", "document_id", "checklist_item_id", "customer_id", "label"]) {
+      const v = form.get(k);
+      if (typeof v === "string" && v.trim()) input[k] = v.trim();
+    }
+    const target = await resolveTarget(c.env.DB, user, input);
+    const id = newId("att");
+    const key = `attachments/${target.case_id ? `cases/${target.case_id}` : target.pet_id ? `pets/${target.pet_id}` : `customers/${target.customer_id}`}/${id}/${safeName(file.name)}`;
+    await c.env.FILES.put(key, await file.arrayBuffer(), {
+      httpMetadata: { contentType: mime },
+      customMetadata: { attachmentId: id, originalName: file.name, uploadedBy: user.id },
+    });
+    const rec = {
+      id,
+      kind: "file",
+      ...target,
+      label: input.label ? String(input.label) : file.name,
+      r2_key: key,
+      file_name: file.name,
+      content_type: mime,
+      size_bytes: file.size,
+      source: "upload",
+      uploaded_by: user.id,
+      created_at: now,
+    };
+    if (rec.customer_id) {
+      await run(
+        c.env.DB,
+        `INSERT INTO customer_attachments (id, customer_id, kind, label, r2_key, file_name, content_type, size_bytes, source, uploaded_by, created_at)
+         VALUES (?, ?, 'file', ?, ?, ?, ?, ?, 'upload', ?, ?)`,
+        id, rec.customer_id, rec.label, key, rec.file_name, mime, rec.size_bytes, user.id, now,
+      );
+    } else {
+      await run(
+        c.env.DB,
+        `INSERT INTO attachments (id, kind, case_id, pet_id, document_id, checklist_item_id, label, r2_key, file_name, content_type, size_bytes, source, uploaded_by, created_at)
+         VALUES (?, 'file', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'upload', ?, ?)`,
+        id, rec.case_id, rec.pet_id, rec.document_id, rec.checklist_item_id, rec.label, key, rec.file_name, mime, rec.size_bytes, user.id, now,
+      );
+    }
+    await markChecklistReceived(c.env.DB, user, rec.checklist_item_id);
+    await writeAudit(c.env.DB, {
+      user, action: "upload", entityType: "attachment", entityId: id, caseId: rec.case_id,
+      summary: `Tải tệp ${file.name} (${Math.round(file.size / 1024)} KB)`, after: { ...rec, r2_key: undefined }, request: c.req.raw,
+    });
+    return c.json({ ok: true, data: rec }, 201);
+  }
+  const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
+  const url = String(body.url || "").trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return c.json({ ok: false, error: "Link không hợp lệ (cần http:// hoặc https://)" }, 400);
+  }
+  if (!["http:", "https:"].includes(parsed.protocol)) return c.json({ ok: false, error: "Link phải bắt đầu bằng http:// hoặc https://" }, 400);
+  const target = await resolveTarget(c.env.DB, user, body);
+  const id = newId("att");
+  const isTally = /(^|\.)tally\.so$/i.test(parsed.hostname);
+  const label = String(body.label || "").trim() || (isTally ? "Bài nộp Tally" : parsed.hostname);
+  const rec = { id, kind: "link", ...target, label, url: parsed.toString(), source: "link", uploaded_by: user.id, created_at: now };
+  if (rec.customer_id) {
+    await run(
+      c.env.DB,
+      `INSERT INTO customer_attachments (id, customer_id, kind, label, url, source, uploaded_by, created_at) VALUES (?, ?, 'link', ?, ?, 'link', ?, ?)`,
+      id, rec.customer_id, label, rec.url, user.id, now,
+    );
+  } else {
+    await run(
+      c.env.DB,
+      `INSERT INTO attachments (id, kind, case_id, pet_id, document_id, checklist_item_id, label, url, source, uploaded_by, created_at)
+       VALUES (?, 'link', ?, ?, ?, ?, ?, ?, 'link', ?, ?)`,
+      id, rec.case_id, rec.pet_id, rec.document_id, rec.checklist_item_id, label, rec.url, user.id, now,
+    );
+  }
+  await markChecklistReceived(c.env.DB, user, rec.checklist_item_id);
+  await writeAudit(c.env.DB, {
+    user, action: "link", entityType: "attachment", entityId: id, caseId: rec.case_id,
+    summary: `Gắn link hồ sơ: ${label}`, after: rec, request: c.req.raw,
+  });
+  return c.json({ ok: true, data: rec }, 201);
+});
+
+/** Tải tệp qua Worker (kiểm quyền, không lộ URL R2). */
+attachments.get("/:id/download", async (c) => {
+  const user = c.get("user");
+  const found = await findAttachment(c.env.DB, c.req.param("id"));
+  const row = found?.row;
+  if (!row || row.deleted_at) return c.json({ ok: false, error: "Không tìm thấy tệp" }, 404);
+  await assertCanSee(c.env.DB, user, { case_id: row.case_id ?? null, pet_id: row.pet_id ?? null, customer_id: row.customer_id ?? null, tally_submission_id: row.tally_submission_id ?? null });
+  if (row.kind === "link") return c.json({ ok: true, data: { url: row.url, label: row.label } });
+  if (!row.r2_key) return c.json({ ok: false, error: "Tệp chưa có nội dung" }, 404);
+  const obj = await c.env.FILES.get(row.r2_key);
+  if (!obj) return c.json({ ok: false, error: "Không tìm thấy tệp trên R2" }, 404);
+  const headers = new Headers();
+  headers.set("Content-Type", row.content_type || obj.httpMetadata?.contentType || "application/octet-stream");
+  headers.set("Content-Disposition", contentDisposition(row.file_name || "file", c.req.query("inline") === "1"));
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  if (obj.size) headers.set("Content-Length", String(obj.size));
+  return new Response(obj.body, { headers });
+});
+
+/** Xóa mềm: ẩn khỏi danh sách, giữ tệp trên R2 và ghi audit. */
+attachments.delete("/:id", requirePerm("documents.delete"), async (c) => {
+  const user = c.get("user");
+  const id = c.req.param("id");
+  const found = await findAttachment(c.env.DB, id);
+  const row = found?.row;
+  if (!found || !row || row.deleted_at) return c.json({ ok: false, error: "Không tìm thấy tệp" }, 404);
+  await assertCanSee(c.env.DB, user, { case_id: row.case_id ?? null, pet_id: row.pet_id ?? null, customer_id: row.customer_id ?? null, tally_submission_id: row.tally_submission_id ?? null });
+  const body = await c.req.json<{ reason?: string }>().catch(() => ({} as { reason?: string }));
+  const now = nowIso();
+  await run(c.env.DB, `UPDATE ${found.table} SET deleted_at = ?, deleted_by = ?, delete_reason = ? WHERE id = ?`, now, user.id, body.reason ? String(body.reason) : null, id);
+  await writeAudit(c.env.DB, {
+    user, action: "delete", entityType: "attachment", entityId: id, caseId: row.case_id ?? null,
+    summary: `Xóa ${row.kind === "link" ? "link" : "tệp"} ${row.label || row.file_name || id}`, before: { ...row, r2_key: undefined },
+    after: { deleted_at: now, reason: body.reason ?? null }, request: c.req.raw,
+  });
+  return c.json({ ok: true, data: { id, deleted_at: now } });
+});
+
+export { attachments };

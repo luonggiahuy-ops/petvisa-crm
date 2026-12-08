@@ -1,0 +1,46 @@
+/* Hộ chiếu và vé máy bay ba mẹ trên hồ sơ khách */
+.travel-sec { margin-top: 18px; }
+.travel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.travel-head h3 { margin: 0; }
+.travel-cards {
+  display: grid;
+  gap: 10px;
+}
+.travel-card {
+  background: #fff;
+  border: 1px solid #ead9c8;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.travel-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+}
+.travel-kv {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.travel-kv dt { color: #7a5a40; font-weight: 600; }
+.travel-kv dd { margin: 0; }
+.travel-actions { margin-top: 10px; gap: 8px; }
+.travel-actions button,
+.travel-actions a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 1023px) {
+  .travel-kv { grid-template-columns: 6.8rem 1fr; }
+}

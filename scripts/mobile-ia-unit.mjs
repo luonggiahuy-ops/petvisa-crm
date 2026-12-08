@@ -1,0 +1,24 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const html = readFileSync(join(root, "web/index.html"), "utf8");
+const v16 = readFileSync(join(root, "web/v16.js"), "utf8");
+const cases = readFileSync(join(root, "web/v18-cases.js"), "utf8");
+const sw = readFileSync(join(root, "web/sw.js"), "utf8");
+const due = readFileSync(join(root, "src/lib/due-work.ts"), "utf8");
+const nav = html.slice(html.indexOf('id="bottomNav"'), html.indexOf("</nav>", html.indexOf('id="bottomNav"')));
+let fail = 0;
+function check(n, ok, d="") { if (ok) console.log("PASS", n); else { fail++; console.log("FAIL", n, d); } }
+check("Thanh dưới có Ca, Khách, Việc, Thêm", /#cases/.test(nav) && /#customers/.test(nav) && /#mywork/.test(nav) && /btnMoreBottom/.test(nav));
+check("Thanh dưới không còn Việc/Lịch hay Giấy tờ", !/Việc\/Lịch/.test(nav) && !/#docs/.test(nav) && !/#tickets/.test(nav) && !/#calendar/.test(nav));
+check("Đúng 4 mục (3 link + Thêm)", (nav.match(/<a /g) || []).length === 3 && /btnMoreBottom/.test(nav));
+check("Thêm có nhóm và Lịch, không có Thông báo", /MORE_GROUPS/.test(v16) && v16.includes('["calendar", "Lịch"') && !v16.includes('["notifications"'));
+check("Sales thấy Danh mục / Quy tắc", v16.includes("Danh mục / Quy tắc"));
+check("Thẻ Ca gọn: không mã hồ sơ trên card", cases.includes("function cardPrimary") && !/pv18-sub.*case_number/.test(cases.slice(cases.indexOf("function cardHtml"), cases.indexOf("function filterSheetHtml") || cases.length)));
+check("Có swipe và nút Lọc sheet", /pv18-swipe/.test(cases) && /pv18FilterSheet/.test(cases));
+check("due-work dùng số việc, hạn < hôm nay", due.includes("Số đếm là số việc") && due.includes("UNION ALL") && due.includes("d < ?"));
+check("SW v25-10 và v23.css", /petvisa-crm-shell-v25-29/.test(sw) && sw.includes("/v23.css") && sw.includes("/v23.js"));
+check("FAB là Thêm mới", html.includes('aria-label="Thêm mới"') && html.includes("M5 12h14"));
+if (fail) process.exit(1);
+console.log("All mobile-ia unit tests passed");

@@ -1,0 +1,134 @@
+# Petvisa CRM (v1.7)
+
+CRM nội bộ cho đội Petvisa: lead/khách hàng, hồ sơ thú cưng, theo dõi case, workflow theo role, tải tài liệu (R2), báo cáo cơ bản, nhật ký audit.
+
+Stack: Cloudflare Workers (Hono) + D1 + R2 + Pages (thư mục `web/`) + Zero Trust Access.
+
+## Local
+
+```bash
+npm install
+npm run db:migrate:local
+npm run db:seed:local   # dữ liệu mẫu, chỉ local — không chạy --remote
+npm run dev
+```
+
+Mở http://127.0.0.1:8787. Khi `DEV_BYPASS_AUTH=true` (file `.dev.vars`), chọn user dev trên giao diện.
+
+```bash
+npm run typecheck
+npm run smoke   # cần dev server đang chạy
+```
+
+## Tài liệu
+
+Hướng dẫn tạo / cấu hình tài khoản Cloudflare mới (Zero Trust, D1, R2, Pages, domain): xem [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md).
+
+Schema D1: `migrations/0001_init.sql` lấy từ bản thiết kế `/workspace/petvisa-crm-design/schema.sql`, cộng thêm bảng `case_stage_history` và `workflow_transitions`. Không sửa `0001` sau khi đã apply. `0002_v1_followup.sql` thêm workflow, đối tác, mẫu EU/US và bộ quy tắc MẪU. `0003_hhck_v1_1.sql` tắt SAMPLE, seed HH/CK v1.1 (hiệu lực 01/11/2026) và vai trò Kế toán. `0004_owners_tickets_tracking.sql` (v1.2, chỉ thêm, không xóa): nhiều chủ cho một bé, ticket sự cố, báo giá / cọc / còn lại, người giữ hồ sơ gốc, mốc thời gian (lịch, Gantt). `0005_permissions_fx_files_tally.sql` (v1.3, chỉ thêm): phân quyền, tỷ giá, tệp đính kèm, Tally. `0006_reminders_rules_checklist_quotes_flights_portal.sql` (v1.4, chỉ thêm): nhắc việc, quy tắc điểm đến, checklist theo điểm đến, báo giá / hợp đồng, chặng bay, link tra cứu cho ba mẹ, 11 quyền mới. `0007_costs_surveys_search_backups.sql` (v1.5, chỉ thêm): chi phí theo hồ sơ, đề nghị thanh toán / hoàn ứng, khảo sát sau chuyến đi, nhật ký sao lưu, 8 quyền mới. `0008_tally_mapping_mezzey.sql` (v1.6): mapping Tally theo key form MeZzyE. `0009_canada.sql` (v1.7, chỉ thêm, INSERT OR IGNORE): điểm đến Canada (dst_ca) kèm quy tắc và checklist CFIA. `0010_lost_status.sql` (v1.7, chỉ thêm cột): lý do mất (`lost_reason`, `lost_at`, `lost_by`) và cờ `is_lost`. D1 không tắt được FOREIGN KEY nên không rebuild CHECK `status`; API vẫn nhận và trả `status=lost` khi `is_lost=1`. `0011_destination_requirements.sql` (v1.7, chỉ thêm cột): mở rộng `destination_checklist_items` thành bảng master «Yêu cầu theo nước» (ai chuẩn bị, mốc trước bay, hướng dẫn ba mẹ, ghi chú nội bộ, nguồn, cờ Cần xác nhận, hình thức PETC/AVIH/cargo). Sao các trường này vào checklist hồ sơ khi tạo hoặc bấm «Cập nhật theo yêu cầu mới» (chỉ thêm mục thiếu).
+
+Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU.md). Chính sách thù lao: mục 12 trong [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md).
+
+Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
+
+## v1.7: có gì mới
+
+- **Cài ứng dụng (PWA).** Có thể thêm CRM lên màn hình chính (Android/Chrome: nút Cài ứng dụng; iPhone/iPad: Chia sẻ rồi Thêm vào Màn hình chính). Manifest gửi kèm thông tin đăng nhập (`crossorigin=use-credentials`) để cài được khi đang qua Cloudflare Access. Service worker chỉ lưu vỏ tĩnh (HTML/CSS/JS/icon); không lưu `/api`, trang tra cứu / khảo sát, hay trang đăng nhập Access.
+- **Thanh điều hướng.** Điện thoại / máy nhỏ hơn 1024px: thanh icon cố định **ở dưới** trang, thứ tự **Ca, Khách, Việc/Lịch, Giấy tờ, Thêm** (nhãn nhỏ khi đủ chỗ, `aria-label`, `safe-area-inset-bottom`). Máy tính từ 1024px: thanh bên trái nhóm Dữ liệu (Khách, Ca, Thu chi) và Việc (Lịch, Việc, Giấy tờ), nút tạo nhanh, bảng nhiều cột.
+- **Ca là màn làm việc chính trên điện thoại.** Sau khi đăng nhập, điện thoại mở tab Ca (các mục Tư vấn, Đã cọc, Làm giấy tờ, Chờ bay, Đã bay). Trên đầu Ca có số việc hôm nay / quá hạn. Tổng quan nằm trong Thêm (điện thoại) và là trang mặc định trên máy tính.
+- **Khách.** Các mục Khách mới / Đang làm / Đã mất, ô tìm, chọn nhiều, sắp xếp, lọc. Thẻ có tên ba mẹ, bé + nước đến, nhãn nguồn Tally. Menu ba chấm: Gọi, mở Zalo, tạo ca, chuyển trạng thái, đánh dấu mất (kèm lý do).
+- **Giấy tờ.** Danh sách giấy tờ còn thiếu hoặc đã nhận chưa kiểm tra của mọi ca đang chạy, gom theo hạn, kèm người đang giữ hồ sơ / bé. Nhân viên hồ sơ đánh dấu đã nhận / đã kiểm tra ngay trên danh sách.
+- **Điểm đến Canada.** Mẫu `dst_ca` (Canada, CA) hiện trong mọi danh sách nước đến và form tạo nhanh. Quy tắc + checklist theo CFIA cho thú cưng cá nhân từ Việt Nam (đã đối chiếu inspection.canada.ca ngày 2026-11-30). Tally nhận alias: Canada, Ca-na-đa, Gia Nã Đại, CA.
+- **Yêu cầu theo nước.** Quản trị có bảng master giấy tờ / yêu cầu theo từng điểm đến (sửa được nếu có quyền `rules.manage`, người khác chỉ xem). Hồ sơ mới lấy checklist từ bảng này. Trên hồ sơ đã có, «Cập nhật theo yêu cầu mới» chỉ thêm mục còn thiếu, không xóa mục đã nhận. «Xin hồ sơ» soạn sẵn tin tiếng Việt để sao chép hoặc mở Zalo, không tự gửi. Hai mục Canada mang nhãn Cần xác nhận: microchip (nếu có) và Chi cục xác nhận.
+
+## v1.5: có gì mới
+
+Cách dùng, quyền, Access Bypass và cách khôi phục từ bản sao lưu: xem mục 17 trong [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md).
+
+- **Thu chi theo hồ sơ.**
+  - Ghi từng khoản chi: phòng khám, titer, Chi cục, vé của ba mẹ, phí hãng cho bé / AVIH, lồng, vận chuyển, khác. Mỗi khoản có nhà cung cấp, tiền tệ quy ra VND, người trả (công ty / nhân viên tạm ứng / ba mẹ tự trả), trạng thái (Đề nghị, Đã duyệt, Đã chi, Đã hoàn ứng) và chứng từ lưu trên R2.
+  - Mỗi hồ sơ có lãi gộp = đã thu − chi phí đã duyệt − HH/CK, kèm biên lãi.
+  - Phiếu **DNTT / DNHU**: nhân viên lập, Kế toán / Admin duyệt và đánh dấu đã chi. Người lập không tự duyệt. Phiếu in được ra PDF có số tiền bằng chữ và 3 ô ký.
+  - Báo cáo theo tháng / điểm đến / nguồn khách, lãi gộp từng hồ sơ, xuất CSV. Thêm thẻ thu chi trên Tổng quan và nhắc Kế toán khi có phiếu chờ duyệt.
+- **Khảo sát sau chuyến đi.**
+  - Tự tạo khi hồ sơ Hoàn tất và / hoặc N ngày sau ngày bay; link `/khao-sat/<mã>` chỉ hiện một lần. Ba mẹ chấm 1–5, NPS (tắt được) và góp ý.
+  - Từ 4 điểm trở lên, trang cảm ơn hiện nút đánh giá Google.
+  - Sales báo "ba mẹ đã đánh giá Google" kèm ảnh chụp; Admin xác minh thì thưởng 5 sao vào HH/CK.
+  - Có nhắc việc "hoàn tất mà chưa gửi khảo sát". **Cần Access Bypass cho `/khao-sat/`** (mục 17.3).
+- **Tìm nhanh** trên thanh trên cùng (phím `/`): SĐT (mọi kiểu gõ), email, microchip, tên bé, tên ba mẹ, mã hồ sơ, số báo giá / hợp đồng, mã ticket. Không cần gõ dấu. Kết quả chia nhóm và theo đúng phân quyền: đối tác chỉ thấy khách của mình.
+- **Sao lưu tự động.**
+  - Chạy Chủ nhật 02:00 (giờ Việt Nam): xuất toàn bộ bảng D1 thành các tệp SQL trên R2 ở `backups/YYYY-MM-DD/`. Xuất theo từng phần qua nhiều lượt cron để không vượt giới hạn CPU. Giữ 12 tuần (chỉnh được).
+  - Trang Quản trị > Sao lưu (chỉ Admin) có nút Sao lưu ngay, tải `restore.sql`, xem manifest, xóa. Tệp trên R2 không nằm trong bản sao lưu.
+- Quyền mới: `costs.view`, `costs.edit`, `costs.approve`, `finance.reports`, `surveys.view`, `surveys.manage`, `surveys.verify_review`, `backups.manage`.
+
+**API mới:**
+- Chi phí: `GET|POST /api/cases/:id/costs`, `PATCH|DELETE /api/cases/:id/costs/:cid`, `POST /api/cases/:id/costs/:cid/status`, `GET|POST /api/cases/:id/costs/:cid/receipt`.
+- Đề nghị thanh toán: `GET|POST /api/payment-requests`, `GET /api/payment-requests/candidates`, `GET /api/payment-requests/:rid`, `POST /api/payment-requests/:rid/{approve,reject,pay,cancel}`, `GET /api/payment-requests/:rid/pdf`.
+- Báo cáo: `GET /api/finance/{report,cases}` (thêm `?format=csv` để xuất CSV).
+- Khảo sát: `GET|POST /api/cases/:id/survey`, `POST /api/cases/:id/survey/{link,sent,cancel,review,review/verify}`, `GET /api/cases/:id/survey/review/screenshot`, `GET /api/surveys`, `GET|PUT /api/surveys/settings`.
+- Tìm nhanh: `GET /api/search?q=`.
+- Sao lưu: `GET|POST /api/backups`, `GET|PUT /api/backups/settings`, `GET|DELETE /api/backups/:id`, `POST /api/backups/:id/continue`, `GET /api/backups/:id/{manifest,download}`.
+- Trang công khai: `GET|POST /khao-sat/:token`, `GET /khao-sat/:token/google`.
+
+**Test cron sao lưu ở local:** `curl "http://127.0.0.1:8787/__scheduled?cron=*/5+19-20+*+*+6"`.
+
+## v1.4: có gì mới
+
+Chi tiết cài đặt và việc anh cần làm trên Cloudflare: mục 16 trong [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md).
+
+- **Nhắc việc hằng ngày** (cron `30 0 * * *` = 07:30 giờ Việt Nam): kết quả titer đang chờ, vaccine dại hết hạn trước ngày bay, ticket quá hạn, báo giá quá 3 ngày chưa cọc, bay trong 7 ngày mà còn thiếu giấy tờ / chưa đạt điều kiện, mốc đến hạn hoặc trễ, hạn xin chỗ / xuất vé của chặng bay. Lưu bảng `notifications`, nút **Thông báo** có số chưa đọc; mỗi người nhận việc của hồ sơ mình phụ trách (chưa giao thì Admin nhận). Việc đã xử lý tự đóng ở lần chạy sau. Email tóm tắt có sẵn nhưng **đang tắt** (cần binding Email Sending). Zalo: làm sau.
+- **Quy tắc điểm đến** (dữ liệu sửa được ở Quản trị > Quy tắc điểm đến): EU (chip trước / cùng ngày tiêm dại, tiêm dại từ 12 tuần tuổi, lấy máu titer sau dại 30 ngày, bay sau ngày lấy máu 3 tháng, dại còn hiệu lực ngày bay, giấy sức khỏe trong 10 ngày) và Mỹ / CDC cho chó (đủ 6 tháng tuổi, chip, biên nhận CDC Dog Import Form, dại còn hiệu lực; mèo có lưu ý riêng). Hiện Đạt / Cần chú ý / Chưa đạt và **ngày bay sớm nhất hợp lệ** ở chi tiết hồ sơ, danh sách hồ sơ và Tổng quan. Luôn kèm lời nhắc nhân viên phải kiểm tra quy định hiện hành.
+- **Checklist giấy tờ theo điểm đến** (EU 10 mục, Mỹ 9 mục): tự sinh khi mở hồ sơ / đổi điểm đến; trạng thái Thiếu / Đã nhận / Đã kiểm tra / Không áp dụng; gắn tệp hoặc link theo từng mục; lưu người kiểm tra. **Không chuyển sang Bay** khi còn giấy tờ bắt buộc chưa kiểm tra; Admin cho qua phải ghi lý do (lưu `stage_gate_overrides` + audit).
+- **Báo giá và hợp đồng PDF** (tạo trong Worker bằng pdf-lib, font Be Vietnam Pro): hạng mục sửa được, giảm trừ, VND / USD / EUR quy đổi theo tỷ giá ngày phát hành, số `BG-YYYY-NNNN`, phiên bản (bản cũ tự chuyển Đã thay thế), hạn hiệu lực; hợp đồng `HD-YYYY-NNNN` từ mẫu có biến `{{...}}` do Admin sửa. Báo giá chỉ in thương hiệu **Petvisa**; tên pháp lý **Pet Visa** chỉ ở đầu hợp đồng. Chặn các từ "an toàn", "đảm bảo", "bảo đảm", "100%" và từ Admin thêm (ví dụ tên đối tác cấp trên). PDF lưu R2 thành tệp của hồ sơ; phát hành cập nhật số báo giá của hồ sơ (có lịch sử).
+- **Chặng bay của bé**: chặng, hãng, số hiệu, ngày giờ, PETC / AVIH / cargo, kích thước lồng, cân bé + lồng, cân quy đổi, ngày xin chỗ, trạng thái / mã xác nhận chỗ, hạn xuất vé, PNR vé ba mẹ. Cảnh báo đưa vào nhắc việc, Tổng quan, Lịch và Gantt.
+- **Link tra cứu cho ba mẹ** `/tra-cuu/<mã>`: Admin / Sales tạo, tạo mới (tự thu hồi link cũ), thu hồi, bật / tắt hiện tiền. Chỉ lưu hash của mã; link hiện một lần. Trang công khai: tên bé, giai đoạn bằng lời dễ hiểu, các bước sắp tới, giấy tờ ba mẹ cần gửi; không tên nhân viên, không ghi chú nội bộ, không tiền (trừ khi bật). Giới hạn tốc độ theo IP, `noindex`, `no-store`, CSP. **Cần Access Bypass cho `/tra-cuu/*`** (mục 16.6).
+- Quyền mới (Quản trị > Phân quyền): `rules.view`, `rules.manage`, `checklist.edit`, `checklist.verify`, `checklist.override`, `quotes.manage`, `templates.manage`, `flights.view`, `flights.edit`, `portal.manage`, `notifications.manage`. Đối tác không thấy các phần này.
+
+API mới: `GET /api/cases/:id/rules`, `GET|POST /api/cases/:id/checklist`, `POST /api/cases/:id/checklist/init`, `PATCH /api/cases/:id/checklist/:itemId`, `GET|POST /api/cases/:id/quotes`, `PATCH /api/cases/:id/quotes/:qid`, `POST /api/cases/:id/quotes/:qid/{issue,accept,cancel,contract}`, `GET|POST|PATCH|DELETE /api/cases/:id/flights[/:sid]`, `GET|POST|PATCH|DELETE /api/cases/:id/portal[/:tid]`, `GET|POST|PATCH /api/destination-rules`, `PUT /api/destination-rules/disclaimer`, `GET|POST|PATCH /api/checklist-templates`, `GET /api/templates`, `PUT /api/templates/{doc/:key,company,forbidden}`, `GET /api/notifications`, `GET /api/notifications/count`, `POST /api/notifications/{:id/read,read-all,run}`, `GET /api/notifications/runs`, `GET|PUT /api/notifications/settings`. Trang công khai: `GET /tra-cuu/:token`. Chuyển giai đoạn nhận thêm `override_reason`.
+
+Test cron local: `npx wrangler dev --local --port 8787 --test-scheduled` rồi `curl "http://127.0.0.1:8787/__scheduled?cron=30+0+*+*+*"`.
+
+## v1.3: có gì mới
+
+- **Quản trị** (chỉ Admin): ma trận quyền vai trò × quyền lưu trong D1 (`role_permissions`), kiểm tra ở máy chủ, mọi thay đổi ghi audit; thêm / sửa người dùng; tỷ giá; cài đặt Tally; nút tạo mốc mặc định.
+- **Tiền**: mặc định chỉ Admin, Sales, Kế toán thấy / sửa. Hồ sơ và Operation không thấy tiền. Đối tác không thấy ticket.
+- **VND**: bảng `fx_rates`; báo giá và khoản thu ngoại tệ lưu tỷ giá cố định; tổng, còn lại, Tổng quan tính VND, hiện cả số gốc.
+- **Tệp và link**: tải lên R2 (25 MB; pdf, jpg, png, heic, doc, docx) gắn vào hồ sơ / bé / mục checklist; link Tally / Drive; tải về qua Worker; xóa mềm.
+- **Tally**: webhook `POST /api/integrations/tally/webhook` (xác thực `tally-signature`), tự tạo / dò trùng khách, bé, hồ sơ Lead, tải tệp về R2; tab **Hồ sơ từ Tally** để duyệt / giao / xử lý lại. Cách kết nối: mục 15.4 trong [docs/HUONG-DAN-SETUP.md](docs/HUONG-DAN-SETUP.md).
+- Hồ sơ cũ chưa có mốc: `scripts/backfill-milestones.sql` (chạy lại an toàn).
+
+API mới: `GET|PUT /api/admin/permissions`, `POST /api/admin/milestones/backfill`, `GET|POST|PATCH /api/users`, `GET|POST /api/fx-rates`, `GET|POST /api/attachments`, `GET /api/attachments/:id/download`, `DELETE /api/attachments/:id`, `GET|PUT /api/tally/settings`, `POST /api/tally/preview`, `GET|PATCH /api/tally/submissions[/:id]`, `POST /api/tally/submissions/:id/reprocess`, `POST /api/tally/submissions/:id/link-case`. `GET /api/me` trả thêm `permissions`.
+
+## v1.2: có gì mới
+
+- **Thêm khách mới** (nút trên thanh đầu): khách + nguồn / người giới thiệu, thêm bé mới hoặc gắn bé có sẵn (vai trò: chủ chính, đồng sở hữu, người nhận hộ, khác), mở hồ sơ luôn. Tự cảnh báo trùng SĐT (chuẩn hóa +84/0) hoặc email; trùng số chip bị chặn.
+- **Bé nhiều chủ**: bảng `pet_owners`. `pets.customer_id` vẫn giữ là chủ chính để tương thích; trigger tự tạo dòng chủ chính cho mọi bé mới.
+- **Ticket**: theo hồ sơ / bé / tài liệu; loại, ưu tiên, trạng thái, người phụ trách, hạn xử lý, trao đổi; mọi thay đổi ghi nhật ký và audit. Số ticket `TK-YYYY-0001`.
+- **Theo dõi hồ sơ**: báo giá (số tiền, tiền tệ, ngày), tình trạng cọc (chưa cọc / đã cọc / đã thanh toán đủ), số đã thu, còn lại; người đang giữ hồ sơ gốc kèm lịch sử bàn giao; lịch sử thay đổi.
+- **Tổng quan**: hồ sơ theo giai đoạn, ticket theo ưu tiên và quá hạn, chuyến bay 14/30 ngày, chờ cọc, báo giá tháng này, ai giữ hồ sơ, HH/CK (theo quyền cũ).
+- **Lịch** tháng và **Gantt** (SVG thuần) từ giai đoạn + mốc (chip, dại, titer, CDC, giấy sức khỏe, chi cục, ngày bay…). Mốc mặc định tự tạo theo mẫu điểm đến; hồ sơ cũ bấm "Tạo mốc mặc định".
+- Quyền: đối tác chỉ thấy khách mình giới thiệu, không thấy tiền, cọc, trao đổi ticket, mô tả; Kế toán chỉ tạo / sửa ticket loại Thanh toán.
+
+API mới: `POST /api/customers/intake`, `GET /api/customers/duplicates`, `GET|POST|PATCH|DELETE /api/pets/:id/owners[/:customerId]`, `/api/tickets` (+ `/:id/comments`), `PATCH /api/cases/:id/tracking`, `GET|POST /api/cases/:id/custody`, `/api/cases/:id/milestones` (+ `/defaults`, `/:mid`), `GET /api/dashboard`, `GET /api/schedule/calendar?month=YYYY-MM`, `GET /api/schedule/gantt?from=&to=`.
+
+## Deploy (chỉ khi anh duyệt)
+
+v1.4 đã deploy (version `983e9d54`, migration 0006). v1.5 **chưa deploy**. Khi anh duyệt:
+
+```bash
+npx wrangler d1 migrations list petvisa-crm --remote        # phải thấy 0007 đang chờ
+npx wrangler d1 export petvisa-crm --remote --output /workspace/petvisa-crm-backups/prod-before-0007-<thời-gian>.sql   # sao lưu trước
+npx wrangler d1 migrations apply petvisa-crm --remote       # áp 0007 (chỉ thêm bảng / dòng mặc định)
+npx tsc --noEmit
+npx wrangler deploy                                         # Worker + web/ + cron 07:30 và cron sao lưu Chủ nhật
+```
+
+Sau khi deploy:
+- Nhập link đánh giá Google và tỷ giá USD / EUR.
+- Tạo Access Bypass cho `/khao-sat/` (mục 17.3) và `/tra-cuu/` (mục 16.6) nếu dùng.
+- Bấm Sao lưu ngay một lần để kiểm tra.
+
+Không chạy `seed.sql` lên remote.
+
+Repo này **không tự deploy** và không thay đổi tài khoản Cloudflare.
+
+Production chỉ seed bằng `seed-reference.sql` (tài khoản Giám đốc). Không đưa `seed.sql` lên D1 remote.

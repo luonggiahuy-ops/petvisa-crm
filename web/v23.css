@@ -1,0 +1,230 @@
+/* Petvisa CRM v1.28: giao diện điện thoại gọn (thanh dưới 4 nút, thẻ Ca, lọc, nút +). Máy tính giữ như cũ. */
+
+.more-group {
+  margin: 12px 0 6px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #9a6b4a;
+}
+.more-group:first-child { margin-top: 0; }
+
+@media (max-width: 1023.98px) {
+  .pv18-desk-chrome { display: none !important; }
+  .pv18-mob-chrome { display: block; }
+  #view-cases .crm-page-head { display: none; }
+
+  .pv18-mobbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+  .pv18-mobbar .pv18-count { font-weight: 700; color: #7A3E12; font-size: 14px; }
+  .pv18-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(194, 65, 12, .28);
+    background: #fff;
+    color: #7A3E12;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .pv18-filter-n {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #C2410C;
+    color: #fff;
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .pv18-fsheet {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(40, 20, 8, .35);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .pv18-fsheet[hidden] { display: none !important; }
+  .pv18-fsheet-card {
+    width: 100%;
+    max-height: 86vh;
+    overflow: auto;
+    background: #fff;
+    border-radius: 20px 20px 0 0;
+    padding: 14px 16px 12px;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.12);
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .pv18-fsheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .pv18-fsheet-head h3 { margin: 0; }
+  .pv18-fsheet-card label { display: block; margin: 8px 0; font-weight: 700; color: #7A3E12; font-size: 13px; }
+  .pv18-fsheet-card select { width: 100%; min-height: 42px; margin-top: 4px; font-weight: 600; }
+  .pv18-fsheet-card label.check { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+
+  #view-cases .pv18-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 96px;
+  }
+  .pv18-card.pv18-swipe {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #fff;
+  }
+  .pv18-swipe-actions {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 156px;
+    display: flex;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .pv18-card.is-swipe .pv18-swipe-actions,
+  .pv18-card.is-swiping .pv18-swipe-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .pv18-swipe-act {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    text-decoration: none;
+  }
+  .pv18-swipe-act.call { background: #2f9e44; }
+  .pv18-swipe-act.zalo { background: #1d6fa5; }
+  .pv18-swipe-empty { display: flex; align-items: center; justify-content: center; width: 100%; font-size: 12px; color: #fff; background: #a07a62; }
+  .pv18-swipe-front {
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 12px 10px;
+    box-shadow: 0 2px 10px rgba(122, 62, 18, .08);
+    transition: transform .2s ease;
+  }
+  .pv18-card .pv18-card-title { font-size: 16px; font-weight: 800; color: #5c2e10; display: block; margin-bottom: 6px; }
+  .pv18-card .pv18-card-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .pv18-card .pv18-acts { margin-top: 10px; justify-content: flex-end; }
+  .pv18-card .pv18-acts .primary-act {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-weight: 800;
+  }
+  .pv18-card .pv18-acts .primary-act.claim,
+  .pv18-card .pv18-acts .primary-act.stage {
+    background: linear-gradient(135deg, #E8823F, #C2410C);
+    color: #fff;
+    border: 0;
+  }
+  .pv18-card .pv18-next { font-size: 13px; color: #7A3E12; }
+  .pv18-card .pv18-more { align-self: flex-start; }
+
+  /* Nút thêm mới nổi bật, không đè nội dung cuối danh sách */
+  body.crm-ui .crm-fab {
+    right: 16px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    color: #fff;
+    background: linear-gradient(135deg, #E8823F, #C2410C);
+    border: 0;
+    box-shadow: 0 8px 20px rgba(194, 65, 12, .38);
+    font-size: 0;
+    z-index: 45;
+  }
+  body.crm-ui .crm-fab .nav-ico { width: 24px; height: 24px; stroke: #fff; color: #fff; }
+  body.crm-ui main,
+  #view-customers, #view-mywork, #view-tickets, #view-calendar, #view-dashboard, #view-docs, #view-notifications {
+    padding-bottom: 96px;
+  }
+
+  /* Ô lịch: chấm màu, không cắt chữ */
+  .cal .day { min-height: 68px; padding: 4px; }
+  .cal .ev.ev-dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-block;
+    overflow: hidden;
+    text-indent: -99px;
+    margin: 1px;
+  }
+  .cal .day { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
+  .cal .day .n { width: 100%; }
+
+  .pvn-box { margin: 0 0 14px; }
+  .gsearch input { font-size: 15px; }
+
+  /* Khách: thưa thẻ hơn */
+  #view-customers .pv18-cards, #view-customers .crm-cards { gap: 14px; }
+}
+
+@media (min-width: 1024px) {
+  .pv18-mob-chrome { display: none !important; }
+  .pv18-desk-chrome { display: block; }
+}
+
+@media (max-width: 400px) {
+  body.crm-ui .gsearch input { font-size: 14px; padding-left: 10px; padding-right: 10px; }
+  .crm-strip .k { font-size: 11px; }
+}
+
+/* Ngày kiểu dd/mm/yyyy cạnh input gốc */
+.pv-date-wrap { display: flex; flex-direction: column; gap: 4px; }
+.pv-date-wrap .pv-date-text { min-height: 40px; }
+.pv-date-hint { font-size: 11px; color: #8A5A3C; }
+
+/* PVCB-45: lịch sổ ra khi bấm ô ngày, vẫn hiện dd/mm/yyyy */
+.pv-date-wrap { position: relative; }
+.pv-date-wrap .pv-date-native {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40px;
+  width: 100%;
+  opacity: 0.01;
+  cursor: pointer;
+  z-index: 2;
+  border: 0;
+  background: transparent;
+}
+.pv-date-wrap .pv-date-text { padding-right: 36px; background-image: none; }
+.pv-date-wrap::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 11px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 1;
+  background: no-repeat center / contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A3E12' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.6' y='5.2' width='16.8' height='15.2' rx='2'/%3E%3Cpath d='M8 3.6v3.4M16 3.6v3.4M3.6 10.2h16.8'/%3E%3C/svg%3E");
+}

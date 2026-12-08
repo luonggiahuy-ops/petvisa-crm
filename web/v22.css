@@ -1,0 +1,18 @@
+/* v1.24 · Phụ trách chính / nhận ca */
+.pva-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pva-head-acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.pva-p.pva-primary { min-width: 10rem; }
+.pva-p.pva-primary small { font-weight: 600; }
+.pv-claim-pill {
+  display: inline-block; font-size: 12px; font-weight: 600; color: #8a4b12;
+  background: #fff3d6; border: 1px solid #f0d08a; border-radius: 999px;
+  padding: 1px 8px;
+}
+.pv18-act.claim { color: #8a4b12; }
+.pvn-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.pvn-item .pvn-claim { white-space: nowrap; }
+.pvw-row .pvw-claim { margin-left: 8px; flex-shrink: 0; }
+@media (max-width: 720px) {
+  .pvn-side { align-items: stretch; }
+  .pvn-item .pvn-claim { width: 100%; }
+}

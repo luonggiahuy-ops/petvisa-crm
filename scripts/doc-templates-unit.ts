@@ -1,0 +1,132 @@
+/** So sánh engine template mới với checklist cũ, cho mọi điểm đến / loại ca / loài. */
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import { modeMatches, pickBestTemplate, scoreTemplate, type MatchableTemplate } from "../src/lib/doc-template-match.ts";
+
+let failed = 0;
+function check(name: string, ok: boolean, detail = "") {
+  if (ok) console.log("PASS ", name);
+  else {
+    failed += 1;
+    console.log("FAIL ", name, detail);
+  }
+}
+
+type Tpl = MatchableTemplate & { name?: string; is_active?: number };
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const sqlite = new DatabaseSync(":memory:");
+sqlite.exec("PRAGMA foreign_keys = OFF");
+const files = readdirSync(join(root, "migrations")).filter((f) => f.endsWith(".sql")).sort();
+for (const f of files) {
+  const sql = readFileSync(join(root, "migrations", f), "utf8");
+  try { sqlite.exec(sql); }
+  catch (e) { throw new Error(`Migration ${f}: ${(e as Error).message}`); }
+}
+
+function loadTemplates(): Tpl[] {
+  const rows = sqlite.prepare("SELECT id, name, case_kind, species, dest_any, is_active, sort_order FROM ck_templates WHERE is_active = 1").all() as Tpl[];
+  const dests = sqlite.prepare("SELECT template_id, destination_template_id AS id FROM ck_template_destinations").all() as { template_id: string; id: string }[];
+  const by: Record<string, { id: string }[]> = {};
+  for (const d of dests) (by[d.template_id] ||= []).push({ id: d.id });
+  for (const t of rows) t.destinations = by[t.id] || [];
+  return rows;
+}
+
+function listNew(ctx: { destination_template_id: string; case_kind: string; species: string; travel_mode: string }) {
+  const hit = pickBestTemplate(loadTemplates(), ctx);
+  if (!hit) return { template_id: null as string | null, items: [] as { item_key: string; label: string; is_required: number; species: string }[] };
+  const rows = sqlite.prepare(
+    `SELECT item_key, label, is_required, species, travel_modes
+     FROM ck_template_items
+     WHERE template_id = ? AND is_active = 1 AND (species = 'all' OR species = ?)
+     ORDER BY sort_order, item_key`,
+  ).all(hit.template.id, ctx.species) as { item_key: string; label: string; is_required: number; species: string; travel_modes: string | null }[];
+  return {
+    template_id: hit.template.id,
+    items: rows.filter((t) => modeMatches(t.travel_modes, ctx.travel_mode)).map(({ travel_modes: _t, ...r }) => r),
+  };
+}
+
+function listLegacy(ctx: { destination_template_id: string; case_kind: string; species: string; travel_mode: string }) {
+  const kind = ctx.case_kind === "domestic" ? "export" : ctx.case_kind;
+  if (kind === "import") {
+    const rows = sqlite.prepare(
+      `SELECT item_key, label, is_required, 'all' AS species FROM import_checklist_items WHERE is_active = 1 ORDER BY sort_order, item_key`,
+    ).all() as { item_key: string; label: string; is_required: number; species: string }[];
+    return { source: "import", items: rows };
+  }
+  const rows = sqlite.prepare(
+    `SELECT item_key, label, is_required, species, travel_modes
+     FROM destination_checklist_items
+     WHERE destination_template_id = ? AND is_active = 1 AND (species = 'all' OR species = ?)
+     ORDER BY sort_order, item_key`,
+  ).all(ctx.destination_template_id, ctx.species) as { item_key: string; label: string; is_required: number; species: string; travel_modes: string | null }[];
+  return { source: ctx.destination_template_id, items: rows.filter((t) => modeMatches(t.travel_modes, ctx.travel_mode)).map(({ travel_modes: _t, ...r }) => r) };
+}
+
+const tpls = loadTemplates();
+check("co template Ca xuat US/EU/CA va Ca nhap",
+  tpls.some((t) => t.id === "dtpl_dst_us")
+  && tpls.some((t) => t.id === "dtpl_dst_eu")
+  && tpls.some((t) => t.id === "dtpl_dst_ca")
+  && tpls.some((t) => t.id === "dtpl_import" && Number(t.dest_any) === 1));
+
+const us = tpls.find((t) => t.id === "dtpl_dst_us")!;
+const imp = tpls.find((t) => t.id === "dtpl_import")!;
+const anyLike: Tpl = { ...imp, destinations: [], dest_any: 1, case_kind: "any", species: "all", sort_order: 99, id: "dtpl_fake_any" };
+check("diem den cu the thang moi diem den", (scoreTemplate(us, { destination_template_id: "dst_us", case_kind: "export" }) ?? 0)
+  > (scoreTemplate(anyLike, { destination_template_id: "dst_us", case_kind: "export" }) ?? 0));
+check("loai ca cu the thang moi loai", (scoreTemplate(us, { destination_template_id: "dst_us", case_kind: "export" }) ?? 0)
+  > (scoreTemplate({ ...us, case_kind: "any", id: "x" }, { destination_template_id: "dst_us", case_kind: "export" }) ?? 0));
+check("template US khong khop Japan", scoreTemplate(us, { destination_template_id: "dst_jp", case_kind: "export" }) === null);
+
+const dests = sqlite.prepare("SELECT id FROM destination_templates ORDER BY id").all() as { id: string }[];
+const kinds = ["export", "import", "domestic"] as const;
+const species = ["dog", "cat", "other"] as const;
+const modes = ["tbd", "petc", "cargo"] as const;
+
+let compared = 0;
+let firstFail = failed;
+for (const d of dests) {
+  for (const kind of kinds) {
+    for (const sp of species) {
+      for (const mode of modes) {
+        const ctx = { destination_template_id: d.id, case_kind: kind, species: sp, travel_mode: mode };
+        const legacy = listLegacy(ctx);
+        const neu = listNew(ctx);
+        const a = legacy.items.map((i) => `${i.item_key}|${i.is_required}|${i.label}|${i.species}`).sort().join("\n");
+        const b = neu.items.map((i) => `${i.item_key}|${i.is_required}|${i.label}|${i.species}`).sort().join("\n");
+        if (a !== b) {
+          check(`parity ${d.id} ${kind} ${sp} ${mode}`, false, `\n  legacy(${legacy.items.length}): ${a}\n  new(${neu.items.length}): ${b}`);
+        }
+        compared += 1;
+      }
+    }
+  }
+}
+check(`so sanh ${compared} to hop dest/kind/species/mode`, failed === firstFail);
+
+const usDog = listNew({ destination_template_id: "dst_us", case_kind: "export", species: "dog", travel_mode: "tbd" });
+const usCat = listNew({ destination_template_id: "dst_us", case_kind: "export", species: "cat", travel_mode: "tbd" });
+check("US cho 9 muc, meo 5 muc", usDog.items.length === 9 && usCat.items.length === 5);
+
+const ca = listNew({ destination_template_id: "dst_ca", case_kind: "export", species: "dog", travel_mode: "tbd" });
+const caChip = ca.items.find((i) => i.item_key.includes("microchip"));
+check("Canada microchip khong bat buoc (0018)", !!caChip && Number(caChip.is_required) === 0);
+check("Canada 11 muc dang dung", ca.items.length === 11);
+
+const jp = listNew({ destination_template_id: "dst_jp", case_kind: "export", species: "dog", travel_mode: "tbd" });
+check("Nhat Ban xuat: khong co catalog, checklist rong", jp.items.length === 0 && jp.template_id === null);
+
+const im = listNew({ destination_template_id: "dst_jp", case_kind: "import", species: "dog", travel_mode: "tbd" });
+check("Ca nhap 6 muc moi diem den", im.items.length === 6 && im.template_id === "dtpl_import");
+check("Ca nhap da gop so tiem / giay tiem dai", im.items.some((i) => i.label.includes("Sổ tiêm / giấy chứng nhận tiêm dại")));
+
+const dom = listNew({ destination_template_id: "dst_us", case_kind: "domestic", species: "dog", travel_mode: "tbd" });
+check("Bay noi dia fallback template Ca xuat US", dom.template_id === "dtpl_dst_us" && dom.items.length === 9);
+
+console.log(failed ? `\nFAIL ${failed}` : "\nUnit doc-templates: all pass");
+if (failed) process.exit(1);

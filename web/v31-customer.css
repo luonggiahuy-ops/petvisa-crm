@@ -1,0 +1,312 @@
+/* Petvisa CRM v1.40+: trang chi tiết khách, một cột, ít khung. */
+.drawer.is-customer .drawer-head {
+  position: relative;
+  border-bottom: 0;
+  padding: 8px 12px 0;
+  min-height: 44px;
+  justify-content: flex-end;
+  background: transparent;
+}
+.drawer.is-customer .drawer-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.drawer.is-customer .drawer-body {
+  padding: 4px 20px 48px;
+}
+
+.pvc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 4px 0 18px;
+  margin-bottom: 4px;
+}
+.pvc-head-main { min-width: 0; flex: 1 1 200px; }
+.pvc-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  min-width: 0;
+}
+.pvc-name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--heading);
+  letter-spacing: -0.02em;
+}
+.pvc-jump-slot {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.pvc-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pvc-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pvc-acts .pvc-more {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.pvc-act-btns {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.pvc-acts .pvc-case-chips {
+  flex: 1 1 auto;
+}
+
+.pvc-sec {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.pvc-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--heading);
+}
+.pvc-sec-head button { text-transform: none; letter-spacing: 0; font-weight: 700; }
+.pvc-sec-help { margin: 0 0 8px; }
+
+.pvc-dl {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+.pvc-row { display: contents; }
+.pvc-row dt {
+  margin: 0;
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pvc-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pvc-notes { white-space: pre-wrap; font-weight: 500; }
+.pvc-link {
+  color: var(--orange);
+  font-weight: 700;
+  text-decoration: none;
+}
+.pvc-link:hover { text-decoration: underline; }
+
+.pvc-list { display: flex; flex-direction: column; }
+.pvc-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.pvc-item:last-child { border-bottom: 0; }
+.pvc-item:hover, .pvc-item:focus {
+  background: var(--orange-soft);
+  border-radius: 10px;
+  outline: none;
+}
+.pvc-item-title { font-weight: 800; color: var(--heading); font-size: 15px; }
+.pvc-item-meta { font-size: 13px; color: var(--muted); font-weight: 600; }
+.pvc-item-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; }
+.pvc-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  color: var(--heading);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pvc-tag.is-primary { background: rgba(194, 65, 12, 0.14); }
+
+.drawer.is-customer .pva-box {
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.drawer.is-customer .pva-box .pva-head {
+  margin-bottom: 10px;
+}
+.drawer.is-customer .pva-people { padding: 0 2px; }
+.drawer.is-customer .arch-banner {
+  margin: 0 0 12px;
+  border-radius: 14px;
+}
+.drawer.is-customer .travel-sec { margin: 0 0 22px; }
+.drawer.is-customer .travel-head { margin-bottom: 10px; }
+.drawer.is-customer .travel-card {
+  border-radius: 14px;
+  box-shadow: none;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+@media (max-width: 700px) {
+  .pvc-case-chips { flex: 1 1 100%; }
+  .pvc-name { font-size: 22px; }
+  .pvc-dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .pvc-row { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .pvc-row:last-child { border-bottom: 0; }
+  .pvc-row dt { padding: 0; margin-bottom: 2px; }
+  .drawer.is-customer .drawer-body { padding: 4px 16px 88px; }
+}
+
+@media (min-width: 701px) {
+  .pvc-acts { padding-top: 4px; }
+}
+
+/* Menu nhảy: nút tròn cạnh tên, không chiếm một dải trắng */
+.drawer.is-customer #drawerBody > .pv-jump { display: none; }
+.drawer.is-customer .pvc-jump-slot .pv-jump,
+.drawer.is-customer .pv-jump.is-inline {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-start;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  min-height: 0;
+  z-index: 25;
+}
+.drawer.is-customer #custFiles .empty { display: none; }
+
+/* Chip mã ca trên header trang khách */
+.pvc-case-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.pvc-case-chip,
+.pvc-case-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--heading);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.pvc-case-more {
+  padding: 4px 10px;
+  background: var(--orange-soft);
+}
+.pvc-case-chip:hover,
+.pvc-case-chip:focus,
+.pvc-case-more:hover,
+.pvc-case-more:focus {
+  background: var(--orange-soft);
+  outline: none;
+}
+.pvc-case-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 1px rgba(122, 62, 18, 0.12);
+}
+.pvc-case-no { white-space: nowrap; }
+
+/* Nút icon gọn trên trang khách, cùng nét với khu tệp */
+.drawer.is-customer .pvc-ico-btn,
+.drawer.is-customer .crm-icon-btn.pvc-ico-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--heading);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer.is-customer .pvc-ico-btn svg { display: block; }
+.drawer.is-customer .pvc-ico-btn:hover,
+.drawer.is-customer .pvc-ico-btn:focus {
+  background: var(--orange-soft);
+  outline: none;
+}
+.drawer.is-customer .att-actions,
+.drawer.is-customer .travel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.drawer.is-customer .travel-head.pvc-sec-head h3 { margin: 0; }
+@media (max-width: 700px) {
+  .drawer.is-customer .pvc-ico-btn,
+  .drawer.is-customer .crm-icon-btn.pvc-ico-btn,
+  .drawer.is-customer .pvc-act-btns .crm-icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+  }
+}
