@@ -2429,11 +2429,11 @@ check "T124: ca không tồn tại thì 404" "404" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v26-onedrive.js")
 check "T124: có v26-onedrive.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-29' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
+expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
 
 # T131: thông báo khách mới từ Tally + tab mặc định là Khách
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-29' in s else 1)"
+expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s else 1)"
 expect_json "T135: SW có pet-line.js" "import sys; s=open('$BODY').read(); sys.exit(0 if '/pet-line.js' in s else 1)"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v17-ui.js")
 expect_json "T131: defaultView là customers" "import sys,re; s=open('$BODY').read(); sys.exit(0 if re.search(r'function defaultView\(\)\s*\{\s*return \"customers\"', s) else 1)"
@@ -2473,6 +2473,33 @@ sys.exit(0 if sum(1 for r in rows if r.get('kind')=='tally_new_customer' and r.g
 fi
 code=$(req GET "/api/notifications?status=all" "$ADMIN")
 # Gửi lại cùng response_id: đã được kiểm ở khối Tally (duplicate). Đếm thông báo không tăng.
+
+# T166: gọi điện + ghi chú cuộc gọi (activity_logs action=call), không cần migration
+code=$(req POST "/api/calls" "$SALES" '{"customer_id":"cus_an","phone":"0901234567","outcome":"answered","note":"Smoke: ba mẹ nghe máy","started_at":"2026-12-09T02:00:00Z","duration_sec":65}')
+check "T166: lưu ghi chú cuộc gọi từ trang khách" "201" "$code"
+expect_json "T166: kết quả Nghe máy, có ghi chú" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('outcome_label')=='Nghe máy' and d.get('note')=='Smoke: ba mẹ nghe máy' and d.get('customer_id')=='cus_an' else 1)"
+code=$(req POST "/api/calls" "$SALES" '{"case_id":"case_jp_milo","outcome":"callback","note":"Smoke: hẹn gọi lại","callback_at":"2026-12-10T08:30:00Z","create_todo":true,"duration_sec":12}')
+check "T166: lưu ghi chú cuộc gọi từ trang ca + tạo việc gọi lại" "201" "$code"
+CALL_TODO=$(python3 -c "import json; print(json.load(open('$BODY'))['data'].get('todo_id') or '')")
+expect_json "T166: có todo_id cho việc gọi lại" "import sys; sys.exit(0 if '$CALL_TODO'.startswith('todo_') else 1)"
+code=$(req GET "/api/todos/$CALL_TODO" "$SALES")
+expect_json "T166: việc gọi lại hạn 10/12, gắn khách và ca" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('due_date')=='2026-12-10' and d.get('customer_id')=='cus_an' and d.get('case_id')=='case_jp_milo' and any(a.get('id')=='usr_sales' for a in d.get('assignees') or []) else 1)"
+code=$(req GET "/api/calls?customer_id=cus_an" "$SALES")
+expect_json "T166: danh sách cuộc gọi của khách có cả 2 cuộc" "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if sum(1 for r in rows if str(r.get('note') or '').startswith('Smoke:'))==2 else 1)"
+code=$(req GET "/api/calls?case_id=case_jp_milo" "$SALES")
+expect_json "T166: danh sách cuộc gọi của ca chỉ có cuộc từ ca" "import json,sys; rows=json.load(open('$BODY'))['data']; hit=[r for r in rows if str(r.get('note') or '').startswith('Smoke:')]; sys.exit(0 if len(hit)==1 and hit[0].get('case_number')=='PV-2026-0001' else 1)"
+code=$(req POST "/api/calls" "$SALES" '{"customer_id":"cus_an","outcome":"khong_hop_le"}')
+check "T166: kết quả không hợp lệ thì 400" "400" "$code"
+code=$(req POST "/api/calls" "$SALES" '{"outcome":"answered"}')
+check "T166: thiếu khách thì 400" "400" "$code"
+code=$(req POST "/api/calls" "$PARTNER" '{"customer_id":"cus_an","outcome":"answered"}')
+check "T166: đối tác không ghi được cuộc gọi" "403" "$code"
+code=$(req GET "/api/calls?customer_id=cus_an" "$PARTNER")
+check "T166: đối tác không xem được cuộc gọi" "403" "$code"
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v34-call.js")
+check "T166: có v34-call.js" "200" "$code"
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
+expect_json "T166: SW v25-30 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
 
 echo "Result: $PASS passed, $FAIL failed"
 if [[ "$FAIL" -ne 0 ]]; then

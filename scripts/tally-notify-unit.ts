@@ -35,7 +35,7 @@ check("Webhook gọi thông báo khi tạo khách mới", wh.includes("notifyNew
 const proc = readFileSync(new URL("../src/lib/tally.ts", import.meta.url), "utf8");
 check("Hook nằm ngay sau khi tạo khách", proc.includes("onNewCustomer") && proc.includes("customer_match = \"created\""), true);
 const sw = readFileSync(new URL("../web/sw.js", import.meta.url), "utf8");
-check("SW v25-10", sw.includes("petvisa-crm-shell-v25-29"), true);
+check("SW v25-10", sw.includes("petvisa-crm-shell-v25-30"), true);
 check("SW cache có home-boot.js", sw.includes("/home-boot.js"), true);
 const mig = readFileSync(new URL("../migrations/0028_tally_new_customer_notify.sql", import.meta.url), "utf8");
 check("Migration chỉ thêm (không DROP/DELETE/UPDATE)", /\b(DROP|DELETE|UPDATE\s+\w+\s+SET)\b/i.test(mig), false);

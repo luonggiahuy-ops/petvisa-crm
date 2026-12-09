@@ -13,6 +13,6 @@ check("Tổng quan không còn nhảy sang #tickets", !dash.includes('href="#tic
 check("Có tab / nút Quá hạn", dash.includes('data-dtab="overdue"') && dash.includes("overdueTasks"));
 check("Có tab / nút Việc hôm nay không dùng #tickets", dash.includes('data-dtab="today"') && !dash.includes('href="#tickets"'));
 check("Bảng việc có loại mốc / phản ánh / việc", ui.includes("function dashTaskKind") && ui.includes('t.kind === "ticket"') && ui.includes('t.kind === "task"'));
-check("SW v25-10", /petvisa-crm-shell-v25-29/.test(sw));
+check("SW v25-10", /petvisa-crm-shell-v25-30/.test(sw));
 if (fail) process.exit(1);
 console.log("All dash-overdue unit tests passed");

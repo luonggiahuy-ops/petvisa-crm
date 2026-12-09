@@ -1,0 +1,74 @@
+/* Petvisa CRM v1.45: gọi điện + ghi chú cuộc gọi */
+.pvcall-root {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px 12px;
+}
+.pvcall-backdrop { position: absolute; inset: 0; background: rgba(43, 29, 18, 0.32); }
+.pvcall-sheet {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(43, 29, 18, 0.18);
+  padding: 18px 20px 18px;
+}
+.pvcall-grab { display: none; }
+.pvcall-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.pvcall-head h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--heading); display: inline-flex; align-items: center; gap: 8px; }
+.pvcall-x {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
+  font-size: 22px; line-height: 1; color: var(--heading); cursor: pointer;
+}
+.pvcall-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; margin-bottom: 6px; }
+.pvcall-meta .k { color: var(--muted); font-weight: 600; margin-right: 4px; }
+.pvcall-dur { margin: 4px 0 12px; font-size: 14px; }
+.pvcall-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.pvcall-chip {
+  border: 1px solid var(--line); background: #fff; color: var(--heading);
+  border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.pvcall-chip.is-on { background: var(--orange); border-color: var(--orange); color: #fff; }
+.pvcall-callback { display: grid; gap: 8px; margin-bottom: 12px; }
+.pvcall-callback[hidden] { display: none; }
+.pvcall-callback label, .pvcall-note { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--heading); }
+.pvcall-callback input[type="datetime-local"], .pvcall-note textarea {
+  font: inherit; font-weight: 500; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%;
+}
+.pvcall-check { display: flex !important; align-items: center; gap: 8px; font-weight: 600 !important; }
+.pvcall-check input { width: 18px; height: 18px; }
+.pvcall-note { margin-bottom: 8px; }
+.pvcall-err { color: #b42318; font-size: 13px; min-height: 16px; margin: 0 0 6px; }
+.pvcall-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Điện thoại: bottom sheet, nằm trên thanh điều hướng dưới */
+@media (max-width: 700px) {
+  .pvcall-root { align-items: flex-end; padding: 0; bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .pvcall-sheet {
+    width: 100%;
+    max-height: calc(100vh - 120px);
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding: 8px 16px 16px;
+  }
+  .pvcall-grab { display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 10px; }
+}
+
+/* Mục Cuộc gọi */
+.pvcall-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pvcall-item { display: flex; gap: 10px; align-items: flex-start; }
+.pvcall-item-ico {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--orange-soft); color: var(--heading);
+}
+.pvcall-item.outcome-no_answer .pvcall-item-ico,
+.pvcall-item.outcome-wrong_number .pvcall-item-ico { background: #f3f4f6; color: #6b7280; }
+.pvcall-outcome { font-weight: 800; color: var(--heading); }
+.pvcall-item-note { white-space: pre-wrap; margin-top: 2px; }
+.pvcall-item-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.pvcall-in-history { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.pvcall-in-history > .pvc-sec-head { border-bottom: 0; margin-bottom: 8px; }

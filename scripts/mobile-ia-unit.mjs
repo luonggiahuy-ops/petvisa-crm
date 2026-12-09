@@ -18,7 +18,7 @@ check("Sales thấy Danh mục / Quy tắc", v16.includes("Danh mục / Quy tắ
 check("Thẻ Ca gọn: không mã hồ sơ trên card", cases.includes("function cardPrimary") && !/pv18-sub.*case_number/.test(cases.slice(cases.indexOf("function cardHtml"), cases.indexOf("function filterSheetHtml") || cases.length)));
 check("Có swipe và nút Lọc sheet", /pv18-swipe/.test(cases) && /pv18FilterSheet/.test(cases));
 check("due-work dùng số việc, hạn < hôm nay", due.includes("Số đếm là số việc") && due.includes("UNION ALL") && due.includes("d < ?"));
-check("SW v25-10 và v23.css", /petvisa-crm-shell-v25-29/.test(sw) && sw.includes("/v23.css") && sw.includes("/v23.js"));
+check("SW v25-10 và v23.css", /petvisa-crm-shell-v25-30/.test(sw) && sw.includes("/v23.css") && sw.includes("/v23.js"));
 check("FAB là Thêm mới", html.includes('aria-label="Thêm mới"') && html.includes("M5 12h14"));
 if (fail) process.exit(1);
 console.log("All mobile-ia unit tests passed");

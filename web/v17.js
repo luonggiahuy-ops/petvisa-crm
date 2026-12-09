@@ -26,7 +26,7 @@ function registerShellWorker() {
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController) return;
-    if (sessionStorage.getItem("pv-sw-reloaded") === "v25-29") return;
+    if (sessionStorage.getItem("pv-sw-reloaded") === "v25-30") return;
     const busy = () => {
       const a = document.activeElement;
       const typing = a && (a.matches("input, textarea, select") || a.isContentEditable);
@@ -34,9 +34,9 @@ function registerShellWorker() {
       return Boolean(typing || overlay);
     };
     const reloadOnce = () => {
-      if (sessionStorage.getItem("pv-sw-reloaded") === "v25-29") return;
+      if (sessionStorage.getItem("pv-sw-reloaded") === "v25-30") return;
       if (busy()) { setTimeout(reloadOnce, 1500); return; }
-      try { sessionStorage.setItem("pv-sw-reloaded", "v25-29"); } catch { /* */ }
+      try { sessionStorage.setItem("pv-sw-reloaded", "v25-30"); } catch { /* */ }
       try { sessionStorage.setItem("pv-scroll-y", String(window.scrollY || 0)); } catch { /* */ }
       location.reload();
     };
