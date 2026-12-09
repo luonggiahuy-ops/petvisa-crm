@@ -159,9 +159,10 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
   // 5) Phản ánh quá hạn
   const tks = await all<{ id: string; ticket_number: string; title: string; due_date: string; assignee_id: string | null; reporter_id: string | null; case_id: string | null }>(
     db,
-    `SELECT id, ticket_number, title, due_date, assignee_id, reporter_id, case_id FROM tickets
-     WHERE status IN ('open', 'in_progress', 'waiting_customer') AND due_date IS NOT NULL AND substr(due_date, 1, 10) < ?
-       AND ${TICKET_CASE_VISIBLE_SQL.replace('t.case_id', 'tickets.case_id')}`,
+    // v1.46: alias `t` khớp với TICKET_CASE_VISIBLE_SQL (trước đây .replace chỉ đổi lần xuất hiện đầu tiên nên lỗi "no such column: t.case_id").
+    `SELECT t.id, t.ticket_number, t.title, t.due_date, t.assignee_id, t.reporter_id, t.case_id FROM tickets t
+     WHERE t.status IN ('open', 'in_progress', 'waiting_customer') AND t.due_date IS NOT NULL AND substr(t.due_date, 1, 10) < ?
+       AND ${TICKET_CASE_VISIBLE_SQL}`,
     today,
   );
   for (const t of tks) {
