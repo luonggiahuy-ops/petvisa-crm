@@ -128,3 +128,13 @@
 
 /* v1.48 */
 .pvt-split { font-weight: 600; color: var(--muted, #8a7a6c); font-size: 12px; }
+
+/* v1.50: Gọi / Zalo / Dời chỉ còn icon (có tooltip + nhãn cho trình đọc màn hình); bỏ nhãn "trên 24/48 giờ" thừa (màu đã báo). */
+.pvt-btn.is-icon { min-width: 42px; width: 42px; padding: 0; }
+.pvt-wait.warn::after, .pvt-wait.late::after { content: none; }
+.pvt-kind { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 767px) {
+  .pvt-acts { display: flex; gap: 8px; }
+  .pvt-acts .pvt-btn:not(.is-icon) { flex: 1 1 auto; }
+  .pvt-btn.is-icon { flex: 0 0 46px; width: 46px; min-height: 44px; }
+}

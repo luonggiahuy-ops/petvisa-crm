@@ -52,6 +52,15 @@
     if (!t) return `<span class="pv18-pets-line is-empty">${esc(empty || "Chưa có bé")}</span>`;
     return `<span class="pv18-pets-line" title="${esc(t)}">${esc(t)}</span>`;
   }
+  /* v1.50: icon loài (🐶 / 🐱 / 🐾), chữ trong tooltip và cho trình đọc màn hình */
+  function pvSpeciesIcon(raw) {
+    const k = speciesKey(raw) || (String(raw || "").toLowerCase() === "other" ? "other" : "");
+    const map = { dog: ["🐶", "Chó"], cat: ["🐱", "Mèo"], other: ["🐾", "Loài khác"] };
+    const v = map[k];
+    if (!v) return "";
+    return `<span class="pv-sp-ico" role="img" aria-label="${v[1]}" title="${v[1]}">${v[0]}</span>`;
+  }
+  root.pvSpeciesIcon = pvSpeciesIcon;
   root.formatPetLine = formatPetLine;
   root.petsOf = petsOf;
   root.petLineText = petLineText;

@@ -127,7 +127,7 @@
   }
     function flightInfo(r, today) {
     const t = String(r.travel_date || "").slice(0, 10);
-    if (!t) return { html: `<span class="pv18-flight none">${ico("plane", 13)} Chưa có ngày bay</span>`, cls: "none" };
+    if (!t) return { html: `<span class="pv18-flight none" title="Chưa có ngày bay">${ico("plane", 13)} Chưa có ngày</span>`, cls: "none" };
     const n = daysBetween(t, today);
     let tail = "";
     let cls = "";
@@ -153,7 +153,7 @@
     const over = Number(r.overdue_docs || 0);
     if (!Number(r.checklist_total || 0)) return `<span class="pv18-docs none">Chưa có checklist</span>`;
     if (!open) return `<span class="pv18-docs ok">${ico("check-circle", 13)} Đủ</span>`;
-    return `<span class="pv18-docs ${over ? "over" : "warn"}">${ico("file", 13)} Còn ${open}${over ? ` · ${over} quá hạn` : ""}</span>`;
+    return `<span class="pv18-docs ${over ? "over" : "warn"}" title="Còn thiếu ${open} giấy tờ${over ? `, ${over} quá hạn` : ""}">${ico("file", 13)} ${open}${over ? ` · ${ico("alert", 12)} ${over}` : ""}</span>`;
   }
   function priorityTag(r) {
     const p = Number(r.priority_score || 0);
@@ -184,7 +184,8 @@
   }
   function petLine(r) {
     const sp = SPECIES[r.pet_species] || "";
-    return `${esc(r.pet_name || "Bé")}${sp ? ` <span class="pv18-species">${esc(sp)}</span>` : ""}`;
+    /* v1.50: loài hiện bằng icon (🐶 / 🐱), chữ nằm trong tooltip */
+    return `${esc(r.pet_name || "Bé")}${sp ? ` ${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(r.pet_species) : `<span class="pv18-species">${esc(sp)}</span>`}` : ""}`;
   }
 
   /* v1.47: tên bước tiếp theo, ví dụ "Gửi báo giá", "Nhận cọc", "Đặt vé", "Đã bay". */
@@ -242,7 +243,7 @@
   function ptLine(r, mode) {
     if (isPartner()) return "";
     if (r.primary_owner_name) {
-      const t = `Phụ trách chính: ${esc(r.primary_owner_name)}`;
+      const t = `<span class="pv18-owner-pt" title="Phụ trách chính">${ico("user", 12)} ${esc(r.primary_owner_name)}</span>`;
       return mode === "row" ? `<span class="pv18-sub">${t}</span>` : ` · ${t}`;
     }
     return mode === "row" ? `<span class="pv18-sub pva-none-sub">Chưa nhận</span>` : ` · <span class="pva-none-sub">Chưa nhận</span>`;
@@ -374,8 +375,8 @@
       </div>
       <div class="pv18-trip-pets">${pets}</div>
       <div class="pv18-acts labeled pv18-trip-acts">
-        ${tel ? `<a class="pv18-act" href="${esc(tel)}" data-direct ${contactAttrs(r0, "call")} aria-label="Gọi ${esc(r0.customer_name || "")}">${ico("phone", 17)}<span>Gọi</span></a>` : ""}
-        ${z ? `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r0, "zalo")} aria-label="Zalo ${esc(r0.customer_name || "")}">${ico("message", 17)}<span>Zalo</span></a>` : ""}
+        ${tel ? `<a class="pv18-act" href="${esc(tel)}" data-direct ${contactAttrs(r0, "call")} aria-label="Gọi ${esc(r0.customer_name || "")}" title="Gọi">${ico("phone", 18)}<span class="sr-only">Gọi</span></a>` : ""}
+        ${z ? `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r0, "zalo")} aria-label="Zalo ${esc(r0.customer_name || "")}" title="Zalo">${ico("message", 18)}<span class="sr-only">Zalo</span></a>` : ""}
         ${allOk ? `<button type="button" class="pv18-act stage primary-act" data-trip-next="${esc(list.map((r) => r.id).join(","))}" aria-label="Chuyển cả ${list.length} bé sang bước ${esc(nx)}"><span>→ ${esc(nx)} (cả ${list.length} bé)</span></button>` : ""}
       </div>
     </article>`;

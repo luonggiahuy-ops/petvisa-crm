@@ -43,7 +43,7 @@
     return `<article class="pvp-card" data-pet-open="${e(p.id)}" tabindex="0" role="button" aria-label="Mở bé ${e(p.name || "")}">
       ${avatar(p, "md")}
       <div class="pvp-main">
-        <div class="pvp-name-row"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong><span class="pvp-sp">${e([sp(p.species), p.breed].filter(Boolean).join(" · "))}</span></div>
+        <div class="pvp-name-row"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong><span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span></div>
         <div class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</div>
         ${p.microchip_number ? `<div class="pvp-chip">Chip ${e(p.microchip_number)}</div>` : ""}
         <div class="pvp-case">${stagePillLite(p.last_case)}</div>
@@ -76,7 +76,7 @@
         <div class="pvp-tools">
           <label class="pvp-search">${icon("search", 16)}<input type="search" id="pvpQ" placeholder="Tên bé, số chip, tên hoặc SĐT ba mẹ" autocomplete="off" aria-label="Tìm bé" /></label>
           <div class="pvp-seg" role="group" aria-label="Loài">
-            <button type="button" data-sp="" class="active">Tất cả</button><button type="button" data-sp="dog">Chó</button><button type="button" data-sp="cat">Mèo</button><button type="button" data-sp="other">Khác</button>
+            <button type="button" data-sp="" class="active">Tất cả</button><button type="button" data-sp="dog" title="Chó">🐶 Chó</button><button type="button" data-sp="cat" title="Mèo">🐱 Mèo</button><button type="button" data-sp="other" title="Loài khác">🐾 Khác</button>
           </div>
         </div>
         <div class="pvp-grid" id="pvpGrid"><p class="small muted">Đang tải...</p></div>
@@ -172,7 +172,7 @@
         ${canUpload() ? `<label class="pvp-photo-btn secondary small">${icon("upload", 14)} ${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" id="pvpPhotoIn" accept="image/*" hidden /></label>` : ""}
       </div>
       <div class="pvp-hero-main">
-        <div class="pvp-hero-name"><span class="pvp-sp">${e([sp(p.species), p.breed].filter(Boolean).join(" · "))}${p.microchip_number ? ` · chip ${e(p.microchip_number)}` : ""}</span></div>
+        <div class="pvp-hero-name"><span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}${p.microchip_number ? ` · chip ${e(p.microchip_number)}` : ""}</span></div>
         ${owner ? `<div class="pvp-owner">${icon("user", 13)} <a href="#" data-customer="${e(owner.customer_id)}">${e(owner.full_name)}</a>${owner.phone ? ` · ${e(owner.phone)}` : ""}</div>` : ""}
         <div class="pvp-hero-acts">
           ${t && info ? `<a class="secondary small pvp-btn" href="${e(t)}" data-direct ${typeof pvCallAttrs === "function" ? pvCallAttrs(info) : ""}>${icon("phone", 14)} Gọi chủ</a>` : ""}

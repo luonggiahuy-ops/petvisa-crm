@@ -63,12 +63,12 @@ async function renderMyWork() {
     if (p >= 45) tags.push(`<span class="pv18-prio high">Gấp</span>`);
     else if (p >= 25) tags.push(`<span class="pv18-prio mid">Cần chú ý</span>`);
     const fd = mwDays(r.travel_date, t);
-    if (fd != null && fd >= 0 && fd <= 14) tags.push(`<span class="pvw-tag soon">${ico("plane", 12)} ${fd === 0 ? "Bay hôm nay" : `Bay còn ${fd} ngày`}</span>`);
-    if (!r.travel_date) tags.push(`<span class="pvw-tag">Chưa có ngày bay</span>`);
-    if (Number(r.overdue_docs)) tags.push(`<span class="pvw-tag over">${r.overdue_docs} giấy tờ quá hạn</span>`);
-    else if (Number(r.missing_docs)) tags.push(`<span class="pvw-tag">Thiếu ${r.missing_docs} giấy tờ</span>`);
-    if (Number(r.overdue_tasks) || Number(r.overdue_milestones)) tags.push(`<span class="pvw-tag over">Có việc quá hạn</span>`);
-    if (Number(r.days_idle) >= x.stale_days) tags.push(`<span class="pvw-tag idle">${ico("clock", 12)} ${r.days_idle} ngày chưa cập nhật</span>`);
+    if (fd != null && fd >= 0 && fd <= 14) tags.push(`<span class="pvw-tag soon" title="${fd === 0 ? "Bay hôm nay" : `Bay còn ${fd} ngày`}">${ico("plane", 12)} ${fd === 0 ? "hôm nay" : `${fd} ngày`}</span>`);
+    if (!r.travel_date) tags.push(`<span class="pvw-tag" title="Chưa có ngày bay">${ico("plane", 12)} ?</span>`);
+    if (Number(r.overdue_docs)) tags.push(`<span class="pvw-tag over" title="${r.overdue_docs} giấy tờ quá hạn">${ico("file", 12)} ${r.overdue_docs} ${ico("alert", 11)}</span>`);
+    else if (Number(r.missing_docs)) tags.push(`<span class="pvw-tag" title="Thiếu ${r.missing_docs} giấy tờ">${ico("file", 12)} ${r.missing_docs}</span>`);
+    if (Number(r.overdue_tasks) || Number(r.overdue_milestones)) tags.push(`<span class="pvw-tag over" title="Có việc quá hạn">${ico("alert", 12)} Quá hạn</span>`);
+    if (Number(r.days_idle) >= x.stale_days) tags.push(`<span class="pvw-tag idle" title="${r.days_idle} ngày chưa cập nhật">${ico("clock", 12)} ${r.days_idle} ngày</span>`);
     return `<li class="pvw-row" data-case="${esc(r.case_id)}" tabindex="0" role="button">
       <span class="pvw-main"><strong>${esc(r.case_number)} · ${esc(r.pet_name || "")}</strong><span class="pvw-sub">${esc(r.customer_name || "")}${r.destination_name ? ` · ${esc(r.destination_name)}` : ""} · ${esc(L.stage[r.stage] || r.stage || "")}</span>
       <span class="pvw-tags">${tags.join("")}</span></span>

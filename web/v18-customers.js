@@ -48,7 +48,7 @@
   const archPill = (r) => (r.archived_at ? `<span class="pv18-pill pv18-arch">${ico("inbox", 12)} Đã ẩn</span>` : "");
   function openBadge(r) {
     const n = Number(r.open_case_count || 0);
-    return n ? `<span class="pvc-open">${ico("folder", 13)} ${n} ca đang mở</span>` : `<span class="pv18-sub">Chưa có ca mở</span>`;
+    return n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : `<span class="pv18-sub" title="Chưa có ca mở">—</span>`;
   }
   function petsLine(r) {
     const n = Number(r.pet_count || 0);
@@ -85,7 +85,7 @@
       return `<tr class="pv18-row" data-cust-row="${esc(r.id)}" tabindex="0" aria-label="Mở khách ${esc(r.full_name)}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" /></td>
         <td class="pv18-td-pet"><div class="pv18-pet">${avatarHtml(r.full_name)}<div><strong class="pv18-owner">${esc(r.full_name)}</strong><div class="pv18-mt">${archPill(r)}${statusPill(r.status)}</div>${r.status === "lost" && r.lost_reason ? `<span class="pv18-sub">${esc(r.lost_reason)}</span>` : ""}</div></div></td>
-        <td>${r.phone ? `<strong class="pvc-phone">${esc(r.phone)}</strong>` : `<span class="pv18-sub">—</span>`}${r.zalo_id ? `<span class="pv18-sub">Zalo: ${esc(r.zalo_id)}</span>` : r.phone ? `<span class="pv18-sub">Zalo theo SĐT</span>` : ""}${r.email ? `<span class="pv18-sub pvc-mail">${esc(r.email)}</span>` : ""}</td>
+        <td>${r.phone ? `<strong class="pvc-phone">${esc(r.phone)}</strong>` : `<span class="pv18-sub">—</span>`}${r.zalo_id ? `<span class="pv18-sub">Zalo: ${esc(r.zalo_id)}</span>` : ""}${r.email ? `<span class="pv18-sub pvc-mail">${esc(r.email)}</span>` : ""}</td>
         <td class="pvc-td-pets">${petsLine(r)}</td>
         <td>${openBadge(r)}${r.destination_names ? `<div class="pv18-mt">${destPill(r.destination_names)}</div>` : ""}</td>
         <td>${r.owner_name ? esc(r.owner_name) : `<span class="pv18-sub pva-none-sub">Chưa giao</span>`}</td>

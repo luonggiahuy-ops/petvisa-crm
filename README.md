@@ -30,6 +30,15 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.50: icon thay chữ cho gọn
+
+- Hôm nay / Lead chờ nhận: nút Gọi, Zalo, Dời chỉ còn icon (có tooltip); nhãn loại thành icon + chữ ngắn ("Ca mới", "Khách mới", "Mốc"); bỏ nhãn "trên 24/48 giờ" (màu đã báo).
+- Ca: loài bé là 🐶 / 🐱; "Còn 9" giấy tờ thành 📄 9; phụ trách thành 👤 tên; "Chưa có ngày bay" rút gọn. Thẻ chuyến: Gọi / Zalo icon.
+- Việc của tôi: nhãn ca cần theo dõi thành icon + số (✈ 9 ngày, 📄 4, 🕒 9 ngày).
+- Khách: "1 ca đang mở" thành 📁 1 ca; bỏ dòng "Zalo theo SĐT".
+- Nút Thông báo trên đầu trang chỉ còn chuông + số.
+- Mọi icon đều có tooltip (title) và nhãn cho trình đọc màn hình.
+
 ## v1.49: Bé là mục riêng, có ảnh
 
 - **Tab Bé** (máy tính: thanh bên, mục Dữ liệu; điện thoại: menu Thêm): tìm theo tên bé, số chip, tên / SĐT ba mẹ, lọc Chó / Mèo / Khác. Thẻ có ảnh, chủ, ca gần nhất, nút Gọi / Zalo chủ. `GET /api/pets?view=list` trả thêm SĐT chủ và ca gần nhất.
