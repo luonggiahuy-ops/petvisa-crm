@@ -15,3 +15,44 @@
 .pvdc-table th, .pvdc-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .pvdc-table th { font-size: 12px; text-transform: uppercase; color: #8a5a3c; }
 .linkish { background: none; border: 0; padding: 0; color: #c25e1c; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- v1.51: điện thoại gọn hơn, bớt thông tin lặp ---------- */
+/* Hôm nay: nhiều việc của cùng một ca gom vào 1 nhóm */
+.pvt-group { border-top: 1px solid var(--line); }
+.pvt-ghead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 10px 12px 4px; }
+.pvt-gmain { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+.pvt-gtitle { font-size: 15px; color: var(--heading); }
+.pvt-sublist { list-style: none; margin: 0 0 6px 12px; padding: 0; border-left: 2px solid #f0dcc8; }
+.pvt-sublist .pvt-row { border-top: 0; padding: 6px 12px; }
+.pvt-ghead .pvt-acts { display: flex; gap: 6px; }
+
+/* Khách (điện thoại): 1 dòng dẫn sang Lead chờ nhận ở Hôm nay */
+.pvt-lead-link { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: #fff4e6; border: 1px solid #f3cf9f; color: #7a3e12; text-decoration: none; font-size: 14px; }
+.pvt-lead-go { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: #c25e1c; font-size: 13px; }
+
+/* Thẻ khách: Gọi / Zalo icon + Tạo ca */
+.pv18-acts.pvc-card-acts { display: flex; gap: 8px; width: 100%; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.pvc-card-acts .pvc-ic { flex: 0 0 46px; width: 46px; height: 42px; }
+.pvc-card-acts .pvc-mk { flex: 1 1 auto; height: 42px; gap: 6px; font-size: 14px; width: auto; }
+
+/* Trang bé: nút icon trong hàng nhanh */
+.pvp-btn.is-icon { width: 40px; height: 36px; justify-content: center; padding: 0; }
+
+@media (max-width: 767px) {
+  /* Tiêu đề ca / bé: tên chiếm cả dòng, hàng nút xuống dòng dưới */
+  .drawer.is-case .pvk-head .pvc-name-row { flex-wrap: wrap; row-gap: 8px; }
+  .drawer.is-case .pvk-head .pvc-name { flex: 1 1 0; }
+  .drawer.is-case .pvk-head .pvk-acts { order: 3; flex: 1 1 100%; margin-left: 0; }
+  .drawer.is-case .pvk-head .pvk-acts .pvc-act-btns { justify-content: flex-start; flex-wrap: wrap; }
+  /* Trang khách: mã ca ở đầu trang trùng với mục "Ca" bên dưới */
+  .drawer.is-customer .pvc-head .pvc-case-chips { display: none; }
+  /* Gợi ý cài app chỉ hiện ở Hôm nay */
+  body:not(.pv-on-today) #installBar { display: none !important; }
+}
+/* Việc trong nhóm: nút Xong / Dời gọn bên phải, mỗi việc 1 khối thấp */
+.pvt-sublist .pvt-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pvt-sublist .pvt-acts { display: flex; gap: 6px; flex-wrap: nowrap; }
+.pvt-sublist .pvt-btn.done { min-width: 46px; width: 46px; padding: 0; flex: 0 0 46px; }
+.pvt-sublist .pvt-btn.done span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pvt-sublist .pvt-btn.is-icon { flex: 0 0 42px; width: 42px; }
+.pvp-btn.is-icon { border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--heading); }

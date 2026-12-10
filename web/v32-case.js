@@ -335,7 +335,7 @@
     const src = special.source && special.source.querySelector("span:not(.k)");
     if (src && norm(src.textContent)) row("Nguồn form", e(norm(src.textContent)));
     const owners = special.main.find((n) => n.matches(".pv-case-owners"));
-    if (owners) { const t = norm(owners.textContent).replace(/^Chủ của bé:\s*/, ""); if (t) row("Chủ của bé", e(t)); }
+    if (owners) { const t = norm(owners.textContent).replace(/^(Chủ của bé|Chủ khác):\s*/, ""); if (t) row("Chủ khác", e(t)); }
     const dl = document.createElement("dl");
     dl.className = "pvc-dl";
     rows.forEach((r) => dl.appendChild(r));

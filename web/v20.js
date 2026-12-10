@@ -148,7 +148,7 @@
     if (!el || el.nodeType !== 1) return 50;
     if (el.classList.contains("pv-case-sum") || el.id === "pvCaseSum") return 10;
     if (el.classList.contains("pv-ap-note")) return 12;
-    if (el.classList.contains("pv-case-owners") || (el.tagName === "P" && /Chủ của bé/.test(el.textContent || ""))) return 13;
+    if (el.classList.contains("pv-case-owners") || (el.tagName === "P" && /Chủ của bé|Chủ khác/.test(el.textContent || ""))) return 13;
     if (el.tagName === "P" && el.querySelector && el.querySelector("a[data-customer], a[data-pet]")) return 10;
     if (el.classList && el.classList.contains("chip")) return 14;
     if (el.classList.contains("pvcp-wrap")) return 20;

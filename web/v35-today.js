@@ -75,17 +75,18 @@
   }
 
   /* ---------- hàng ---------- */
-  function itemRow(it, t) {
+  function itemRow(it, t, opts) {
+    const grouped = Boolean(opts && opts.grouped);
     const over = Number(it.days_overdue || 0);
     const when = over > 0 ? `quá hạn ${over} ngày · ${dm(it.due)}` : "hạn hôm nay";
     const acts = [
-      callBtn(it),
-      zaloBtn(it),
+      grouped ? "" : callBtn(it),
+      grouped ? "" : zaloBtn(it),
       it.can_done ? `<button type="button" class="pvt-btn done" data-done="${esc(it.kind)}:${esc(it.id)}" title="Đánh dấu xong" aria-label="Xong: ${esc(it.title)}">${ico("check", 15)}<span>Xong</span></button>` : "",
       it.can_snooze ? `<button type="button" class="pvt-btn snooze is-icon" data-snooze="${esc(it.kind)}:${esc(it.id)}" title="Dời hạn" aria-label="Dời hạn: ${esc(it.title)}">${ico("calendar", 17)}<span class="sr-only">Dời</span></button>` : "",
     ].join("");
-    const line = petCaseLine(it);
-    return `<li class="pvt-row ${over > 0 ? "is-over" : "is-today"}" data-open="${esc(it.kind)}:${esc(it.id)}:${esc(it.case_id || "")}:${esc(it.customer_id || "")}">
+    const line = grouped ? "" : petCaseLine(it);
+    return `<li class="pvt-row ${over > 0 ? "is-over" : "is-today"}${grouped ? " is-sub" : ""}" data-open="${esc(it.kind)}:${esc(it.id)}:${esc(it.case_id || "")}:${esc(it.customer_id || "")}">
       <button type="button" class="pvt-main" aria-label="Mở ${esc(it.title)}">
         ${kindTag(it.kind)}
         <strong class="pvt-title">${esc(it.title)}</strong>
@@ -94,6 +95,31 @@
       </button>
       ${acts ? `<div class="pvt-acts">${acts}</div>` : ""}
     </li>`;
+  }
+  /* v1.51: nhiều việc của cùng một ca thì gom lại: dòng ca + nút Gọi / Zalo chỉ hiện 1 lần */
+  function itemsHtml(items, t) {
+    const groups = [];
+    const byKey = new Map();
+    items.forEach((it) => {
+      const key = it.case_id ? `c:${it.case_id}` : it.customer_id ? `u:${it.customer_id}` : `x:${it.kind}:${it.id}`;
+      if (!byKey.has(key)) { const g = { key, items: [] }; byKey.set(key, g); groups.push(g); }
+      byKey.get(key).items.push(it);
+    });
+    return `<ul class="pvt-list">${groups.map((g) => {
+      if (g.items.length < 2) return itemRow(g.items[0], t);
+      const h = g.items[0];
+      const acts = [callBtn(h), zaloBtn(h)].join("");
+      return `<li class="pvt-group">
+        <div class="pvt-ghead">
+          <button type="button" class="pvt-gmain" data-gcase="${esc(h.case_id || "")}" data-gcust="${esc(h.customer_id || "")}" aria-label="Mở ${esc(h.case_number || h.customer_name || "")}">
+            <strong class="pvt-gtitle">${esc([h.pet_name ? `Bé ${h.pet_name}` : "", h.customer_name].filter(Boolean).join(" · ") || h.case_number || "")}</strong>
+            <span class="pvt-sub">${esc([h.case_number, h.destination_name ? shortDest(h.destination_name) : ""].filter(Boolean).join(" · "))} · <b>${g.items.length} việc</b></span>
+          </button>
+          ${acts ? `<div class="pvt-acts">${acts}</div>` : ""}
+        </div>
+        <ul class="pvt-sublist">${g.items.map((x) => itemRow(x, t, { grouped: true })).join("")}</ul>
+      </li>`;
+    }).join("")}</ul>`;
   }
   function flightRow(r) {
     const n = Number(r.days_left || 0);
@@ -210,8 +236,8 @@
       ${headHtml(data)}
       ${progressHtml(data.progress)}
       ${nothing ? `<div class="pvt-empty" role="status"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn việc quá hạn hay đến hạn hôm nay.</span></div>` : ""}
-      ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, `<ul class="pvt-list">${data.overdue.map((x) => itemRow(x, t)).join("")}</ul>`, "pvt-over") : ""}
-      ${data.due_today.length ? block("today", "Đến hạn hôm nay", data.due_today.length, `<ul class="pvt-list">${data.due_today.map((x) => itemRow(x, t)).join("")}</ul>`, "pvt-due") : ""}
+      ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t), "pvt-over") : ""}
+      ${data.due_today.length ? block("today", "Đến hạn hôm nay", data.due_today.length, itemsHtml(data.due_today, t), "pvt-due") : ""}
       ${block("flights", "Sắp bay trong 14 ngày", data.flights.length, data.flights.length ? `<ul class="pvt-list">${data.flights.map(flightRow).join("")}</ul>` : `<p class="pvt-none">Không có ca nào bay trong 14 ngày tới.</p>`, "pvt-fly")}
       ${leadsBlockHtml(data.leads, data.can_claim)}
       ${kpiHtml()}
@@ -227,6 +253,10 @@
   }
 
   function bindRows(root, rerender) {
+    root.querySelectorAll("[data-gcase], [data-gcust]").forEach((b) => b.addEventListener("click", () => {
+      if (b.dataset.gcase) openCase(b.dataset.gcase).catch(showError);
+      else if (b.dataset.gcust) openCustomer(b.dataset.gcust).catch(showError);
+    }));
     root.querySelectorAll(".pvt-row .pvt-main").forEach((b) => b.addEventListener("click", () => {
       const [kind, id, caseId, customerId] = b.closest(".pvt-row").dataset.open.split(":");
       if (kind === "todo" && typeof window.pvOpenTodoDetail === "function") { window.pvOpenTodoDetail(id).catch(showError); return; }
@@ -326,6 +356,11 @@
         const head = view.querySelector(".crm-page-head, .pv18-mob-chrome");
         if (head && head.parentNode === view) head.insertAdjacentElement("afterend", host);
         else view.insertBefore(host, view.firstChild);
+      }
+      /* v1.51: điện thoại: chỉ 1 dòng dẫn sang Hôm nay (danh sách lead đầy đủ đã ở đó, không lặp lại) */
+      if (window.matchMedia && window.matchMedia("(max-width: 767px)").matches) {
+        host.innerHTML = `<a class="pvt-lead-link" href="#today">${ico("hand", 16)} <b>${d.leads.length}</b> lead chờ nhận <span class="pvt-lead-go">Xem ở Hôm nay ${ico("chevron-right", 14)}</span></a>`;
+        return;
       }
       host.innerHTML = leadsBlockHtml(d.leads, d.can_claim, true);
       bindRows(host, () => { paintCustomerLeads(); if (typeof refresh === "function") refresh(); });

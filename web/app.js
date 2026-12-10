@@ -493,13 +493,15 @@ async function openCustomer(id) {
   const infoRows = [
     pvcRow("Trạng thái", infoStatus),
     pvcRow("Điện thoại", tel ? `<a class="pvc-link" href="${esc(tel)}" data-direct>${esc(c.phone)}</a>` : ""),
-    pvcRow("Zalo", zalo ? `<a class="pvc-link" href="${esc(zalo)}" target="_blank" rel="noopener" data-direct>${esc(pvcPlain(c.zalo_id) || "Mở Zalo")}</a>` : ""),
+    /* v1.51: chỉ hiện dòng Zalo khi có Zalo ID riêng; Zalo theo SĐT đã có nút ở đầu trang */
+    pvcRow("Zalo", zalo && pvcPlain(c.zalo_id) ? `<a class="pvc-link" href="${esc(zalo)}" target="_blank" rel="noopener" data-direct>${esc(pvcPlain(c.zalo_id))}</a>` : ""),
     pvcRow("Email", pvcPlain(c.email) ? `<a class="pvc-link" href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ""),
     pvcRow("Thành phố", pvcPlain(c.city) ? esc(c.city) : ""),
     pvcRow("Nguồn", srcText ? esc(srcText) : ""),
     pvcRow("Người giới thiệu", pvcPlain(c.referred_by_name) ? esc(c.referred_by_name) : ""),
     pvcRow("Facebook", pvcPlain(c.facebook_psid) ? esc(c.facebook_psid) : ""),
-    pvcRow("Ghi chú", pvcPlain(c.notes) ? `<span class="pvc-notes">${esc(c.notes)}</span>` : ""),
+    /* v1.51: nhân viên xem ghi chú ở mục "Ghi chú" (dòng thời gian, có "Ghi chú ban đầu"); đối tác vẫn thấy ở đây */
+    pvcRow("Ghi chú", isPartner() && pvcPlain(c.notes) ? `<span class="pvc-notes">${esc(c.notes)}</span>` : ""),
     pvcRow("Lý do mất", (c.status === "lost" || c.is_lost) && pvcPlain(c.lost_reason) ? esc(c.lost_reason) : ""),
   ].join("");
 
@@ -1253,7 +1255,10 @@ async function openCase(id) {
       </div>
     </div>
     ${c.destination_template_id === "dst_other" ? `<p class="pv-ap-note small">${apNoTemplateNote(c.destination_airport)}</p>` : ""}
-    ${owners.length > 1 ? `<p class="small muted pv-case-owners">Chủ của bé: ${owners.map((o) => `${esc(o.full_name)} (${esc(L.relation[o.relation] || o.relation)})`).join(", ")}</p>` : ""}
+    ${(() => { /* v1.51: chỉ ghi chủ KHÁC ba mẹ của ca (ba mẹ đã có ở dòng trên, không lặp tên) */
+      const others = owners.filter((o) => o.customer_id !== c.customer_id);
+      return owners.length > 1 && others.length ? `<p class="small muted pv-case-owners">Chủ khác: ${others.map((o) => `${esc(o.full_name)} (${esc(L.relation[o.relation] || o.relation)})`).join(", ")}</p>` : "";
+    })()}
     ${c.is_cancelled ? chip("Đã hủy", "danger") : ""}
     <div id="pvStageBar" class="pv-stagebar" data-case="${esc(c.id)}"></div>
     ${hideBtn ? `<div class="row-actions pv-hide-row">${hideBtn}</div>` : ""}

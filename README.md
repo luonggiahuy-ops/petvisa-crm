@@ -30,6 +30,16 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.51: điện thoại gọn hơn, bớt thông tin lặp
+
+- Hôm nay: nhiều việc của cùng một ca gom vào 1 nhóm (tên bé, ba mẹ, mã ca, Gọi / Zalo chỉ hiện 1 lần); việc trong nhóm có nút Xong / Dời gọn bên phải.
+- Trang ca: bỏ dòng "Chủ của bé" lặp tên ba mẹ, chỉ ghi "Chủ khác" nếu có; trên điện thoại hàng nút xuống dưới tiêu đề.
+- Trang khách: bỏ dòng "Zalo: Mở Zalo" (đã có nút), bỏ "Ghi chú" trong Thông tin khách (đã ở mục Ghi chú); điện thoại ẩn mã ca ở đầu trang (đã có mục Ca).
+- Trang bé: phần ảnh chỉ còn ảnh + Gọi / Zalo / Mở ca (loài, chip, chủ đã có bên dưới). Sửa lỗi nút Gọi / "+ Việc" của ca cũ hiện nhầm trên trang bé / phản ánh.
+- Thẻ khách (điện thoại): Gọi / Zalo icon, bỏ nút "Chi tiết", ẩn nhãn trạng thái trùng tên tab, số ca đang mở nằm chung hàng nhãn. Lead chờ nhận trên tab Khách chỉ còn 1 dòng dẫn sang Hôm nay.
+- Thẻ chuyến: bỏ dòng liệt kê tên bé (đã có từng dòng bé); cùng giai đoạn thì chỉ còn nút chuyển bước cả chuyến.
+- Điện thoại: gợi ý cài app chỉ hiện ở Hôm nay.
+
 ## v1.50: icon thay chữ cho gọn
 
 - Hôm nay / Lead chờ nhận: nút Gọi, Zalo, Dời chỉ còn icon (có tooltip); nhãn loại thành icon + chữ ngắn ("Ca mới", "Khách mới", "Mốc"); bỏ nhãn "trên 24/48 giờ" (màu đã báo).

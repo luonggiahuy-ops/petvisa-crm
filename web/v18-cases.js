@@ -337,12 +337,6 @@
     });
     return order.map((k) => map.get(k));
   }
-  function tripPetsLabel(list) {
-    const sp = new Set(list.map((r) => r.pet_species));
-    const kind = sp.size === 1 ? (SPECIES[list[0].pet_species] || "bé").toLowerCase() : "bé";
-    const names = list.map((r) => r.pet_name || "Chưa rõ tên");
-    return `${list.length} ${kind}: ${names.slice(0, -1).join(", ")}${names.length > 1 ? " & " : ""}${names[names.length - 1]}`;
-  }
   function tripCardHtml(list, today, groupCls) {
     const r0 = list[0];
     const fl = flightInfo(r0, today);
@@ -360,7 +354,7 @@
           <strong>${petLine(r)}</strong> <span class="pv18-sub">${esc(r.case_number || "")}</span>
           <div class="pv18-trip-pet-pills">${sameStage ? "" : stagePill(r)}${na && na.cls === "over" ? `<span class="pv18-next over"><span class="pv18-next-when">${ico("alert", 12)} ${esc(na.when)}</span></span>` : ""}</div>
         </div>
-        <div class="pv18-trip-pet-act">${cardPrimary(r)}</div>
+        ${allOk ? "" : `<div class="pv18-trip-pet-act">${cardPrimary(r)}</div>`}
       </div>`;
     }).join("");
     return `<article class="pv18-card pv18-trip${groupCls || ""}" data-trip="${esc(list.map((r) => r.id).join(","))}">
@@ -368,7 +362,7 @@
         ${avatarHtml(r0.customer_name || r0.pet_name)}
         <div class="pv18-card-main">
           <strong class="pv18-card-title">${esc(r0.customer_name || "")}</strong>
-          <span class="pv18-pets-line">${ico("paw", 13)} ${esc(tripPetsLabel(list))}</span>
+          <span class="pv18-pets-line">${ico("paw", 13)} ${list.length} bé</span>
           <div class="pv18-card-pills">${sameStage ? stagePill(r0) : `<span class="pv18-stage" style="--st:#9a8b7d">Nhiều giai đoạn</span>`}${destPill(r0.destination_name) || ""}</div>
           <div class="pv18-next">${fl.html}</div>
         </div>

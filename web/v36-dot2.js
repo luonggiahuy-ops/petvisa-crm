@@ -80,6 +80,8 @@
     if (!c || !body || !drawer || !drawer.classList.contains("is-case") || !writable()) return;
     const head = body.querySelector(":scope > #pvkHead");
     if (!head || head.querySelector("#pvAddTodoCase")) return;
+    /* v1.51: khung bé / phản ánh cũng dùng class is-case; chỉ gắn nút khi tiêu đề đúng là ca đang mở */
+    if (!c.case_number || !(head.textContent || "").includes(c.case_number)) return;
     let acts = head.querySelector(".pvk-acts");
     if (!acts) {
       acts = document.createElement("div");
@@ -141,6 +143,13 @@
     w._pvDot2 = true;
     window[name] = w;
   }
+  /* v1.51: đánh dấu đang ở Hôm nay (gợi ý cài app chỉ hiện ở đó trên điện thoại) */
+  const markView = () => {
+    const v = (location.hash || "").slice(1).split("?")[0] || (typeof state !== "undefined" && state.view) || "";
+    document.body.classList.toggle("pv-on-today", v === "today" || v === "");
+  };
+  window.addEventListener("hashchange", markView);
+  markView();
   wrap("openCustomer", () => { renderCustomerNotes(); });
   wrap("openCase", enhanceCase);
   const db = document.getElementById("drawerBody");
