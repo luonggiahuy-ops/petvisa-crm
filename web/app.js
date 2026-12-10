@@ -530,6 +530,34 @@ async function openCustomer(id) {
     </button>`;
   }).join("");
 
+  /* v1.54: sơ đồ cây Khách → Ca (chuyến) → Bé. Bé chưa có ca nằm nhóm riêng ở cuối. */
+  const petById = new Map((c.pets || []).map((p) => [p.id, p]));
+  const usedPets = new Set();
+  const caseNodes = (c.cases || []).slice().sort((a, b) => {
+    const done = (x) => ((x.stage || x.current_stage) === "complete" || x.archived_at || Number(x.is_cancelled || 0) ? 1 : 0);
+    return done(a) - done(b) || String(b.created_at || "").localeCompare(String(a.created_at || ""));
+  }).map((cs) => {
+    const ids = Array.isArray(cs.pet_ids) && cs.pet_ids.length ? cs.pet_ids : (cs.pet_id ? [cs.pet_id] : []);
+    const pets = ids.map((id) => petById.get(id) || { id, name: cs.pet_name || "", species: "" }).filter((p) => p.name);
+    const st = cs.stage || cs.current_stage;
+    if (st !== "complete" && !cs.archived_at) pets.forEach((p) => usedPets.add(p.id));
+    const closed = st === "complete" || cs.archived_at || Number(cs.is_cancelled || 0);
+    const date = pvcDate(cs.travel_date);
+    return `<li class="pv-tree-case${closed ? " is-closed" : ""}">
+      <button type="button" class="pv-tree-head clickable" data-case="${esc(cs.id)}">
+        <span class="pv-tree-title">✈ ${esc(cs.case_number)}</span>
+        <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}</span>
+        <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
+      </button>
+      ${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(pets, { clickable: true }) : ""}
+    </li>`;
+  });
+  const freePets = (c.pets || []).filter((p) => !usedPets.has(p.id));
+  const treeHtml = caseNodes.length || freePets.length ? `<ul class="pv-tree-root">
+      ${caseNodes.join("")}
+      ${freePets.length ? `<li class="pv-tree-case is-free"><div class="pv-tree-head"><span class="pv-tree-title">${caseNodes.length ? "Bé chưa có ca đang mở" : "Bé của ba mẹ"}</span></div>${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(freePets, { clickable: true }) : ""}</li>` : ""}
+    </ul>` : "";
+
   const canArch = !archivedCu && typeof canArchiveItem === "function" && canArchiveItem("customer", c);
   const canRest = archivedCu && typeof canArchiveItem === "function" && canArchiveItem("customer", c);
   const showKebab = canWrite() || canArch || canRest;
@@ -572,17 +600,15 @@ async function openCustomer(id) {
       <h3 class="pvc-sec-head">Thông tin khách</h3>
       <dl class="pvc-dl">${infoRows}</dl>
     </section>` : ""}
-    <section class="pvc-sec" id="pvcPets">
-      <h3 class="pvc-sec-head">Thú cưng
-        ${canWrite() ? `<button type="button" class="ghost small" id="btnAddPetSec">+ Pet</button>` : ""}
-      </h3>
-      ${petsHtml ? `<div class="pvc-list">${petsHtml}</div>` : ""}
-    </section>
+    <section class="pvc-sec" id="pvcPets" hidden>${petsHtml ? `<div class="pvc-list">${petsHtml}</div>` : ""}</section>
     <section class="pvc-sec" id="pvcCases">
-      <h3 class="pvc-sec-head">Ca
-        ${canOpenCase() && !archivedCu ? `<button type="button" class="ghost small" id="btnOpenCaseSec">Mở hồ sơ</button>` : ""}
+      <h3 class="pvc-sec-head">Chuyến &amp; bé
+        <span class="pv-tree-acts">
+          ${canWrite() ? `<button type="button" class="ghost small" id="btnAddPetSec">+ Pet</button>` : ""}
+          ${canOpenCase() && !archivedCu ? `<button type="button" class="ghost small" id="btnOpenCaseSec">+ Ca</button>` : ""}
+        </span>
       </h3>
-      ${casesHtml ? `<div class="pvc-list">${casesHtml}</div>` : ""}
+      ${treeHtml || (casesHtml ? `<div class="pvc-list">${casesHtml}</div>` : `<p class="small muted">Chưa có bé và ca.</p>`)}
     </section>
     <div id="pvcStaff"></div>
     <div id="pvcRest"></div>`);

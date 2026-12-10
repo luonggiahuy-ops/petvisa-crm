@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { refreshCaseNumber } from "../lib/case-number";
+import { ensurePetCodes } from "../lib/pet-code";
 import { writeAudit } from "../lib/audit";
 import { all, first, run } from "../lib/db";
 import { newId, nowIso } from "../lib/ids";
@@ -36,6 +37,7 @@ const PET_SELECT = `
 
 pets.get("/", async (c) => {
   const user = c.get("user");
+  await ensurePetCodes(c.env.DB); // v1.54
   const allowed = await referredCustomerIds(c.env.DB, user);
   const customerId = c.req.query("customer_id");
   const q = c.req.query("q")?.trim();
@@ -51,9 +53,9 @@ pets.get("/", async (c) => {
     params.push(customerId);
   }
   if (q) {
-    clauses.push("(p.name LIKE ? OR IFNULL(p.microchip_number,'') LIKE ? OR c.full_name LIKE ? OR IFNULL(c.phone,'') LIKE ?)");
+    clauses.push("(p.name LIKE ? OR IFNULL(p.microchip_number,'') LIKE ? OR c.full_name LIKE ? OR IFNULL(c.phone,'') LIKE ? OR IFNULL(p.pet_code,'') LIKE ?)");
     const like = `%${q}%`;
-    params.push(like, like, like, like);
+    params.push(like, like, like, like, like);
   }
   // v1.49: danh sách Bé (tab riêng) cần thêm SĐT chủ chính và ca gần nhất của bé.
   const species = c.req.query("species");
@@ -65,7 +67,10 @@ pets.get("/", async (c) => {
        (SELECT cs.id FROM cases cs WHERE (cs.pet_id = p.id OR EXISTS (SELECT 1 FROM case_pets cp WHERE cp.case_id = cs.id AND cp.pet_id = p.id AND cp.removed_at IS NULL)) AND ${CASE_NOT_HIDDEN_SQL} ORDER BY (cs.current_stage = 'complete'), cs.created_at DESC LIMIT 1) AS last_case_id`
     : "";
   const sel = PET_SELECT.replace("FROM pets p", `${extra}\n  FROM pets p`);
-  const rows = await all<Record<string, unknown>>(c.env.DB, `${sel} ${where} ORDER BY p.updated_at DESC LIMIT ${rich ? 300 : 200}`, ...params);
+  const rows = await all<Record<string, unknown>>(c.env.DB, `${sel} ${where} ORDER BY p.updated_at DESC LIMIT ${rich ? 300 : 200}`, ...params)
+    .catch(() => all<Record<string, unknown>>(c.env.DB, // bản chưa có cột pet_code (migration 0034)
+      `${sel} ${where.replace(" OR IFNULL(p.pet_code,'') LIKE ?", "")} ORDER BY p.updated_at DESC LIMIT ${rich ? 300 : 200}`,
+      ...(q ? params.filter((_, i) => i !== params.lastIndexOf(`%${q}%`)) : params)));
   if (rich) {
     const ids = [...new Set(rows.map((r) => r.last_case_id).filter(Boolean))] as string[];
     const caseMap: Record<string, Record<string, unknown>> = {};
@@ -109,6 +114,7 @@ pets.get("/:id/photo", async (c) => {
 
 pets.get("/:id", async (c) => {
   const user = c.get("user");
+  await ensurePetCodes(c.env.DB); // v1.54
   const id = c.req.param("id");
   const [row, allowed, ownerIds] = await Promise.all([
     first<Record<string, unknown>>(c.env.DB, `${PET_SELECT} WHERE p.id = ?`, id),

@@ -61,6 +61,28 @@
     return `<span class="pv-sp-ico" role="img" aria-label="${v[1]}" title="${v[1]}">${v[0]}</span>`;
   }
   root.pvSpeciesIcon = pvSpeciesIcon;
+  /* v1.54: mã định danh bé = số chip nếu có, chưa có thì mã tạm BE-xxxx */
+  function pvPetId(p) {
+    const chip = String((p && p.microchip_number) || "").trim();
+    return chip || String((p && p.pet_code) || "");
+  }
+  function escH(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  /** Cành bé trong sơ đồ cây: 🐱 Mao · 9810… · 📄 4/9 */
+  function pvPetTreeHtml(pets, opts) {
+    opts = opts || {};
+    const list = (pets || []).filter((p) => p && p.name);
+    if (!list.length) return "";
+    return `<ul class="pv-tree">${list.map((p) => {
+      const id = pvPetId(p);
+      const chip = String(p.microchip_number || "").trim();
+      const docs = p.docs_total ? `<span class="pv-tree-docs${Number(p.docs_done) >= Number(p.docs_total) ? " ok" : ""}" title="Giấy tờ đã có ${p.docs_done}/${p.docs_total}">📄 ${p.docs_done}/${p.docs_total}</span>` : "";
+      return `<li class="pv-tree-pet"${opts.clickable && p.id ? ` data-pet="${escH(p.id)}" role="button" tabindex="0"` : ""}>
+        ${pvSpeciesIcon(p.species) || "🐾"} <b>${escH(p.name)}</b>${id ? ` <span class="pv-pid${chip ? " is-chip" : ""}" title="${chip ? "Số microchip" : "Mã tạm (chưa có chip)"}">${escH(id)}</span>` : ""}${docs}
+      </li>`;
+    }).join("")}</ul>`;
+  }
+  root.pvPetId = pvPetId;
+  root.pvPetTreeHtml = pvPetTreeHtml;
   root.formatPetLine = formatPetLine;
   root.petsOf = petsOf;
   root.petLineText = petLineText;

@@ -1,4 +1,5 @@
 import { getAirport } from "../lib/airports";
+import { ensurePetCodes } from "../lib/pet-code";
 import { Hono } from "hono";
 import { writeAudit } from "../lib/audit";
 import { all, first, run } from "../lib/db";
@@ -177,6 +178,7 @@ customers.get("/duplicates", requireWrite, async (c) => {
 });
 
 customers.get("/:id", async (c) => {
+  await ensurePetCodes(c.env.DB); // v1.54
   const id = c.req.param("id");
   const user = c.get("user");
   const [allowed, row] = await Promise.all([
@@ -242,6 +244,17 @@ customers.get("/:id", async (c) => {
   ]);
   const passports = passportsRaw.map((r) => presentPassport(r, user, flightDate));
   const flights = (flightsRaw || []).map((s) => hideOwnerTicketSecrets(s, user));
+  // v1.54: sơ đồ cây Khách → Ca → Bé: mỗi ca kèm danh sách bé (bé chính + bé phụ).
+  const cpRows = await all<{ case_id: string; pet_id: string; role: string }>(
+    c.env.DB,
+    `SELECT cp.case_id, cp.pet_id, cp.role FROM case_pets cp JOIN cases cs ON cs.id = cp.case_id
+      WHERE cs.customer_id = ? AND cp.removed_at IS NULL ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END, cp.created_at`,
+    id,
+  ).catch(() => [] as { case_id: string; pet_id: string; role: string }[]);
+  for (const cs of cases as Record<string, unknown>[]) {
+    const ids = cpRows.filter((x) => x.case_id === cs.id).map((x) => x.pet_id);
+    cs.pet_ids = ids.length ? ids : (cs.pet_id ? [cs.pet_id] : []);
+  }
   return c.json({ ok: true, data: redactForViewer({ ...presentCustomer(row as Record<string, unknown>), pets, cases, passports, flights, next_flight_date: flightDate }, user) });
 });
 

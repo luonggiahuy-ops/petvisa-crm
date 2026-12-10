@@ -56,3 +56,29 @@
 .pvt-sublist .pvt-btn.done span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pvt-sublist .pvt-btn.is-icon { flex: 0 0 42px; width: 42px; }
 .pvp-btn.is-icon { border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--heading); }
+
+/* ---------- v1.54: sơ đồ cây Khách → Ca → Bé ---------- */
+.pv-tree { list-style: none; margin: 4px 0 0; padding: 0 0 0 14px; position: relative; }
+.pv-tree-pet { position: relative; padding: 4px 0 4px 16px; font-size: 14px; line-height: 1.35; color: var(--heading); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.pv-tree-pet::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid #ecd9c6; }
+.pv-tree-pet:last-child::before { bottom: 50%; }
+.pv-tree-pet::after { content: ""; position: absolute; left: 0; top: 50%; width: 11px; border-top: 2px solid #ecd9c6; }
+.pv-tree-pet[role="button"] { cursor: pointer; border-radius: 8px; }
+.pv-tree-pet[role="button"]:hover { background: #fff6ee; }
+.pv-pid { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; padding: 1px 6px; border-radius: 6px; background: #f3efea; color: #6f5f50; letter-spacing: .02em; }
+.pv-pid.is-chip { background: #e8f4ec; color: #2f7a4f; }
+.pv-tree-docs { font-size: 12px; color: #a35a1f; margin-left: auto; }
+.pv-tree-docs.ok { color: #2f7a4f; }
+.pv-tree-root { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pv-tree-case { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 6px; background: #fff; }
+.pv-tree-case.is-closed { opacity: .65; }
+.pv-tree-case.is-free { background: #fbf8f5; border-style: dashed; }
+.pv-tree-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; text-align: left; background: none; border: 0; padding: 2px 0; }
+.pv-tree-title { font-weight: 800; color: var(--heading); font-size: 14.5px; }
+.pv-tree-meta { font-size: 12.5px; color: #8a7a6c; }
+.pv-tree-head .pvc-item-tags { margin-left: auto; }
+.pv-tree-acts { display: inline-flex; gap: 6px; margin-left: 8px; }
+.pv18-cnum { display: block; margin-bottom: 2px; }
+.pv18-card .pv-tree, .pv18-trip-pet .pv-tree { margin-top: 2px; }
+.pvp-tmp { font-size: 11px; color: #a39383; }
+.pvp-hero-id { display: flex; align-items: center; gap: 6px; }

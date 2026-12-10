@@ -28,6 +28,7 @@ import {
 import { requirePerm, requireWrite } from "../middleware/rbac";
 import { withMilestoneStatus } from "../lib/milestones";
 import { newCaseNumber, OLD_NUMBER_MATCH_SQL, refreshCaseNumber } from "../lib/case-number";
+import { ensurePetCodes } from "../lib/pet-code";
 import { MAX_CASE_PETS, canEditCasePets, casePetSettings, casePetsReady, ensureCasePets, listCasePets, petcWarning } from "../lib/case-pets";
 import { costsPayload } from "./case-pets";
 import { assignCase, bulkAssign, CASE_OWNER_FIELDS, checkAssignee } from "../lib/assign";
@@ -214,32 +215,56 @@ const CASE_LIST_SQL = `
 
 async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): Promise<void> {
   if (!rows.length) return;
+  await ensurePetCodes(db); // v1.54
   const ids = [...new Set(rows.map((r) => String(r.id)))];
-  const found: { case_id: string; name: string; species: string | null; role: string }[] = [];
+  type PetRow = { case_id: string; pet_id: string; name: string; species: string | null; role: string; microchip_number: string | null; pet_code: string | null };
+  const found: PetRow[] = [];
+  const docs = new Map<string, { total: number; done: number }>();
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
-    const part = await all<{ case_id: string; name: string; species: string | null; role: string }>(
+    const ph = chunk.map(() => "?").join(",");
+    const part = await all<PetRow>(
       db,
-      `SELECT cp.case_id, p.name, p.species, cp.role
+      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, cp.role, p.microchip_number, p.pet_code
        FROM case_pets cp
        JOIN pets p ON p.id = cp.pet_id
-       WHERE cp.removed_at IS NULL AND cp.case_id IN (${chunk.map(() => "?").join(",")})
+       WHERE cp.removed_at IS NULL AND cp.case_id IN (${ph})
        ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END, p.name`,
       ...chunk,
-    );
+    ).catch(async () => (await all<PetRow>(
+      db,
+      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, cp.role, p.microchip_number, NULL AS pet_code
+       FROM case_pets cp JOIN pets p ON p.id = cp.pet_id
+       WHERE cp.removed_at IS NULL AND cp.case_id IN (${ph})
+       ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END, p.name`,
+      ...chunk,
+    )));
     found.push(...part);
+    // v1.54: giấy tờ theo từng bé (đã có / tổng), để hiện trên sơ đồ cây.
+    const dc = await all<{ case_id: string; pet_id: string | null; total: number; done: number }>(
+      db,
+      `SELECT case_id, pet_id, COUNT(*) AS total,
+              SUM(CASE WHEN status IN ('received', 'verified', 'not_applicable') THEN 1 ELSE 0 END) AS done
+       FROM case_checklist_items
+       WHERE case_id IN (${ph}) AND IFNULL(pet_hidden, 0) = 0 AND IFNULL(kind_hidden, 0) = 0 AND IFNULL(tpl_hidden, 0) = 0
+       GROUP BY case_id, pet_id`,
+      ...chunk,
+    ).catch(() => [] as { case_id: string; pet_id: string | null; total: number; done: number }[]);
+    for (const d of dc) docs.set(`${d.case_id}|${d.pet_id || ""}`, { total: Number(d.total || 0), done: Number(d.done || 0) });
   }
-  const byCase = new Map<string, { name: string; species: string | null }[]>();
+  const byCase = new Map<string, Record<string, unknown>[]>();
   for (const p of found) {
     const list = byCase.get(p.case_id) || [];
-    list.push({ name: p.name, species: p.species });
+    const dd = docs.get(`${p.case_id}|${p.pet_id}`) || (p.role === "primary" ? docs.get(`${p.case_id}|`) : undefined);
+    list.push({ id: p.pet_id, name: p.name, species: p.species, role: p.role, microchip_number: p.microchip_number, pet_code: p.pet_code,
+      docs_total: dd ? dd.total : null, docs_done: dd ? dd.done : null });
     byCase.set(p.case_id, list);
   }
   for (const r of rows) {
     const list = byCase.get(String(r.id));
     r.pets = list?.length
       ? list
-      : (r.pet_name ? [{ name: String(r.pet_name), species: String(r.pet_species || "") }] : []);
+      : (r.pet_name ? [{ id: r.pet_id, name: String(r.pet_name), species: String(r.pet_species || "") }] : []);
   }
 }
 
