@@ -105,22 +105,19 @@
     }).join("")}</tbody></table>`;
   }
   function cardHtml(r) {
-    return `<article class="pv18-card" data-cust-row="${esc(r.id)}">
-      <div class="pv18-card-top">
-        <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />
-        ${avatarHtml(r.full_name)}
-        <div class="pv18-card-main">
-          ${(() => { /* v1.55: "MS. Tên" + từng bé (bấm bé mở trang bé) */
-            const sn = typeof pvSalName === "function" ? pvSalName(r.full_name, r.salutation) : { prefix: "", name: r.full_name };
-            return `<strong class="pv18-card-title">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)}</strong>`;
-          })()}
-          ${Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : (typeof petLineHtml === "function" ? petLineHtml(r) : "")}
-          <span class="pv18-sub">${esc(r.phone || "Chưa có SĐT")}${r.owner_name ? ` · PT: ${esc(r.owner_name)}` : isPartner() ? "" : ` · <span class="pva-none-sub">PT: Chưa giao</span>`}</span>
-          <div class="pv18-card-pills">${archPill(r)}${ctx.archived || r.status !== ctx.tab ? statusPill(r.status) : ""}${openBadge(r)}${destPill(r.destination_names)}${sourcePill(r)}</div>
-        </div>
-        <button type="button" class="pv18-more crm-kebab-btn" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
+    /* v1.55: cùng lưới với thẻ ca — cột trái avatar, cột phải tên + cây bé + thông tin, mã canh phải */
+    const sn = typeof pvSalName === "function" ? pvSalName(r.full_name, r.salutation) : { prefix: "", name: r.full_name };
+    const pets = Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : `<div class="pvx-wide">${typeof petLineHtml === "function" ? petLineHtml(r) : ""}</div>`;
+    return `<article class="pv18-card pvx-card" data-cust-row="${esc(r.id)}">
+      <div class="pvx-grid">
+        <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />${avatarHtml(r.full_name)}</div>
+        <strong class="pvx-owner">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></strong>
+        <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
+        ${pets}
+        <div class="pvx-row pvx-meta">${ico("phone", 13)}<span>${esc(r.phone || "Chưa có SĐT")}</span><span class="pvx-meta-r">${r.owner_name ? `PT: ${esc(r.owner_name)}` : isPartner() ? "" : `<span class="pva-none-sub">PT: Chưa giao</span>`}</span></div>
+        <div class="pvx-row pvx-pills">${archPill(r)}${ctx.archived || r.status !== ctx.tab ? statusPill(r.status) : ""}${openBadge(r)}${destPill(r.destination_names)}${sourcePill(r)}</div>
+        <div class="pvx-acts">${actions(r, true)}</div>
       </div>
-      ${actions(r, true)}
     </article>`;
   }
   function emptyText() {
