@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.49: Bé là mục riêng, có ảnh
+
+- **Tab Bé** (máy tính: thanh bên, mục Dữ liệu; điện thoại: menu Thêm): tìm theo tên bé, số chip, tên / SĐT ba mẹ, lọc Chó / Mèo / Khác. Thẻ có ảnh, chủ, ca gần nhất, nút Gọi / Zalo chủ. `GET /api/pets?view=list` trả thêm SĐT chủ và ca gần nhất.
+- **Ảnh bé:** trang bé có nút Thêm / Đổi ảnh. Ảnh được thu nhỏ (cạnh dài 1024px, JPEG) trên máy trước khi tải lên, lưu như tệp của bé với nhãn "Ảnh đại diện bé" (dùng bảng `attachments` có sẵn, không migration). `GET /api/pets/:id/photo` trả ảnh mới nhất (cache theo `?v=`).
+- Trang bé có thêm hàng nhanh: Gọi chủ, Zalo, Mở ca hiện tại.
+
 ## v1.48: có gì mới (đợt 2)
 
 - **Việc của tôi:** lọc việc nội bộ theo Quá hạn / Hôm nay / 7 ngày tới / Chưa có hạn. Nút **+ Việc** trên trang khách và trang ca (hạn mặc định ngày mai, giao cho người tạo).

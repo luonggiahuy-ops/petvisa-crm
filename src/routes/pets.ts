@@ -21,8 +21,12 @@ const RELATIONS = new Set(["primary", "co_owner", "receiver", "other"]);
 const SPECIES = new Set(["dog", "cat", "other"]);
 const SEXES = new Set(["male", "female", "unknown"]);
 
+/** v1.49: ảnh đại diện của bé = tệp ảnh mới nhất gắn với bé có nhãn này (không cần migration). */
+export const PET_PHOTO_LABEL = "Ảnh đại diện bé";
+const PET_PHOTO_SQL = `(SELECT a.id FROM attachments a WHERE a.pet_id = p.id AND a.deleted_at IS NULL AND a.kind = 'file'
+    AND a.label = '${PET_PHOTO_LABEL}' AND IFNULL(a.content_type, '') LIKE 'image/%' ORDER BY a.created_at DESC LIMIT 1)`;
 const PET_SELECT = `
-  SELECT p.*, c.full_name AS customer_name,
+  SELECT p.*, c.full_name AS customer_name, ${PET_PHOTO_SQL} AS photo_id,
     (SELECT COUNT(*) FROM pet_owners po WHERE po.pet_id = p.id) AS owner_count,
     (SELECT GROUP_CONCAT(cu.full_name, ', ') FROM pet_owners po JOIN customers cu ON cu.id = po.customer_id WHERE po.pet_id = p.id) AS owner_names
   FROM pets p
@@ -50,9 +54,56 @@ pets.get("/", async (c) => {
     const like = `%${q}%`;
     params.push(like, like, like, like);
   }
+  // v1.49: danh sách Bé (tab riêng) cần thêm SĐT chủ chính và ca gần nhất của bé.
+  const species = c.req.query("species");
+  if (species === "dog" || species === "cat" || species === "other") { clauses.push("p.species = ?"); params.push(species); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const rows = await all(c.env.DB, `${PET_SELECT} ${where} ORDER BY p.updated_at DESC LIMIT 200`, ...params);
+  const rich = c.req.query("view") === "list";
+  const extra = rich
+    ? `, c.phone AS customer_phone, c.zalo_id AS customer_zalo_id,
+       (SELECT cs.id FROM cases cs WHERE (cs.pet_id = p.id OR EXISTS (SELECT 1 FROM case_pets cp WHERE cp.case_id = cs.id AND cp.pet_id = p.id AND cp.removed_at IS NULL)) AND ${CASE_NOT_HIDDEN_SQL} ORDER BY (cs.current_stage = 'complete'), cs.created_at DESC LIMIT 1) AS last_case_id`
+    : "";
+  const sel = PET_SELECT.replace("FROM pets p", `${extra}\n  FROM pets p`);
+  const rows = await all<Record<string, unknown>>(c.env.DB, `${sel} ${where} ORDER BY p.updated_at DESC LIMIT ${rich ? 300 : 200}`, ...params);
+  if (rich) {
+    const ids = [...new Set(rows.map((r) => r.last_case_id).filter(Boolean))] as string[];
+    const caseMap: Record<string, Record<string, unknown>> = {};
+    for (let i = 0; i < ids.length; i += 80) {
+      const chunk = ids.slice(i, i + 80);
+      const cs = await all<Record<string, unknown>>(
+        c.env.DB,
+        `SELECT cs.id, cs.case_number, cs.current_stage AS stage, cs.travel_date, IFNULL(cs.is_cancelled, 0) AS is_cancelled, cs.archived_at,
+                (CASE WHEN dt.id = 'dst_other' THEN COALESCE((SELECT ap.country FROM airports ap WHERE ap.iata = cs.destination_airport), dt.country_name) ELSE dt.country_name END) AS destination_name
+           FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+          WHERE cs.id IN (${chunk.map(() => "?").join(",")})`,
+        ...chunk,
+      );
+      cs.forEach((x) => { caseMap[String(x.id)] = x; });
+    }
+    rows.forEach((r) => { r.last_case = r.last_case_id ? caseMap[String(r.last_case_id)] || null : null; });
+  }
   return c.json({ ok: true, data: redactForViewer(rows, user) });
+});
+
+/** v1.49: ảnh đại diện của bé. Cache theo ?v=<photo_id> nên đổi ảnh là trình duyệt tải ảnh mới. */
+pets.get("/:id/photo", async (c) => {
+  const user = c.get("user");
+  const id = c.req.param("id");
+  const [allowed, ownerIds] = await Promise.all([referredCustomerIds(c.env.DB, user), petOwnerIds(c.env.DB, id)]);
+  try { assertViewerCanAccessAny(ownerIds, allowed); } catch { return c.json({ ok: false, error: "Không tìm thấy ảnh" }, 404); }
+  const row = await first<{ r2_key: string | null; content_type: string | null }>(
+    c.env.DB,
+    `SELECT a.r2_key, a.content_type FROM attachments a WHERE a.id = ${PET_PHOTO_SQL.replace(/\bp\.id\b/g, "?")}`,
+    id,
+  );
+  if (!row?.r2_key) return c.json({ ok: false, error: "Bé chưa có ảnh" }, 404);
+  const obj = await c.env.FILES.get(row.r2_key);
+  if (!obj) return c.json({ ok: false, error: "Không tìm thấy ảnh trên R2" }, 404);
+  const headers = new Headers();
+  headers.set("Content-Type", row.content_type || obj.httpMetadata?.contentType || "image/jpeg");
+  headers.set("Cache-Control", "private, max-age=604800");
+  headers.set("X-Content-Type-Options", "nosniff");
+  return new Response(obj.body, { headers });
 });
 
 pets.get("/:id", async (c) => {

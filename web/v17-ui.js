@@ -1429,6 +1429,7 @@ function buildSidebar() {
     </div>
     <div class="side-group"><h3>Dữ liệu</h3>
       ${link("customers", "customers", "user", "Khách")}
+      ${!isPartner() ? link("pets", "pets", "paw", "Bé") : ""}
       ${link("cases", "cases", "folder", "Ca")}
       ${canMoney ? link("finance", "finance", "coins", "Thu chi") : ""}
     </div>
