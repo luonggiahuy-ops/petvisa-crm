@@ -125,3 +125,6 @@
 .pvt-assign-opt.on { border-color: var(--orange); background: var(--orange-soft); }
 .pvt-assign-opt input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--orange); }
 .pvt-assign-d { display: block; margin-top: 4px; }
+
+/* v1.48 */
+.pvt-split { font-weight: 600; color: var(--muted, #8a7a6c); font-size: 12px; }

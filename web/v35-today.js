@@ -134,7 +134,12 @@
   }
   function leadsBlockHtml(rows, canClaim, compact) {
     if (!rows.length) return "";
-    return block("leads", "Lead chờ nhận", rows.length, `<ul class="pvt-list">${rows.map((r) => leadRow(r, canClaim)).join("")}</ul>`, `pvt-leads${compact ? " is-compact" : ""}`);
+    /* v1.48: ghi rõ gồm bao nhiêu khách mới, bao nhiêu ca, để khớp với số trên menu. */
+    const nCase = rows.filter((r) => r.kind === "case").length;
+    const nCust = rows.length - nCase;
+    const split = [nCust ? `${nCust} khách mới` : "", nCase ? `${nCase} ca` : ""].filter(Boolean).join(", ");
+    const title = `Lead chờ nhận${split && nCust && nCase ? ` <span class="pvt-split">(${split})</span>` : ""}`;
+    return block("leads", title, rows.length, `<ul class="pvt-list">${rows.map((r) => leadRow(r, canClaim)).join("")}</ul>`, `pvt-leads${compact ? " is-compact" : ""}`);
   }
 
   /* ---------- màn hình ---------- */

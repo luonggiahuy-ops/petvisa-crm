@@ -75,20 +75,18 @@ async function renderMyWork() {
       <span class="pvw-go" aria-hidden="true">${ico("chevron-right", 16)}</span></li>`;
   }).join("");
   const sec = (id, title, rows, empty) => `<section class="card pvw-sec" id="pvw-${id}"><h3>${title}</h3>${rows ? `<ul class="pvw-list">${rows}</ul>` : `<p class="empty">${empty}</p>`}</section>`;
-  const claimRows = (x.unclaimed_cases || []).map((r) => `<li class="pvw-row" data-case="${esc(r.case_id)}" tabindex="0" role="button">
-      <span class="pvw-main"><strong>${esc(r.case_number)} · ${esc(r.pet_name || "")}</strong><span class="pvw-sub">${esc(r.customer_name || "")}${r.destination_name ? ` · ${esc(r.destination_name)}` : ""} · ${esc((L.stage && L.stage[r.stage]) || r.stage || "")}</span></span>
-      <button type="button" class="primary small pvw-claim" data-claim="${esc(r.case_id)}">Nhận ca</button></li>`).join("");
   const unBar = Number(x.unclaimed || 0)
-    ? `<div class="pvw-unassigned">${ico("alert", 15)} <span><b>${x.unclaimed}</b> ca chưa nhận (chưa có phụ trách chính)</span><button type="button" class="secondary small" id="pvwUnclaimed">Xem danh sách ca</button></div>`
+    ? `<div class="pvw-unassigned">${ico("alert", 15)} <span><b>${x.unclaimed}</b> ca chưa có người nhận. Toàn bộ lead chờ nhận (cả khách mới) nằm ở màn Hôm nay.</span><button type="button" class="secondary small" id="pvwToday">Mở Hôm nay</button></div>`
     : (Number(x.unassigned || 0)
       ? `<div class="pvw-unassigned">${ico("alert", 15)} <span><b>${x.unassigned}</b> ca chưa giao Sales phụ trách</span><button type="button" class="secondary small" id="pvwUnassigned">Xem và giao</button></div>`
       : "");
   el.innerHTML = `<div class="pvw-wrap">${head}${unBar}${stats}
-    ${Number(x.unclaimed || 0) ? sec("claim", "Ca chưa nhận", claimRows, "Không có ca chưa nhận.") : ""}
     ${sec("over", "Việc và mốc quá hạn", overRows, "Không có việc quá hạn.")}
     ${sec("docs", "Giấy tờ quá hạn và sắp đến hạn (14 ngày)", docRows, "Không có giấy tờ đến hạn.")}
     ${sec("follow", "Ca cần theo dõi", followRows, `Không có ca cần chú ý. Ca được đưa vào đây khi bay trong 14 ngày, thiếu giấy tờ, có việc quá hạn hoặc ${x.stale_days} ngày chưa cập nhật.`)}
   </div>`;
+  const ut = $("pvwToday");
+  if (ut) ut.addEventListener("click", () => { location.hash = "#today"; });
   const uc = $("pvwUnclaimed");
   if (uc) uc.addEventListener("click", () => { if (typeof pvCasesFilter === "function") pvCasesFilter("unclaimed", "1"); location.hash = "#cases"; });
   const ub = $("pvwUnassigned");

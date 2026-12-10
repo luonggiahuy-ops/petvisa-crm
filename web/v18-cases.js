@@ -72,6 +72,26 @@
     return ["dest", "sales", "docs", "flight", "due", "archived", "hidden", "kind", "unclaimed"].filter((k) => ctx[k]).length;
   }
 
+  /* v1.48: dòng "Đang lọc: …" ở đầu danh sách để người dùng không quên bộ lọc đang bật (ví dụ ?sales=none). */
+  function activeFilterLabels() {
+    const out = [];
+    const lab = (opts, v) => { const o = opts.find((x) => String(x[0]) === String(v)); return o ? o[1] : v; };
+    if (ctx.kind) out.push(lab(KIND_OPTS, ctx.kind));
+    if (ctx.dest) out.push("Nước đến: " + lab(destOptions(), ctx.dest));
+    if (ctx.sales) out.push("Phụ trách: " + lab(salesOptions(), ctx.sales));
+    if (ctx.docs) out.push("Giấy tờ: " + lab(DOCS_OPTS, ctx.docs));
+    if (ctx.flight) out.push("Ngày bay: " + lab(FLIGHT_OPTS, ctx.flight));
+    if (ctx.due === "today") out.push("Việc hôm nay");
+    if (ctx.due === "overdue") out.push("Quá hạn");
+    if (ctx.unclaimed) out.push("Chưa nhận");
+    return out;
+  }
+  function filterNoteHtml() {
+    const labs = activeFilterLabels();
+    if (!labs.length) return "";
+    return `<div class="pv18-filternote" role="status">${ico("filter", 15)} <span><b>Đang lọc:</b> ${labs.map(esc).join(" · ")}</span><button type="button" class="small secondary" id="pv18NoteClear">Xoá lọc</button></div>`;
+  }
+
   /* ---------- quyền ---------- */
   function canStage() {
     if (!state.me || !canWrite()) return false;
@@ -488,6 +508,7 @@
         <div class="crm-page-head pv18-head"><h2>Ca</h2><span class="pv18-count">${rows.length}${rows.length >= 200 ? "+" : ""} ca</span></div>
         <div class="pv18-desk-chrome">${deskChrome}</div>
         <div class="pv18-mob-chrome">${mobChrome}</div>
+        ${filterNoteHtml()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem ca đã ẩn. Ca đã ẩn không hiện trong danh sách, lịch, nhắc việc; tiền vẫn tính ở Thu chi.</span><button type="button" class="small secondary" id="pv18ArchOff">Về danh sách đang dùng</button></div>` : ""}
         ${ctx.hidden ? `<div class="pv18-hidnote">${ico("trash", 15)} <span>Đang xem ca đã xoá. Ca ẩn không hiện trong danh sách, việc của tôi, nhắc việc và thông báo. Tệp trên OneDrive giữ nguyên.</span><button type="button" class="small secondary" id="pv18HidOff">Về danh sách đang dùng</button></div>` : ""}
         <div class="pv18-cards">${rows.length ? rows.map((r, i) => cardHtml(r, today, ownerGroupClass(rows, i))).join("") : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
@@ -665,6 +686,8 @@
     if (ao) ao.addEventListener("click", () => { ctx.archived = ""; rerender(true); });
     const ho = $("pv18HidOff");
     if (ho) ho.addEventListener("click", () => { ctx.hidden = ""; rerender(true); });
+    const nc = $("pv18NoteClear");
+    if (nc) nc.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, tab: ctx.tab, sort: ctx.sort, archived: ctx.archived, hidden: ctx.hidden }; rerender(true); });
     const clr = $("pv18Clear");
     if (clr) clr.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, tab: ctx.tab, sort: ctx.sort }; rerender(true); });
     const qi = $("pv18Q");
