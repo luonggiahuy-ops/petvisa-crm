@@ -370,3 +370,79 @@ admin.put("/auto-assign", requireRole("admin"), async (c) => {
   }
   return c.json({ ok: true, data: { mode: body.mode, changed: before !== body.mode } });
 });
+
+/**
+ * v1.48: Kiểm tra dữ liệu. Chỉ ĐỌC, không sửa gì. Liệt kê:
+ *  - bé có nhiều hơn 1 ca đang mở (có thể trùng);
+ *  - ca đang mở có nước đến lạ (không nằm trong danh sách nước hay đi) hoặc "Nước khác";
+ *  - ca xuất (export) mà nước đến là Việt Nam;
+ *  - bé chưa có tên / tên tạm ("không biết tên", "chưa có", ...).
+ */
+const COMMON_DEST = new Set(["VN", "US", "CA", "AU", "NZ", "JP", "KR", "SG", "GB", "EU", "TW", "TH", "HK", "CN", "MY", "CH", "AE"]);
+const OPEN_CASE_SQL = `cs.archived_at IS NULL AND IFNULL(cs.is_cancelled, 0) = 0 AND cs.current_stage <> 'complete'
+  AND NOT EXISTS (SELECT 1 FROM case_hidden h WHERE h.case_id = cs.id)`;
+
+admin.get("/data-check", requireRole("admin"), async (c) => {
+  const db = c.env.DB;
+  const dupPets = await all<{ pet_id: string; pet_name: string | null; customer_name: string | null; customer_id: string | null; n: number; cases: string }>(
+    db,
+    `SELECT x.pet_id, p.name AS pet_name, cu.full_name AS customer_name, cu.id AS customer_id, COUNT(DISTINCT x.case_id) AS n,
+            GROUP_CONCAT(DISTINCT x.case_id || '|' || x.case_number || '|' || x.current_stage) AS cases
+       FROM (
+         SELECT cs.pet_id AS pet_id, cs.id AS case_id, cs.case_number, cs.current_stage FROM cases cs WHERE ${OPEN_CASE_SQL} AND cs.pet_id IS NOT NULL
+         UNION
+         SELECT cp.pet_id, cs.id, cs.case_number, cs.current_stage FROM case_pets cp JOIN cases cs ON cs.id = cp.case_id
+          WHERE cp.removed_at IS NULL AND ${OPEN_CASE_SQL}
+       ) x
+       JOIN pets p ON p.id = x.pet_id
+       LEFT JOIN pet_owners po ON po.pet_id = p.id AND po.is_primary = 1
+       LEFT JOIN customers cu ON cu.id = po.customer_id
+      GROUP BY x.pet_id HAVING COUNT(DISTINCT x.case_id) > 1
+      ORDER BY n DESC LIMIT 100`,
+  ).catch(() => []);
+
+  const destRows = await all<{ id: string; case_number: string; current_stage: string; case_kind: string | null; country_code: string | null; country_name: string | null; template_id: string | null; customer_name: string | null; pet_name: string | null }>(
+    db,
+    `SELECT cs.id, cs.case_number, cs.current_stage, cs.case_kind, dt.country_code, dt.country_name, dt.id AS template_id,
+            cu.full_name AS customer_name, p.name AS pet_name
+       FROM cases cs
+       LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+       LEFT JOIN customers cu ON cu.id = cs.customer_id
+       LEFT JOIN pets p ON p.id = cs.pet_id
+      WHERE ${OPEN_CASE_SQL}
+      ORDER BY cs.created_at DESC LIMIT 500`,
+  ).catch(() => []);
+  const oddDest = destRows.filter((r) => r.template_id === "dst_other" || !r.country_code || !COMMON_DEST.has(String(r.country_code).toUpperCase()))
+    .map((r) => ({ ...r, reason: r.template_id === "dst_other" || !r.country_code ? "Nước khác / chưa rõ nước" : "Nước ít gặp, kiểm tra lại" }));
+  const exportToVn = destRows.filter((r) => (r.case_kind || "export") === "export" && String(r.country_code || "").toUpperCase() === "VN");
+
+  const oddPets = await all<{ id: string; name: string | null; species: string | null; customer_name: string | null; customer_id: string | null }>(
+    db,
+    `SELECT p.id, p.name, p.species, cu.full_name AS customer_name, cu.id AS customer_id
+       FROM pets p
+       LEFT JOIN pet_owners po ON po.pet_id = p.id AND po.is_primary = 1
+       LEFT JOIN customers cu ON cu.id = po.customer_id
+      WHERE TRIM(IFNULL(p.name, '')) = ''
+         OR LOWER(p.name) LIKE '%không biết%' OR LOWER(p.name) LIKE '%khong biet%'
+         OR LOWER(p.name) LIKE '%chưa có%' OR LOWER(p.name) LIKE '%chua co%'
+         OR LOWER(p.name) LIKE '%chưa rõ%' OR LOWER(p.name) LIKE '%chua ro%'
+         OR LOWER(p.name) LIKE '%chưa đặt%' OR LOWER(p.name) IN ('pet', 'bé', 'be', 'chó', 'mèo', 'cho', 'meo', '?', '-')
+      ORDER BY p.updated_at DESC LIMIT 100`,
+  ).catch(() => []);
+
+  return c.json({
+    ok: true,
+    data: {
+      duplicate_open_cases: dupPets.map((r) => ({
+        ...r,
+        cases: String(r.cases || "").split(",").filter(Boolean).map((s) => {
+          const [id, case_number, stage] = s.split("|");
+          return { id, case_number, stage, stage_label: STAGE_VI[stage] || stage };
+        }),
+      })),
+      odd_destinations: oddDest.map((r) => ({ ...r, stage_label: STAGE_VI[r.current_stage] || r.current_stage })),
+      export_to_vn: exportToVn.map((r) => ({ ...r, stage_label: STAGE_VI[r.current_stage] || r.current_stage })),
+      odd_pet_names: oddPets,
+    },
+  });
+});

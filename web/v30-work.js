@@ -114,6 +114,7 @@
         assignee_ids: pickedAssignees(form),
       };
       if (preset.ticket_id) body.ticket_id = preset.ticket_id;
+      if (preset.case_id) body.case_id = preset.case_id; /* v1.48: "+ Việc" trên trang ca */
       if (form.link && form.link.value === "customer") {
         body.customer_id = form.customer_id.value || null;
         if (!body.customer_id) { modalError(new Error("Chọn ba mẹ")); return; }
@@ -289,11 +290,41 @@
           if (over) wrap.insertBefore(sec, over);
           else wrap.appendChild(sec);
         }
-        sec.innerHTML = `<div class="pv-todo-head"><h3>Việc nội bộ</h3><button type="button" class="secondary small" id="pvAddTodo">Thêm việc</button></div>
-          ${todos.length ? `<ul class="pv-todo-list">${todos.map((t) => todoRowHtml(t)).join("")}</ul>` : `<p class="empty">Chưa có việc nội bộ.</p>`}`;
-        bindTodoList(sec);
-        const add = $("pvAddTodo");
-        if (add) add.addEventListener("click", () => openTodoForm({}));
+        /* v1.48: lọc nhanh việc nội bộ theo hạn */
+        const TF_KEY = "petvisa-todo-filter";
+        let tf = "all";
+        try { tf = localStorage.getItem(TF_KEY) || "all"; } catch { /* */ }
+        const today = typeof todayVN === "function" ? todayVN() : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        const week = new Date(Date.parse(today + "T00:00:00Z") + 7 * 864e5).toISOString().slice(0, 10);
+        const dueOf = (t) => String(t.due_date || "").slice(0, 10);
+        const FILTERS = [
+          ["all", "Tất cả", () => true],
+          ["over", "Quá hạn", (t) => dueOf(t) && dueOf(t) < today],
+          ["today", "Hôm nay", (t) => dueOf(t) === today],
+          ["week", "7 ngày tới", (t) => dueOf(t) && dueOf(t) >= today && dueOf(t) <= week],
+          ["nodue", "Chưa có hạn", (t) => !dueOf(t)],
+        ];
+        if (!FILTERS.some((f) => f[0] === tf)) tf = "all";
+        const paintTodos = () => {
+          const fn = FILTERS.find((f) => f[0] === tf)[2];
+          const shown = todos.filter(fn);
+          const chips = FILTERS.map(([k, lab, f]) => {
+            const n = todos.filter(f).length;
+            return `<button type="button" class="pv-todo-chip ${k === tf ? "active" : ""} ${k === "over" && n ? "is-over" : ""}" data-tf="${k}" aria-pressed="${k === tf}">${esc(lab)}<span class="n">${n}</span></button>`;
+          }).join("");
+          sec.innerHTML = `<div class="pv-todo-head"><h3>Việc nội bộ</h3><button type="button" class="secondary small" id="pvAddTodo">Thêm việc</button></div>
+            ${todos.length ? `<div class="pv-todo-chips" role="group" aria-label="Lọc việc nội bộ">${chips}</div>` : ""}
+            ${shown.length ? `<ul class="pv-todo-list">${shown.map((t) => todoRowHtml(t)).join("")}</ul>` : `<p class="empty">${todos.length ? "Không có việc nào trong mục này." : "Chưa có việc nội bộ."}</p>`}`;
+          bindTodoList(sec);
+          sec.querySelectorAll("[data-tf]").forEach((b) => b.addEventListener("click", () => {
+            tf = b.dataset.tf;
+            try { localStorage.setItem(TF_KEY, tf); } catch { /* */ }
+            paintTodos();
+          }));
+          const add2 = $("pvAddTodo");
+          if (add2) add2.addEventListener("click", () => openTodoForm({}));
+        };
+        paintTodos();
       } catch (err) { console.warn("pv-todos", err); }
       return r;
     };

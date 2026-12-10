@@ -200,6 +200,12 @@
     transitionWithGate(r.id, fwd, undefined, () => {});
   }
 
+  /* v1.48: gắn dữ liệu để bấm Gọi / Zalo xong quay lại app thì mời ghi chú nhanh (v34-call). */
+  function contactAttrs(r, kind) {
+    const info = { customer_id: r.customer_id, customer_name: r.customer_name, case_id: r.id, case_number: r.case_number, phone: r.customer_phone };
+    const fn = kind === "zalo" ? window.pvZaloAttrs : window.pvCallAttrs;
+    return typeof fn === "function" ? fn(info) : "";
+  }
   /* ---------- thao tác nhanh ---------- */
   function quickActions(r, mode) {
     const tel = telHref(r.customer_phone);
@@ -211,8 +217,8 @@
       ? `<span class="pv18-act is-off" aria-hidden="true">${inner}${lab ? `<span>${label}</span>` : ""}</span>`
       : `${attrs.replace("%L", `aria-label="${label} ${who}" title="${label}"`)}${inner}${lab ? `<span>${label}</span>` : ""}`;
     const parts = [
-      btn(ico("phone", 17), "Gọi", `<a class="pv18-act" href="${esc(tel)}" data-direct %L>`, !tel) + (tel ? "</a>" : ""),
-      btn(ico("message", 17), "Zalo", `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct %L>`, !z) + (z ? "</a>" : ""),
+      btn(ico("phone", 17), "Gọi", `<a class="pv18-act" href="${esc(tel)}" data-direct ${contactAttrs(r, "call")} %L>`, !tel) + (tel ? "</a>" : ""),
+      btn(ico("message", 17), "Zalo", `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r, "zalo")} %L>`, !z) + (z ? "</a>" : ""),
       btn(ico("folder", 17), "Chi tiết", `<button type="button" class="pv18-act" data-act="open" data-id="${esc(r.id)}" %L>`, false) + "</button>",
     ];
     if (typeof pvCanClaimCase === "function" && pvCanClaimCase(r)) {
@@ -298,8 +304,8 @@
       : `<div class="pv18-next">${fl.html}</div>`;
     const tel = telHref(r.customer_phone);
     const z = zaloHref(r.customer_phone, r.customer_zalo_id);
-    const swipe = `${tel ? `<a class="pv18-swipe-act call" href="${esc(tel)}" data-direct aria-label="Gọi">${ico("phone", 18)}<span>Gọi</span></a>` : ""}` +
-      `${z ? `<a class="pv18-swipe-act zalo" href="${esc(z)}" target="_blank" rel="noopener" data-direct aria-label="Zalo">${ico("message", 18)}<span>Zalo</span></a>` : ""}`;
+    const swipe = `${tel ? `<a class="pv18-swipe-act call" href="${esc(tel)}" data-direct ${contactAttrs(r, "call")} aria-label="Gọi">${ico("phone", 18)}<span>Gọi</span></a>` : ""}` +
+      `${z ? `<a class="pv18-swipe-act zalo" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r, "zalo")} aria-label="Zalo">${ico("message", 18)}<span>Zalo</span></a>` : ""}`;
     return `<article class="pv18-card pv18-swipe${groupCls || ""}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}">
       <div class="pv18-swipe-actions">${swipe || `<span class="pv18-swipe-empty">Không có số gọi</span>`}</div>
       <div class="pv18-swipe-front">
@@ -317,6 +323,86 @@
         <div class="pv18-acts labeled">${cardPrimary(r)}</div>
       </div>
     </article>`;
+  }
+
+  /* ---------- v1.48: gom ca theo chuyến (cùng ba mẹ + cùng ngày bay) trên điện thoại ---------- */
+  function tripGroups(rows) {
+    const map = new Map();
+    const order = [];
+    rows.forEach((r) => {
+      const key = r.customer_id ? `${r.customer_id}|${String(r.travel_date || "").slice(0, 10) || "none"}` : `solo|${r.id}`;
+      if (!map.has(key)) { map.set(key, []); order.push(key); }
+      map.get(key).push(r);
+    });
+    return order.map((k) => map.get(k));
+  }
+  function tripPetsLabel(list) {
+    const sp = new Set(list.map((r) => r.pet_species));
+    const kind = sp.size === 1 ? (SPECIES[list[0].pet_species] || "bé").toLowerCase() : "bé";
+    const names = list.map((r) => r.pet_name || "Chưa rõ tên");
+    return `${list.length} ${kind}: ${names.slice(0, -1).join(", ")}${names.length > 1 ? " & " : ""}${names[names.length - 1]}`;
+  }
+  function tripCardHtml(list, today, groupCls) {
+    const r0 = list[0];
+    const fl = flightInfo(r0, today);
+    const stages = new Set(list.map((r) => r.stage || r.current_stage));
+    const sameStage = stages.size === 1;
+    const tel = telHref(r0.customer_phone);
+    const z = zaloHref(r0.customer_phone, r0.customer_zalo_id);
+    const allOk = sameStage && list.every((r) => canStage() && r.stage !== "complete" && !Number(r.is_cancelled || 0) && suggestStages(r.stage).length && !(typeof pvCanClaimCase === "function" && pvCanClaimCase(r)));
+    const nx = allOk ? nextStageText(r0) : "";
+    const pets = list.map((r) => {
+      const na = nextAction(r, today);
+      return `<div class="pv18-trip-pet" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
+        <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.pet_name || "")}" />
+        <div class="pv18-trip-pet-main">
+          <strong>${petLine(r)}</strong> <span class="pv18-sub">${esc(r.case_number || "")}</span>
+          <div class="pv18-trip-pet-pills">${sameStage ? "" : stagePill(r)}${na && na.cls === "over" ? `<span class="pv18-next over"><span class="pv18-next-when">${ico("alert", 12)} ${esc(na.when)}</span></span>` : ""}</div>
+        </div>
+        <div class="pv18-trip-pet-act">${cardPrimary(r)}</div>
+      </div>`;
+    }).join("");
+    return `<article class="pv18-card pv18-trip${groupCls || ""}" data-trip="${esc(list.map((r) => r.id).join(","))}">
+      <div class="pv18-card-top">
+        ${avatarHtml(r0.customer_name || r0.pet_name)}
+        <div class="pv18-card-main">
+          <strong class="pv18-card-title">${esc(r0.customer_name || "")}</strong>
+          <span class="pv18-pets-line">${ico("paw", 13)} ${esc(tripPetsLabel(list))}</span>
+          <div class="pv18-card-pills">${sameStage ? stagePill(r0) : `<span class="pv18-stage" style="--st:#9a8b7d">Nhiều giai đoạn</span>`}${destPill(r0.destination_name) || ""}</div>
+          <div class="pv18-next">${fl.html}</div>
+        </div>
+      </div>
+      <div class="pv18-trip-pets">${pets}</div>
+      <div class="pv18-acts labeled pv18-trip-acts">
+        ${tel ? `<a class="pv18-act" href="${esc(tel)}" data-direct ${contactAttrs(r0, "call")} aria-label="Gọi ${esc(r0.customer_name || "")}">${ico("phone", 17)}<span>Gọi</span></a>` : ""}
+        ${z ? `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r0, "zalo")} aria-label="Zalo ${esc(r0.customer_name || "")}">${ico("message", 17)}<span>Zalo</span></a>` : ""}
+        ${allOk ? `<button type="button" class="pv18-act stage primary-act" data-trip-next="${esc(list.map((r) => r.id).join(","))}" aria-label="Chuyển cả ${list.length} bé sang bước ${esc(nx)}"><span>→ ${esc(nx)} (cả ${list.length} bé)</span></button>` : ""}
+      </div>
+    </article>`;
+  }
+  function cardsHtml(rows, today) {
+    return tripGroups(rows).map((list) => {
+      if (list.length > 1) return tripCardHtml(list, today, "");
+      const r = list[0];
+      return cardHtml(r, today, "");
+    }).join("");
+  }
+  async function tripNext(ids) {
+    const list = ids.map((id) => findRow(id)).filter(Boolean);
+    if (!list.length) return;
+    const fwd = suggestStages(list[0].stage || list[0].current_stage)[0];
+    if (!fwd) return;
+    const label = (L.stage && L.stage[fwd]) || fwd;
+    if (!window.confirm(`Chuyển cả ${list.length} bé (${list.map((r) => r.pet_name || r.case_number).join(", ")}) sang bước "${label}"?`)) return;
+    let ok = 0;
+    const fails = [];
+    for (const r of list) {
+      try { await post(`/api/cases/${r.id}/transition`, { to_stage: fwd }); ok++; }
+      catch (err) { fails.push(`${r.pet_name || r.case_number}: ${err.message || "lỗi"}`); }
+    }
+    toast(fails.length ? `Đã chuyển ${ok}/${list.length} bé. Chưa chuyển được: ${fails.join("; ")}. Mở từng ca để xử lý.` : `Đã chuyển cả ${ok} bé sang "${label}"`);
+    rerender(false);
+    if (typeof refresh === "function") try { refresh(); } catch { /* */ }
   }
 
   /* ---------- bộ lọc ---------- */
@@ -511,7 +597,7 @@
         ${filterNoteHtml()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem ca đã ẩn. Ca đã ẩn không hiện trong danh sách, lịch, nhắc việc; tiền vẫn tính ở Thu chi.</span><button type="button" class="small secondary" id="pv18ArchOff">Về danh sách đang dùng</button></div>` : ""}
         ${ctx.hidden ? `<div class="pv18-hidnote">${ico("trash", 15)} <span>Đang xem ca đã xoá. Ca ẩn không hiện trong danh sách, việc của tôi, nhắc việc và thông báo. Tệp trên OneDrive giữ nguyên.</span><button type="button" class="small secondary" id="pv18HidOff">Về danh sách đang dùng</button></div>` : ""}
-        <div class="pv18-cards">${rows.length ? rows.map((r, i) => cardHtml(r, today, ownerGroupClass(rows, i))).join("") : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
+        <div class="pv18-cards">${rows.length ? cardsHtml(rows, today) : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
         <div class="pv18-table-wrap">${tableHtml(rows, today)}</div>
       </div>`;
     bindAll(el);
@@ -705,6 +791,10 @@
       if (b.dataset.act === "hide") openHideOverdueDialog(r, () => rerender(false));
       if (b.dataset.act === "unhide") openRestoreHiddenDialog(r, () => rerender(false));
       if (b.dataset.act === "more") moreMenu(b, r);
+    }));
+    el.querySelectorAll("[data-trip-next]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      tripNext(b.dataset.tripNext.split(",")).catch(showError);
     }));
     el.querySelectorAll("[data-case-row]").forEach((n) => {
       n.addEventListener("click", (e) => {

@@ -63,9 +63,13 @@
     const b = (inner, label, open, off, close) => off
       ? `<span class="pv18-act is-off" aria-hidden="true">${inner}${labeled ? `<span>${label}</span>` : ""}</span>`
       : `${open.replace("%L", `aria-label="${label} ${who}" title="${label}"`)}${inner}${labeled ? `<span>${label}</span>` : ""}${close}`;
+    /* v1.48: Gọi / Zalo xong quay lại app thì mời ghi chú nhanh */
+    const info = { customer_id: r.id, customer_name: r.full_name, phone: r.phone };
+    const ca = typeof pvCallAttrs === "function" ? pvCallAttrs(info) : "";
+    const za = typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : "";
     const parts = [
-      b(ico("phone", 17), "Gọi", `<a class="pv18-act" href="${esc(tel)}" data-direct %L>`, !tel, "</a>"),
-      b(ico("message", 17), "Zalo", `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct %L>`, !z, "</a>"),
+      b(ico("phone", 17), "Gọi", `<a class="pv18-act" href="${esc(tel)}" data-direct ${ca} %L>`, !tel, "</a>"),
+      b(ico("message", 17), "Zalo", `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${za} %L>`, !z, "</a>"),
       b(ico("user", 17), "Chi tiết", `<button type="button" class="pv18-act" data-cact="open" data-id="${esc(r.id)}" %L>`, false, "</button>"),
     ];
     if (canCase()) parts.push(b(ico("plus", 17), "Tạo ca", `<button type="button" class="pv18-act stage" data-cact="case" data-id="${esc(r.id)}" %L>`, Boolean(r.archived_at), "</button>"));

@@ -236,7 +236,12 @@ code=$(req GET "/api/pets/$PET2" "$ADMIN")
 check "GET /api/pets/:id kèm danh sách chủ" "200" "$code"
 expect_json "Bé có 2 chủ" 'import json,sys; sys.exit(0 if len(json.load(open("/tmp/petvisa-smoke-body.json"))["data"]["owners"])==2 else 1)'
 
+# v1.48: bé đã có ca đang mở -> 409 open_case_exists; gửi confirm_duplicate=true để vẫn tạo.
 code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$CUS_ID\",\"pet_id\":\"$PET2\",\"destination_id\":\"dst_us\"}")
+if [ "$code" = "409" ]; then
+  check "Cảnh báo bé đã có ca đang mở" "409" "$code"
+  code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$CUS_ID\",\"pet_id\":\"$PET2\",\"destination_id\":\"dst_us\",\"confirm_duplicate\":true}")
+fi
 check "Đồng sở hữu mở được case cho bé" "201" "$code"
 CASE3=$(J "print(d['data']['id'])")
 code=$(req DELETE "/api/pets/$PET2/owners/$CUS_ID" "$SALES")

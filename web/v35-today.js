@@ -67,7 +67,8 @@
     const z = zaloLink(r.phone, r.zalo_id);
     if (!z) return "";
     const lab = `Nhắn Zalo ${r.customer_name || ""}`.trim();
-    return `<a class="pvt-btn zalo" href="${esc(z)}" target="_blank" rel="noopener" title="${esc(lab)}" aria-label="${esc(lab)}">${ico("message", 15)}<span>Zalo</span></a>`;
+    const za = typeof pvZaloAttrs === "function" ? pvZaloAttrs({ customer_id: r.customer_id, customer_name: r.customer_name, case_id: r.case_id, case_number: r.case_number, phone: r.phone }) : "";
+    return `<a class="pvt-btn zalo" href="${esc(z)}" target="_blank" rel="noopener" ${za} title="${esc(lab)}" aria-label="${esc(lab)}">${ico("message", 15)}<span>Zalo</span></a>`;
   }
 
   /* ---------- hàng ---------- */

@@ -923,8 +923,38 @@ function httpError(status: number, message: string): Error {
   return err;
 }
 
+/** v1.48: ca đang mở (chưa xong, chưa huỷ, chưa ẩn/lưu trữ) của một bé, để cảnh báo khi tạo ca trùng. */
+async function openCasesForPet(db: D1Database, petId: string) {
+  return all<{ id: string; case_number: string; current_stage: string; pet_name: string | null }>(
+    db,
+    `SELECT DISTINCT cs.id, cs.case_number, cs.current_stage, p.name AS pet_name
+       FROM cases cs
+       LEFT JOIN pets p ON p.id = ?
+      WHERE cs.archived_at IS NULL AND IFNULL(cs.is_cancelled, 0) = 0 AND cs.current_stage <> 'complete'
+        AND ${CASE_NOT_HIDDEN_SQL}
+        AND (cs.pet_id = ? OR EXISTS (SELECT 1 FROM case_pets cp WHERE cp.case_id = cs.id AND cp.pet_id = ? AND cp.removed_at IS NULL))
+      ORDER BY cs.created_at DESC LIMIT 5`,
+    petId, petId, petId,
+  );
+}
+
 cases.post("/", requireWrite, async (c) => {
   const body = await c.req.json<Record<string, unknown>>();
+  // v1.48: bé đã có ca đang mở thì hỏi lại trước khi tạo (gửi confirm_duplicate=true để vẫn tạo).
+  const petForDup = String(body.pet_id || "").trim();
+  if (petForDup && body.confirm_duplicate !== true && body.confirm_duplicate !== "true") {
+    const open = await openCasesForPet(c.env.DB, petForDup).catch(() => []);
+    if (open.length) {
+      const name = open[0].pet_name || "Bé";
+      return c.json({
+        ok: false,
+        code: "open_case_exists",
+        error: `${name} đã có ca đang mở: ${open.map((o) => o.case_number).join(", ")}.`,
+        cases: open,
+      }, 409);
+    }
+  }
+  delete body.confirm_duplicate;
   const data = await createCaseInternal(c, { ...body, strict_airports: true });
   return c.json({ ok: true, data }, 201);
 });
@@ -1225,6 +1255,19 @@ cases.post("/:id/transition", async (c) => {
       { ok: false, error: `Role ${user.role} không được chuyển từ ${fromStage} sang ${toStage}` },
       403,
     );
+  }
+  // v1.48: từ bước Tư vấn, báo giá trở đi phải có nước đến thật (không để trống / "Nước khác").
+  {
+    const order = CASE_STAGES as readonly string[];
+    const forward = order.indexOf(toStage) > order.indexOf(fromStage);
+    const tpl = String(existing.destination_template_id || "");
+    if (forward && order.indexOf(toStage) >= order.indexOf("consult_quote") && (!tpl || tpl === "dst_other")) {
+      return c.json({
+        ok: false,
+        code: "destination_required",
+        error: "Chọn nước đến cho ca trước khi chuyển sang bước này (đang để trống hoặc \"Nước khác\"). Mở ca, sửa mục Điểm đến rồi chuyển lại.",
+      }, 400);
+    }
   }
   let gateOverride: { reason: string; missing: { id: string; label: string; status: string }[] } | null = null;
   if (toStage === "flight") {
