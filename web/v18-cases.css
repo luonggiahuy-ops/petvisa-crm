@@ -464,3 +464,16 @@ button.pv-save { min-width: 48px; min-height: 44px; padding: 0 14px !important; 
 .hid-banner { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 12px; border-radius: 12px; background: #fdecee; border: 1px solid #f3c5cc; color: #4a151d; }
 .pv18-act.danger, button.pv-hide-btn { color: #9b2335 !important; }
 .pv18-act.danger:hover, button.pv-hide-btn:hover { background: #fdecee !important; }
+
+/* v1.48: cột Thao tác luôn nhìn thấy trên bảng Ca (không bị cắt ở mép phải khi bảng rộng hơn màn hình). */
+.pv18-table th.pv18-th-acts { position: sticky; right: 0; z-index: 2; box-shadow: -8px 0 10px -8px rgba(122, 62, 18, .18); }
+.pv18-table td.pv18-td-acts { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -8px 0 10px -8px rgba(122, 62, 18, .18); }
+.pv18-row:hover td.pv18-td-acts { background: #fff8f2; }
+.pv18-row.is-owner-start td.pv18-td-acts,
+.pv18-row.is-owner-mid td.pv18-td-acts,
+.pv18-row.is-owner-end td.pv18-td-acts { background: #fffdf9; }
+.pv18-td-acts .pv18-acts { justify-content: flex-end; flex-wrap: nowrap; }
+
+/* v1.48: dòng "Đang lọc" */
+.pv18-filternote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e6; color: #7a3e12; font-size: 13px; border: 1px solid #f3cf9f; }
+.pv18-filternote span { flex: 1 1 240px; }
