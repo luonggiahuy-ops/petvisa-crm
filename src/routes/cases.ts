@@ -1444,6 +1444,10 @@ cases.post("/:id/transition", async (c) => {
     after.source_locked_at = sourceLockedAt;
     after.source_locked_by = sourceLockedBy;
   }
+  // v1.53: tự tạo việc khi sang bước mới (đi tới, không phải lùi), giao cho người phù hợp, hạn ngày mai.
+  if (CASE_STAGES.indexOf(toStage as typeof CASE_STAGES[number]) > CASE_STAGES.indexOf(fromStage as typeof CASE_STAGES[number])) {
+    await autoStageTodo(c.env.DB, id, toStage, existing, user).catch(() => null);
+  }
   const warnings: { code: string; text: string }[] = [];
   if (toStage !== "complete") {
     if (!existing.primary_source) {
@@ -2053,6 +2057,29 @@ cases.delete("/:id/milestones/:mid", requireWrite, async (c) => {
  * ghi chú / cuộc gọi chuyển theo; ca nguồn được ẩn với lý do "Đã gộp vào ...".
  * Không gộp nếu ca nguồn đã có thanh toán hoặc hoa hồng (cần xử lý tay). Báo giá của ca nguồn không chuyển.
  */
+/** v1.53: việc tự tạo khi ca sang bước mới. Không tạo trùng nếu ca đã có việc cùng tên đang mở. */
+const STAGE_TODOS: Record<string, { title: string; who: "document" | "operation" | "sales" }> = {
+  deposit: { title: "Lên lịch tiêm / xét nghiệm và xin giấy tờ còn thiếu", who: "document" },
+  documents: { title: "Kiểm tra đủ giấy tờ theo yêu cầu nước đến", who: "document" },
+  operation: { title: "Đặt chỗ cho bé với hãng bay và xác nhận lịch với ba mẹ", who: "operation" },
+  flight: { title: "Nhắn ba mẹ lịch trình ngày bay và giấy tờ mang theo", who: "operation" },
+};
+async function autoStageTodo(db: D1Database, caseId: string, toStage: string, cs: Record<string, unknown>, user: AppUser) {
+  const rule = STAGE_TODOS[toStage];
+  if (!rule) return;
+  const dup = await first(db, "SELECT 1 AS x FROM todos WHERE case_id = ? AND title = ? AND status = 'open'", caseId, rule.title);
+  if (dup) return;
+  const owner = rule.who === "document" ? cs.owner_document_id : rule.who === "operation" ? cs.owner_operation_id : cs.owner_sales_id;
+  const assignee = String(owner || cs.primary_owner_id || user.id);
+  const now = nowIso();
+  const tomorrow = new Date(Date.now() + 31 * 3600e3).toISOString().slice(0, 10);
+  const id = newId("todo");
+  await run(db, `INSERT INTO todos (id, title, description, customer_id, case_id, ticket_id, due_date, status, created_by, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, NULL, ?, 'open', ?, ?, ?)`,
+    id, rule.title, `Tự tạo khi ca ${String(cs.case_number)} chuyển bước`, cs.customer_id ?? null, caseId, tomorrow, user.id === SYSTEM_USER_ID ? null : user.id, now, now);
+  await run(db, "INSERT OR IGNORE INTO todo_assignees (todo_id, user_id) VALUES (?, ?)", id, assignee);
+}
+
 cases.post("/:id/merge", requireWrite, async (c) => {
   const user = c.get("user");
   if (user.role !== "admin" && !hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Không có quyền gộp ca" }, 403);

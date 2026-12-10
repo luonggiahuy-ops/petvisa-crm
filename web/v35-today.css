@@ -138,3 +138,27 @@
   .pvt-acts .pvt-btn:not(.is-icon) { flex: 1 1 auto; }
   .pvt-btn.is-icon { flex: 0 0 46px; width: 46px; min-height: 44px; }
 }
+
+/* v1.53: tổng quan ca đang mở */
+.pvt-pipe { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px 12px; margin-bottom: 12px; }
+.pvt-pipe-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+.pvt-pipe-head b { font-size: 18px; color: var(--heading); }
+.pvt-pipe-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pvt-pipe-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid #f3dcc8; background: #fff8f2; color: #a8501a; cursor: pointer; }
+.pvt-pipe-chip:hover { background: #fff1e5; }
+.pvt-pipe-chip.is-zero { opacity: .55; background: #faf7f4; border-color: var(--line); color: var(--muted); }
+.pvt-pipe-n { font-size: 20px; font-weight: 800; line-height: 1.1; color: var(--heading); }
+.pvt-pipe-chip.is-zero .pvt-pipe-n { color: var(--muted); }
+.pvt-pipe-l { font-size: 12px; font-weight: 700; }
+
+/* v1.53: lịch trình theo ngày */
+.pvt-agenda h3 { background: #eef5fc; color: #1f4f80; }
+.pvt-ag { list-style: none; margin: 0; padding: 0; }
+.pvt-ag-day { border-top: 1px solid var(--line); }
+.pvt-ag-date { position: sticky; top: 0; z-index: 1; padding: 6px 12px; font-size: 12.5px; font-weight: 800; color: #1f4f80; background: #f6fafe; letter-spacing: .01em; }
+.pvt-ag-date.has-flight { color: #a8501a; background: #fff6ee; }
+.pvt-ag-row { border-top: 0; padding: 6px 12px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pvt-ag-row + .pvt-ag-row { border-top: 1px dashed #efe7df; }
+.pvt-ag-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--heading); }
+.pvt-ag-row.is-flight .pvt-ag-title { color: #a8501a; }
+.pvt-ag-row .pvt-acts { display: flex; }
