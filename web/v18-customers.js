@@ -67,6 +67,15 @@
     const info = { customer_id: r.id, customer_name: r.full_name, phone: r.phone };
     const ca = typeof pvCallAttrs === "function" ? pvCallAttrs(info) : "";
     const za = typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : "";
+    /* v1.51: thẻ trên điện thoại: Gọi / Zalo chỉ icon, bỏ "Chi tiết" (bấm vào thẻ là mở), "Tạo ca" là nút chính */
+    if (labeled) {
+      const ic = (href, icon, label, extra) => href
+        ? `<a class="pv18-act pvc-ic" href="${esc(href)}" ${extra} data-direct aria-label="${label} ${who}" title="${label}">${ico(icon, 18)}</a>`
+        : `<span class="pv18-act pvc-ic is-off" aria-hidden="true">${ico(icon, 18)}</span>`;
+      const mk = canCase() && !r.archived_at
+        ? `<button type="button" class="pv18-act stage pvc-mk" data-cact="case" data-id="${esc(r.id)}" aria-label="Tạo ca cho ${who}">${ico("plus", 16)}<span>Tạo ca</span></button>` : "";
+      return `<div class="pv18-acts pvc-card-acts">${ic(tel, "phone", "Gọi", ca)}${ic(z, "message", "Zalo", `target="_blank" rel="noopener" ${za}`)}${mk}</div>`;
+    }
     const parts = [
       b(ico("phone", 17), "Gọi", `<a class="pv18-act" href="${esc(tel)}" data-direct ${ca} %L>`, !tel, "</a>"),
       b(ico("message", 17), "Zalo", `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${za} %L>`, !z, "</a>"),
@@ -104,8 +113,7 @@
           <strong class="pv18-card-title">${esc(r.full_name)}</strong>
           ${typeof petLineHtml === "function" ? petLineHtml(r) : ""}
           <span class="pv18-sub">${esc(r.phone || "Chưa có SĐT")}${r.owner_name ? ` · PT: ${esc(r.owner_name)}` : isPartner() ? "" : ` · <span class="pva-none-sub">PT: Chưa giao</span>`}</span>
-          <div class="pv18-card-pills">${archPill(r)}${statusPill(r.status)}${destPill(r.destination_names)}${sourcePill(r)}</div>
-          <div class="pv18-card-meta">${openBadge(r)}</div>
+          <div class="pv18-card-pills">${archPill(r)}${ctx.archived || r.status !== ctx.tab ? statusPill(r.status) : ""}${openBadge(r)}${destPill(r.destination_names)}${sourcePill(r)}</div>
         </div>
         <button type="button" class="pv18-more crm-kebab-btn" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
       </div>

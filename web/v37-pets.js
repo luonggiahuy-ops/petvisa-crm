@@ -172,11 +172,10 @@
         ${canUpload() ? `<label class="pvp-photo-btn secondary small">${icon("upload", 14)} ${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" id="pvpPhotoIn" accept="image/*" hidden /></label>` : ""}
       </div>
       <div class="pvp-hero-main">
-        <div class="pvp-hero-name"><span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}${p.microchip_number ? ` · chip ${e(p.microchip_number)}` : ""}</span></div>
-        ${owner ? `<div class="pvp-owner">${icon("user", 13)} <a href="#" data-customer="${e(owner.customer_id)}">${e(owner.full_name)}</a>${owner.phone ? ` · ${e(owner.phone)}` : ""}</div>` : ""}
+        <!-- v1.51: loài, giống, chip, chủ đã có ở phần dưới, không lặp lại ở đây -->
         <div class="pvp-hero-acts">
-          ${t && info ? `<a class="secondary small pvp-btn" href="${e(t)}" data-direct ${typeof pvCallAttrs === "function" ? pvCallAttrs(info) : ""}>${icon("phone", 14)} Gọi chủ</a>` : ""}
-          ${z && info ? `<a class="secondary small pvp-btn" href="${e(z)}" target="_blank" rel="noopener" data-direct ${typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : ""}>${icon("message", 14)} Zalo</a>` : ""}
+          ${t && info ? `<a class="secondary small pvp-btn is-icon" href="${e(t)}" data-direct ${typeof pvCallAttrs === "function" ? pvCallAttrs(info) : ""} title="Gọi ${e(owner.full_name)}" aria-label="Gọi ${e(owner.full_name)}">${icon("phone", 16)}</a>` : ""}
+          ${z && info ? `<a class="secondary small pvp-btn is-icon" href="${e(z)}" target="_blank" rel="noopener" data-direct ${typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : ""} title="Zalo ${e(owner.full_name)}" aria-label="Zalo ${e(owner.full_name)}">${icon("message", 16)}</a>` : ""}
           ${openCase ? `<button type="button" class="primary small pvp-btn" data-case="${e(openCase.id)}">${icon("folder", 14)} Mở ca ${e(openCase.case_number)}</button>` : ""}
         </div>
         <p class="pvp-err small" id="pvpErr" role="alert" hidden></p>

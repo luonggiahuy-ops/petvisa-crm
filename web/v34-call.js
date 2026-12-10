@@ -307,6 +307,8 @@
     if (!c || !body || !document.getElementById("drawer").classList.contains("is-case")) return;
     const head = body.querySelector(":scope > #pvkHead");
     if (!head || head.querySelector(".pvcall-btn")) return;
+    /* v1.51: khung bé / phản ánh cũng có class is-case; tránh gắn nút Gọi của ca cũ vào đó */
+    if (!c.case_number || !(head.textContent || "").includes(c.case_number)) return;
     const html = callButtonHtml({
       customer_id: c.customer_id,
       customer_name: c.customer_name || "",
@@ -377,6 +379,8 @@
     if (!c || !body || partner()) return;
     if (!document.getElementById("drawer").classList.contains("is-case")) return;
     if (body.querySelector("#pvcallCaseSec")) return;
+    const headEl = body.querySelector(":scope > #pvkHead");
+    if (headEl && c.case_number && !(headEl.textContent || "").includes(c.case_number)) return;
     const sec = document.createElement("section");
     sec.className = "pvc-sec pvcall-sec pvcall-case-sec";
     sec.id = "pvcallCaseSec";
