@@ -8,6 +8,7 @@ import { FX_CURRENCIES, backfillMissingSnapshots } from "../lib/fx";
 import { ensureDefaultMilestones } from "../lib/tracking";
 import { AUTO_ASSIGN_KEY, DEFAULT_AUTO_ASSIGN, getAutoAssignMode } from "../lib/auto-assign-setting";
 import { putSetting } from "../lib/settings";
+import { renumberLegacyCases } from "../lib/case-number";
 import { requirePerm, requireRole } from "../middleware/rbac";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
@@ -430,9 +431,48 @@ admin.get("/data-check", requireRole("admin"), async (c) => {
       ORDER BY p.updated_at DESC LIMIT 100`,
   ).catch(() => []);
 
+  // v1.52: ca nên gộp: cùng ba mẹ, cùng ngày bay (hoặc cùng chưa có ngày), cùng điểm đến, đang mở, mỗi ca 1 phần bé.
+  type MergeRow = { id: string; case_number: string; customer_id: string; customer_name: string | null; travel_date: string | null;
+    destination_template_id: string | null; country_name: string | null; current_stage: string; pet_names: string | null; created_at: string;
+    has_money: number };
+  const mergeRows: MergeRow[] = await all<{ id: string; case_number: string; customer_id: string; customer_name: string | null; travel_date: string | null;
+    destination_template_id: string | null; country_name: string | null; current_stage: string; pet_names: string | null; created_at: string;
+    has_money: number }>(
+    db,
+    `SELECT cs.id, cs.case_number, cs.customer_id, cu.full_name AS customer_name, cs.travel_date, cs.destination_template_id, dt.country_name,
+            cs.current_stage, cs.created_at,
+            (SELECT GROUP_CONCAT(p.name, ', ') FROM case_pets cp JOIN pets p ON p.id = cp.pet_id WHERE cp.case_id = cs.id AND cp.removed_at IS NULL) AS pet_names,
+            (CASE WHEN EXISTS (SELECT 1 FROM payments pm WHERE pm.case_id = cs.id) OR EXISTS (SELECT 1 FROM commissions cm WHERE cm.case_id = cs.id) THEN 1 ELSE 0 END) AS has_money
+       FROM cases cs
+       LEFT JOIN customers cu ON cu.id = cs.customer_id
+       LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+      WHERE ${OPEN_CASE_SQL}
+      ORDER BY cs.created_at`,
+  ).catch(() => [] as MergeRow[]);
+  const mergeMap = new Map<string, MergeRow[]>();
+  for (const r of mergeRows) {
+    const k = `${r.customer_id}|${String(r.travel_date || "").slice(0, 10)}`;
+    if (!mergeMap.has(k)) mergeMap.set(k, []);
+    mergeMap.get(k)!.push(r);
+  }
+  const STAGE_ORDER = ["lead", "consult_quote", "deposit", "documents", "operation", "flight", "complete"];
+  // Khác nước đến thật (bỏ qua "Nước khác" / trống) thì không gợi ý gộp.
+  const realDest = (r: MergeRow) => (r.destination_template_id && r.destination_template_id !== "dst_other" ? r.destination_template_id : "");
+  const mergeGroups = [...mergeMap.values()].filter((g) => g.length > 1 && new Set(g.map(realDest).filter(Boolean)).size <= 1).map((g) => {
+    // Ca giữ lại: ca ở bước xa nhất, rồi ca tạo sớm nhất.
+    const target = [...g].sort((a, b) => STAGE_ORDER.indexOf(b.current_stage) - STAGE_ORDER.indexOf(a.current_stage) || a.created_at.localeCompare(b.created_at))[0];
+    return {
+      customer_id: g[0].customer_id, customer_name: g[0].customer_name, travel_date: g[0].travel_date,
+      country_name: (g.find((r) => realDest(r)) || g[0]).country_name,
+      target_id: target.id,
+      cases: g.map((r) => ({ id: r.id, case_number: r.case_number, stage: r.current_stage, stage_label: STAGE_VI[r.current_stage] || r.current_stage, pet_names: r.pet_names, has_money: Number(r.has_money) === 1 })),
+    };
+  });
+
   return c.json({
     ok: true,
     data: {
+      merge_groups: mergeGroups,
       duplicate_open_cases: dupPets.map((r) => ({
         ...r,
         cases: String(r.cases || "").split(",").filter(Boolean).map((s) => {
@@ -445,4 +485,19 @@ admin.get("/data-check", requireRole("admin"), async (c) => {
       odd_pet_names: oddPets,
     },
   });
+});
+
+/** v1.52: đổi mã ca kiểu cũ (PV-...) sang HSYYMMDD-XXYZZZ. GET = xem trước, POST = áp dụng. Mã cũ lưu lại để vẫn tìm được. */
+admin.get("/renumber-cases", requireRole("admin"), async (c) => {
+  const list = await renumberLegacyCases(c.env.DB, null, true);
+  return c.json({ ok: true, data: { count: list.length, items: list.slice(0, 500) } });
+});
+admin.post("/renumber-cases", requireRole("admin"), async (c) => {
+  const user = c.get("user");
+  const list = await renumberLegacyCases(c.env.DB, user.id, false);
+  await writeAudit(c.env.DB, {
+    user, action: "update", entityType: "case", entityId: "renumber",
+    summary: `Đổi ${list.length} mã ca sang định dạng HSYYMMDD-XXYZZZ`, after: { count: list.length }, request: c.req.raw,
+  });
+  return c.json({ ok: true, data: { count: list.length, items: list.slice(0, 500) } });
 });

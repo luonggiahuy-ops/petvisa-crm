@@ -115,8 +115,30 @@
       <p class="small muted" style="margin-top:0">${e(hint)}</p>
       ${rows.length ? `<div class="table-wrap"><table class="pvdc-table"><thead><tr>${head.map((h) => `<th>${e(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(rowFn).join("")}</tbody></table></div>` : `<p class="empty">Không có.</p>`}
     </section>`;
+    /* v1.52: đổi mã ca cũ + gộp ca tách theo bé */
+    let renum = { count: 0, items: [] };
+    try { renum = (await api("/api/admin/renumber-cases")).data || renum; } catch { /* */ }
+    const groups = d.merge_groups || [];
+    const renumHtml = renum.count ? `<section class="card pvdc-sec pvdc-action">
+        <div class="card-head"><h2>Đổi mã ca sang HSYYMMDD-XXYZZZ <span class="pvt-count">${renum.count}</span></h2></div>
+        <p class="small muted" style="margin-top:0">Ca còn mã kiểu cũ (PV-...). Ngày và số thứ tự lấy theo ngày tạo ca; mã cũ được lưu lại nên ô tìm vẫn ra ca khi gõ mã cũ. Ví dụ: ${(renum.items || []).slice(0, 3).map((x) => `${e(x.old_number)} → <b>${e(x.new_number)}</b>`).join(", ")}${renum.count > 3 ? ", ..." : ""}</p>
+        <button type="button" class="primary small" id="pvdcRenum">Đổi mã ${renum.count} ca</button>
+      </section>` : "";
+    const mergeHtml = `<section class="card pvdc-sec pvdc-action">
+        <div class="card-head"><h2>Ca nên gộp (1 chuyến, 1 báo giá) <span class="pvt-count">${groups.length}</span></h2></div>
+        <p class="small muted" style="margin-top:0">Cùng ba mẹ, cùng ngày bay, cùng nước đến nhưng đang tách thành nhiều ca. Gộp: các bé, giấy tờ, tệp, việc, ghi chú chuyển vào ca đánh dấu ★; ca còn lại được ẩn (không xoá). Ca đã có thanh toán / hoa hồng phải xử lý tay.</p>
+        ${groups.length ? `<div class="table-wrap"><table class="pvdc-table"><thead><tr><th>Ba mẹ</th><th>Ngày bay · nước</th><th>Các ca</th><th></th></tr></thead><tbody>${groups.map((g, gi) => {
+          const blocked = g.cases.some((x) => x.has_money && x.id !== g.target_id);
+          return `<tr><td>${custLink(g.customer_id, g.customer_name)}</td>
+            <td>${e([g.travel_date ? (typeof window.d === "function" ? window.d(g.travel_date) : g.travel_date) : "Chưa có ngày", g.country_name].filter(Boolean).join(" · "))}</td>
+            <td>${g.cases.map((x) => `${x.id === g.target_id ? "★ " : ""}${caseLink(x.id, x.case_number)} <span class="small muted">(${e(x.pet_names || "")} · ${e(x.stage_label)}${x.has_money ? " · có tiền" : ""})</span>`).join("<br>")}</td>
+            <td>${blocked ? `<span class="small muted">Xử lý tay</span>` : `<button type="button" class="secondary small" data-merge="${gi}">Gộp</button>`}</td></tr>`;
+        }).join("")}</tbody></table></div>` : `<p class="empty">Không có.</p>`}
+      </section>`;
     box.innerHTML = `
-      <div class="card pvdc-intro"><p style="margin:0">Trang này <b>chỉ đọc</b>, không tự sửa gì. Bấm vào mã ca hoặc tên khách để mở và sửa tay.</p></div>
+      <div class="card pvdc-intro"><p style="margin:0">Các danh sách bên dưới <b>chỉ để xem</b>; chỉ nút Gộp / Đổi mã mới thay đổi dữ liệu (có hỏi lại trước). Bấm vào mã ca hoặc tên khách để mở và sửa tay.</p></div>
+      ${renumHtml}
+      ${mergeHtml}
       ${sec("Bé có nhiều ca đang mở", "Có thể là ca trùng. Kiểm tra rồi gộp / huỷ bớt nếu cần.", d.duplicate_open_cases || [], ["Bé", "Ba mẹ", "Các ca đang mở"],
         (r) => `<tr><td>${e(r.pet_name || "—")}</td><td>${custLink(r.customer_id, r.customer_name)}</td><td>${(r.cases || []).map((x) => `${caseLink(x.id, x.case_number)} <span class="small muted">(${e(x.stage_label)})</span>`).join("<br>")}</td></tr>`)}
       ${sec("Nước đến cần kiểm tra", "Ca đang mở có nước đến là \"Nước khác\" hoặc nước ít gặp (có thể do form Tally khớp nhầm, ví dụ \"Georgia\" thành \"Nam Georgia và Quần đảo Nam Sandwich\").", d.odd_destinations || [], ["Ca", "Ba mẹ · bé", "Nước đến", "Lý do"],
@@ -125,6 +147,26 @@
         (r) => `<tr><td>${caseLink(r.id, r.case_number)}</td><td>${e([r.customer_name, r.pet_name].filter(Boolean).join(" · "))}</td><td>${e(r.stage_label)}</td></tr>`)}
       ${sec("Bé chưa có tên / tên tạm", "Tên trống hoặc kiểu \"Không biết tên\", \"chưa có pet\". Hỏi ba mẹ rồi sửa lại.", d.odd_pet_names || [], ["Tên hiện tại", "Loài", "Ba mẹ"],
         (r) => `<tr><td>${e(r.name || "(trống)")}</td><td>${e(({ dog: "Chó", cat: "Mèo" })[r.species] || r.species || "—")}</td><td>${custLink(r.customer_id, r.customer_name)}</td></tr>`)}`;
+    const rn = box.querySelector("#pvdcRenum");
+    if (rn) rn.addEventListener("click", async () => {
+      if (!window.confirm(`Đổi mã ${renum.count} ca sang định dạng HSYYMMDD-XXYZZZ? Mã cũ vẫn tìm được.`)) return;
+      rn.disabled = true;
+      try { const r = await post("/api/admin/renumber-cases", {}); toast(`Đã đổi mã ${r.data.count} ca`); adminDataCheck(box).catch(showError); }
+      catch (err) { rn.disabled = false; toast(err.message); }
+    });
+    box.querySelectorAll("[data-merge]").forEach((b) => b.addEventListener("click", async () => {
+      const g = groups[Number(b.dataset.merge)];
+      const target = g.cases.find((x) => x.id === g.target_id);
+      const others = g.cases.filter((x) => x.id !== g.target_id);
+      if (!window.confirm(`Gộp ${others.map((x) => x.case_number).join(", ")} vào ca ${target.case_number}?\nCác bé và giấy tờ chuyển sang ca ${target.case_number}; ca còn lại được ẩn.`)) return;
+      b.disabled = true;
+      try {
+        const r = await post(`/api/cases/${g.target_id}/merge`, { source_ids: others.map((x) => x.id) });
+        toast(`Đã gộp vào ca ${r.data.case_number}`);
+        (r.data.notes || []).forEach((n) => toast(n));
+        adminDataCheck(box).catch(showError);
+      } catch (err) { b.disabled = false; toast(err.message); }
+    }));
     box.querySelectorAll("[data-open-case]").forEach((b) => b.addEventListener("click", () => openCase(b.dataset.openCase).catch(showError)));
     box.querySelectorAll("[data-open-cust]").forEach((b) => b.addEventListener("click", () => openCustomer(b.dataset.openCust).catch(showError)));
   }

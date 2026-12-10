@@ -9,6 +9,7 @@ import { newId, nowIso } from "../lib/ids";
 import { hasPerm } from "../lib/permissions";
 import { isExternalViewer } from "../lib/scope";
 import { instantiateChecklist } from "../lib/checklist";
+import { refreshCaseNumber } from "../lib/case-number";
 import {
   canEditCasePets, casePetSettings, httpErr, listCasePets, MAX_CASE_PETS, PET_MODES, petcWarning,
 } from "../lib/case-pets";
@@ -53,7 +54,7 @@ casePets.post("/:id/pets", async (c) => {
   const db = c.env.DB;
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const current = await listCasePets(db, id);
-  if (current.length >= MAX_CASE_PETS) throw httpErr(400, "Mỗi ca có tối đa 2 bé (bé chính + bé phụ)");
+  if (current.length >= MAX_CASE_PETS) throw httpErr(400, `Mỗi ca có tối đa ${MAX_CASE_PETS} bé`);
   const mode = String(body.travel_mode || "tbd");
   if (!(PET_MODES as readonly string[]).includes(mode)) throw httpErr(400, "Loại vận chuyển không hợp lệ");
   const now = nowIso();
@@ -85,7 +86,8 @@ casePets.post("/:id/pets", async (c) => {
   const pet = await first<{ name: string }>(db, "SELECT name FROM pets WHERE id = ?", petId);
   await writeAudit(db, { user, action: "add_pet", entityType: "case", entityId: id, caseId: id,
     summary: `Thêm bé phụ ${pet?.name || ""} vào ca ${String(cs.case_number)} (${MODE_LABEL[mode]})`, after: { case_pet_id: cpId, pet_id: petId, travel_mode: mode }, request: c.req.raw });
-  return c.json({ ok: true, data: { ...(await petsPayload(db, id)), checklist_created: inst.created } }, 201);
+  const renamed = await refreshCaseNumber(db, id, user.id); // v1.52: đổi Y / ZZZ của mã ca
+  return c.json({ ok: true, data: { ...(await petsPayload(db, id)), checklist_created: inst.created, case_number: renamed || undefined } }, 201);
 });
 
 /** Đổi loại vận chuyển của một bé. Bé chính: đồng bộ cases.pet_travel_mode. */
@@ -133,7 +135,8 @@ casePets.post("/:id/pets/:cpId/remove", async (c) => {
   await run(db, "UPDATE cases SET updated_at = ? WHERE id = ?", now, id);
   await writeAudit(db, { user, action: "remove_pet", entityType: "case", entityId: id, caseId: id,
     summary: `Bỏ bé phụ ${cp.name} khỏi ca ${String(cs.case_number)}`, before: { case_pet_id: cp.id, pet_id: cp.pet_id }, request: c.req.raw });
-  return c.json({ ok: true, data: await petsPayload(db, id) });
+  const renamed = await refreshCaseNumber(db, id, user.id); // v1.52: đổi Y / ZZZ của mã ca
+  return c.json({ ok: true, data: { ...(await petsPayload(db, id)), case_number: renamed || undefined } });
 });
 
 /* ---------------- Chi phí phụ theo bé ---------------- */

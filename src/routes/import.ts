@@ -1,3 +1,4 @@
+import { newCaseNumber } from "../lib/case-number";
 import { Hono } from "hono";
 import { writeAudit } from "../lib/audit";
 import { first, run } from "../lib/db";
@@ -137,15 +138,9 @@ importer.post("/csv", requireRole("admin", "sales"), async (c) => {
       }
       let finalNumber = caseNumber;
       if (!finalNumber) {
-        const year = new Date().getFullYear();
-        const prefix = `PV-${year}-`;
-        const last = await first<{ case_number: string }>(
-          c.env.DB,
-          "SELECT case_number FROM cases WHERE case_number LIKE ? ORDER BY case_number DESC LIMIT 1",
-          `${prefix}%`,
-        );
-        const n = last?.case_number ? Number(last.case_number.slice(prefix.length)) + 1 : 1;
-        finalNumber = `${prefix}${String(n).padStart(4, "0")}`;
+        // v1.52: mã HSYYMMDD-XXYZZZ
+        const sp = await first<{ species: string | null }>(c.env.DB, "SELECT species FROM pets WHERE id = ?", petId);
+        finalNumber = await newCaseNumber(c.env.DB, 1, [sp?.species || ""]);
       } else {
         const dup = await first(c.env.DB, "SELECT id FROM cases WHERE case_number = ?", finalNumber);
         if (dup) {

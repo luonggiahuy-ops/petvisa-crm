@@ -499,3 +499,5 @@ body.crm-bulk-on .pv18-trip-pet .crm-bulk { display: inline-block; }
 .pv-sp-ico { display: inline-block; font-size: 15px; line-height: 1; vertical-align: -1px; margin-left: 2px; cursor: default; }
 .pv18-owner-pt .crm-ico { vertical-align: -2px; margin-right: 2px; }
 .pv18-td-acts .pv18-acts { justify-content: flex-end; }
+/* v1.52: nút gộp ca trên thẻ chuyến */
+.pv18-trip-merge { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border-radius: 999px; border: 1px dashed #e8823f; background: #fff8f2; color: #a8501a; font-size: 12.5px; font-weight: 700; cursor: pointer; }

@@ -6,7 +6,8 @@ import type { AppUser } from "./types";
 import { hasPerm } from "./permissions";
 
 export const PET_MODES = ["petc", "avih", "cargo", "tbd"] as const;
-export const MAX_CASE_PETS = 2;
+/** v1.52: 1 ca nhiều bé (trước đây tối đa 2). */
+export const MAX_CASE_PETS = 9;
 export { DEFAULT_CASE_PET_SETTINGS, petcWarning } from "./petc-warning";
 export type { CasePetSettings, PetWarning } from "./petc-warning";
 import { DEFAULT_CASE_PET_SETTINGS, type CasePetSettings } from "./petc-warning";

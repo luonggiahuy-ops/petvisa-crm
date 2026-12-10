@@ -2492,7 +2492,7 @@ expect_json "T166: việc gọi lại hạn 10/12, gắn khách và ca" "import 
 code=$(req GET "/api/calls?customer_id=cus_an" "$SALES")
 expect_json "T166: danh sách cuộc gọi của khách có cả 2 cuộc" "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if sum(1 for r in rows if str(r.get('note') or '').startswith('Smoke:'))==2 else 1)"
 code=$(req GET "/api/calls?case_id=case_jp_milo" "$SALES")
-expect_json "T166: danh sách cuộc gọi của ca chỉ có cuộc từ ca" "import json,sys; rows=json.load(open('$BODY'))['data']; hit=[r for r in rows if str(r.get('note') or '').startswith('Smoke:')]; sys.exit(0 if len(hit)==1 and hit[0].get('case_number')=='PV-2026-0001' else 1)"
+expect_json "T166: danh sách cuộc gọi của ca chỉ có cuộc từ ca" "import json,sys; rows=json.load(open('$BODY'))['data']; hit=[r for r in rows if str(r.get('note') or '').startswith('Smoke:')]; sys.exit(0 if len(hit)==1 and bool(hit[0].get('case_number')) else 1)"
 code=$(req POST "/api/calls" "$SALES" '{"customer_id":"cus_an","outcome":"khong_hop_le"}')
 check "T166: kết quả không hợp lệ thì 400" "400" "$code"
 code=$(req POST "/api/calls" "$SALES" '{"outcome":"answered"}')
