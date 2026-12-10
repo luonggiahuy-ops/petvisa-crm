@@ -275,10 +275,10 @@
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
         <td class="pv18-td-pet"><div class="pv18-pet">${avatarHtml(r.pet_name || r.customer_name)}<div><span class="pv18-sub pv18-cnum">${esc(r.case_number || "")}</span>${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : `<strong>${petLine(r)}</strong>`}</div></div></td>
         <td class="pv18-td-owner"><strong class="pv18-owner">${esc(r.customer_name || "")}</strong>${r.customer_phone ? `<span class="pv18-sub">${esc(r.customer_phone)}</span>` : ""}${ptLine(r, "row")}</td>
-        <td>${destPill(r.destination_name) || `<span class="pv18-sub">—</span>`}${routeHtml(r)}<div class="pv18-mt">${fl.html}</div></td>
+        <td><div class="pvx-route-inline">${flagRouteHtml(r)}${destPill(r.destination_name) || ""}</div>${routeHtml(r)}<div class="pv18-mt">${fl.html}</div></td>
         <td>${archPill(r)}${stagePill(r)}${opsPills(r)}${priorityTag(r) ? `<div class="pv18-mt">${priorityTag(r)}</div>` : ""}</td>
         <td>${docsBadge(r)}</td>
-        <td>${na ? `<div class="pv18-next ${na.cls}"><span class="pv18-next-label">${esc(na.label)}</span><span class="pv18-next-when">${ico(na.cls === "over" ? "alert" : "clock", 12)} ${esc(na.when)}</span></div>` : `<span class="pv18-sub">—</span>`}</td>
+        <td>${na ? `<div class="pvx-remind ${na.cls}">${ico(na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell", 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>` : `<span class="pv18-sub">—</span>`}</td>
         <td><span class="pv18-upd" title="${esc(up.title)}">${esc(up.text)}</span></td>
         <td class="pv18-td-acts">${quickActions(r, "row")}</td>
       </tr>`;
@@ -297,30 +297,59 @@
     }
     return `<button type="button" class="pv18-act primary-act" data-act="open" data-id="${esc(r.id)}" aria-label="Chi tiết ${who}" title="Chi tiết">${ico("folder", 17)}<span>Chi tiết</span></button>`;
   }
-  function cardHtml(r, today, groupCls) {
+  /* v1.55: thẻ ca kiểu mới
+       [cờ nước đi]   MS. Tên chủ           (bấm tên → trang khách)
+       [↓ hoặc ⇅ ]    – Bé 1 · BE-0012      (bấm bé → trang bé)
+       [cờ nước đến]  – Bé 2 · *2345
+     Nhắc việc 1 hàng, icon đầu dòng. Bấm chỗ khác của thẻ → mở ca. */
+  function reminderHtml(r, today) {
     const na = nextAction(r, today);
+    if (na) {
+      const icon = na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell";
+      return `<div class="pvx-remind ${na.cls}">${ico(icon, 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>`;
+    }
     const fl = flightInfo(r, today);
-    const third = na
-      ? `<div class="pv18-next ${na.cls}"><span class="pv18-next-label">${esc(na.label)}</span><span class="pv18-next-when">${ico(na.cls === "over" ? "alert" : "clock", 12)} ${esc(na.when)}</span></div>`
-      : `<div class="pv18-next">${fl.html}</div>`;
+    return `<div class="pvx-remind ${fl.cls || ""}">${fl.html}</div>`;
+  }
+  function flagRouteHtml(r) {
+    const from = typeof pvFlag === "function" ? pvFlag(r.route_from) : "";
+    const to = typeof pvFlag === "function" ? pvFlag(r.route_to, r.destination_name) : "";
+    const rt = Number(r.round_trip || 0) === 1;
+    return `<div class="pvx-route" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from || "?")} đến ${esc(r.destination_name || r.route_to || "?")}">
+      ${from}<span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}">${rt ? "⇅" : "↓"}</span>${to}
+    </div>`;
+  }
+  function petsListHtml(r) {
+    const pets = Array.isArray(r.pets) && r.pets.length ? r.pets : [{ id: r.pet_id, name: r.pet_name, species: r.pet_species }];
+    return `<ul class="pvx-pets">${pets.filter((p) => p && p.name).map((p) => {
+      const sid = typeof pvPetShortId === "function" ? pvPetShortId(p) : { text: "" };
+      const sp = typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "";
+      return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
+        <span class="pvx-dash">–</span>${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
+      </button></li>`;
+    }).join("")}</ul>`;
+  }
+  window.pvPetsListHtml = petsListHtml;
+  function cardHtml(r, today, groupCls) {
     const tel = telHref(r.customer_phone);
     const z = zaloHref(r.customer_phone, r.customer_zalo_id);
     const swipe = `${tel ? `<a class="pv18-swipe-act call" href="${esc(tel)}" data-direct ${contactAttrs(r, "call")} aria-label="Gọi">${ico("phone", 18)}<span>Gọi</span></a>` : ""}` +
       `${z ? `<a class="pv18-swipe-act zalo" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r, "zalo")} aria-label="Zalo">${ico("message", 18)}<span>Zalo</span></a>` : ""}`;
-    return `<article class="pv18-card pv18-swipe${groupCls || ""}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}">
+    const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
+    return `<article class="pv18-card pv18-swipe pvx-card${groupCls || ""}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}">
       <div class="pv18-swipe-actions">${swipe || `<span class="pv18-swipe-empty">Không có số gọi</span>`}</div>
       <div class="pv18-swipe-front">
-        <div class="pv18-card-top">
-          <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.pet_name || "")}" />
-          ${avatarHtml(r.customer_name || r.pet_name)}
-          <div class="pv18-card-main">
-            <strong class="pv18-card-title">${esc(r.customer_name || r.pet_name || "")}</strong>
-            ${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : (typeof petLineHtml === "function" ? petLineHtml(r) : `<span class="pv18-pets-line">${esc(r.pet_name || "")}</span>`)}
-            <div class="pv18-card-pills">${archPill(r)}${stagePill(r)}</div>
-            ${third}
+        <div class="pvx-top">
+          <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />
+          ${flagRouteHtml(r)}
+          <div class="pvx-main">
+            <button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)}</button>
+            ${petsListHtml(r)}
           </div>
           <button type="button" class="pv18-more crm-kebab-btn" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
         </div>
+        <div class="pvx-status">${archPill(r)}${stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
+        ${reminderHtml(r, today)}
         <div class="pv18-acts labeled">${cardPrimary(r)}</div>
       </div>
     </article>`;
@@ -346,28 +375,29 @@
     const z = zaloHref(r0.customer_phone, r0.customer_zalo_id);
     const allOk = sameStage && list.every((r) => canStage() && r.stage !== "complete" && !Number(r.is_cancelled || 0) && suggestStages(r.stage).length && !(typeof pvCanClaimCase === "function" && pvCanClaimCase(r)));
     const nx = allOk ? nextStageText(r0) : "";
+    const sn0 = typeof pvSalName === "function" ? pvSalName(r0.customer_name, r0.customer_salutation) : { prefix: "", name: r0.customer_name || "" };
     const pets = list.map((r) => {
       const na = nextAction(r, today);
       return `<div class="pv18-trip-pet" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.pet_name || "")}" />
         <div class="pv18-trip-pet-main">
-          <span class="pv18-sub">${esc(r.case_number || "")}</span>
-          ${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : `<strong>${petLine(r)}</strong>`}
-          <div class="pv18-trip-pet-pills">${sameStage ? "" : stagePill(r)}${na && na.cls === "over" ? `<span class="pv18-next over"><span class="pv18-next-when">${ico("alert", 12)} ${esc(na.when)}</span></span>` : ""}</div>
+          ${petsListHtml(r)}
+          <div class="pv18-trip-pet-pills">${sameStage ? "" : stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
+          ${na && na.cls === "over" ? reminderHtml(r, today) : ""}
         </div>
         ${allOk ? "" : `<div class="pv18-trip-pet-act">${cardPrimary(r)}</div>`}
       </div>`;
     }).join("");
-    return `<article class="pv18-card pv18-trip${groupCls || ""}" data-trip="${esc(list.map((r) => r.id).join(","))}">
-      <div class="pv18-card-top">
-        ${avatarHtml(r0.customer_name || r0.pet_name)}
-        <div class="pv18-card-main">
-          <strong class="pv18-card-title">${esc(r0.customer_name || "")}</strong>
-          <span class="pv18-pets-line">${ico("paw", 13)} ${list.length} bé</span>
-          <div class="pv18-card-pills">${sameStage ? stagePill(r0) : `<span class="pv18-stage" style="--st:#9a8b7d">Nhiều giai đoạn</span>`}${destPill(r0.destination_name) || ""}</div>
-          <div class="pv18-next">${fl.html}</div>
+    return `<article class="pv18-card pv18-trip pvx-card${groupCls || ""}" data-trip="${esc(list.map((r) => r.id).join(","))}">
+      <div class="pvx-top">
+        ${flagRouteHtml(r0)}
+        <div class="pvx-main">
+          <button type="button" class="pvx-owner" data-pvx-cust="${esc(r0.customer_id || "")}" aria-label="Mở khách ${esc(r0.customer_name || "")}">${sn0.prefix ? `<span class="pvx-sal">${esc(sn0.prefix)}</span> ` : ""}${esc(sn0.name)}</button>
+          <span class="pv18-sub">${list.length} ca chưa gộp · ${esc(r0.destination_name || "")}</span>
         </div>
       </div>
+      <div class="pvx-status">${sameStage ? stagePill(r0) : `<span class="pv18-stage" style="--st:#9a8b7d">Nhiều giai đoạn</span>`}</div>
+      <div class="pvx-remind ${fl.cls || ""}">${fl.html}</div>
       <div class="pv18-trip-pets">${pets}</div>
       ${canWrite() && !isPartner() && new Set(list.map((r) => (r.destination_template_id && r.destination_template_id !== "dst_other" ? r.destination_template_id : r.destination_name || "")).filter((x) => x && !/Nước khác/i.test(x))).size <= 1 ? `<button type="button" class="pv18-trip-merge" data-trip-merge="${esc(list.map((r) => r.id).join(","))}" title="Gộp các ca này thành 1 ca (1 báo giá cho cả chuyến)">${ico("swap", 14)} Gộp thành 1 ca</button>` : ""}
       <div class="pv18-acts labeled pv18-trip-acts">

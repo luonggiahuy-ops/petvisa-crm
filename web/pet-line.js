@@ -82,6 +82,36 @@
     }).join("")}</ul>`;
   }
   root.pvPetId = pvPetId;
+  /* v1.55: thẻ ca kiểu mới */
+  const COUNTRY_VI = { VN: "Việt Nam", EU: "Liên minh châu Âu", US: "Hoa Kỳ", CA: "Canada", AU: "Úc", NZ: "New Zealand", JP: "Nhật Bản", KR: "Hàn Quốc", SG: "Singapore", GB: "Anh", TW: "Đài Loan", TH: "Thái Lan", HK: "Hồng Kông", CN: "Trung Quốc", FR: "Pháp", DE: "Đức" };
+  /** Cờ nước (ảnh SVG tự lưu trong /flags, chạy được cả trên Windows là nơi không hiện cờ emoji). */
+  function pvFlag(code, name) {
+    const c = String(code || "").trim().toLowerCase();
+    const label = name || COUNTRY_VI[c.toUpperCase()] || c.toUpperCase();
+    if (!/^[a-z]{2}$/.test(c) || c === "xx") return `<span class="pv-flag is-unknown" title="Chưa rõ nước" aria-label="Chưa rõ nước">?</span>`;
+    return `<img class="pv-flag" src="/flags/${c}.svg" alt="${escH(label)}" title="${escH(label)}" loading="lazy" width="28" height="21" />`;
+  }
+  const HON = /^(anh|chị|chi|chú|cô|bác|ông|bà|em|mr\.?|mrs\.?|ms\.?|miss)\s+/i;
+  /** "MS. Dương Huyền": danh xưng đã lưu, không có thì đoán theo chữ đầu tên; bỏ chữ "Chị/Anh..." trùng ý. */
+  function pvSalName(name, sal) {
+    const n = String(name || "").trim();
+    let s = sal === "mr" || sal === "ms" ? sal : null;
+    if (!s) {
+      if (/^(anh|chú|ông|mr\.?)\s/i.test(n)) s = "mr";
+      else if (/^(chị|chi|cô|bà|mrs\.?|ms\.?|miss)\s/i.test(n)) s = "ms";
+    }
+    const bare = s ? n.replace(HON, "") : n;
+    return { prefix: s ? s.toUpperCase() + "." : "", name: bare };
+  }
+  /** Mã ngắn của bé trên thẻ: *4 số cuối chip, chưa có chip thì mã tạm. */
+  function pvPetShortId(p) {
+    const chip = String((p && p.microchip_number) || "").replace(/\s/g, "");
+    if (chip) return { text: "*" + chip.slice(-4), chip: true, full: chip };
+    return { text: String((p && p.pet_code) || ""), chip: false, full: String((p && p.pet_code) || "") };
+  }
+  root.pvFlag = pvFlag;
+  root.pvSalName = pvSalName;
+  root.pvPetShortId = pvPetShortId;
   root.pvPetTreeHtml = pvPetTreeHtml;
   root.formatPetLine = formatPetLine;
   root.petsOf = petsOf;

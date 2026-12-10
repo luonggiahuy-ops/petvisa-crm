@@ -110,8 +110,11 @@
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />
         ${avatarHtml(r.full_name)}
         <div class="pv18-card-main">
-          <strong class="pv18-card-title">${esc(r.full_name)}</strong>
-          ${typeof petLineHtml === "function" ? petLineHtml(r) : ""}
+          ${(() => { /* v1.55: "MS. Tên" + từng bé (bấm bé mở trang bé) */
+            const sn = typeof pvSalName === "function" ? pvSalName(r.full_name, r.salutation) : { prefix: "", name: r.full_name };
+            return `<strong class="pv18-card-title">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)}</strong>`;
+          })()}
+          ${Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : (typeof petLineHtml === "function" ? petLineHtml(r) : "")}
           <span class="pv18-sub">${esc(r.phone || "Chưa có SĐT")}${r.owner_name ? ` · PT: ${esc(r.owner_name)}` : isPartner() ? "" : ` · <span class="pva-none-sub">PT: Chưa giao</span>`}</span>
           <div class="pv18-card-pills">${archPill(r)}${ctx.archived || r.status !== ctx.tab ? statusPill(r.status) : ""}${openBadge(r)}${destPill(r.destination_names)}${sourcePill(r)}</div>
         </div>
