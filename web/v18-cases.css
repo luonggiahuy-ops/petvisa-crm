@@ -501,3 +501,8 @@ body.crm-bulk-on .pv18-trip-pet .crm-bulk { display: inline-block; }
 .pv18-td-acts .pv18-acts { justify-content: flex-end; }
 /* v1.52: nút gộp ca trên thẻ chuyến */
 .pv18-trip-merge { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border-radius: 999px; border: 1px dashed #e8823f; background: #fff8f2; color: #a8501a; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+
+/* v1.54: bảng Ca: cột Thao tác gọn (nút xuống 2 hàng) thay vì cố định đè lên cột khác; giấy tờ đã có cột riêng */
+.pv18-table th.pv18-th-acts, .pv18-table td.pv18-td-acts { position: static; box-shadow: none; width: 150px; }
+.pv18-td-acts .pv18-acts { flex-wrap: wrap; justify-content: flex-end; max-width: 150px; margin-left: auto; }
+.pv18-table .pv-tree-docs { display: none; }

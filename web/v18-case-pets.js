@@ -34,7 +34,7 @@ function pvcpInfoHtml(c, p) {
     <span class="k">Giới tính</span><span>${esc((L.sex && L.sex[p.sex]) || "—")}</span>
     <span class="k">Ngày sinh</span><span>${p.date_of_birth ? esc(pvcpAge(p.date_of_birth)) : "—"}</span>
     <span class="k">Màu</span><span>${esc(p.color || "—")}</span>
-    <span class="k">Microchip</span><span>${esc(p.microchip_number || "—")}</span>
+    <span class="k">Mã bé</span><span>${p.microchip_number ? `${esc(p.microchip_number)} <span class="small muted">(chip)</span>` : p.pet_code ? `${esc(p.pet_code)} <span class="small muted">(mã tạm, chưa có chip)</span>` : "—"}</span>
     <span class="k">Cân nặng</span><span>${esc(w)}</span>
   </div>`;
 }

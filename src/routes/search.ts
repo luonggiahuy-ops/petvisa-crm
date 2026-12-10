@@ -77,18 +77,26 @@ search.get("/", async (c) => {
   const customers: Item[] = custHit.slice(0, LIMIT).map((r) => ({ id: r.id, kind: "customer", title: r.full_name, subtitle: [r.phone, r.email, r.city, passportIds.has(r.id) ? "trùng số hộ chiếu" : ""].filter(Boolean).join(" · ") }));
 
   // --- Bé: tên (không dấu), microchip
-  const petRows = await all<{ id: string; name: string; species: string; breed: string | null; microchip_number: string | null; owner: string | null }>(
+  type PetHitRow = { id: string; name: string; species: string; breed: string | null; microchip_number: string | null; pet_code?: string | null; owner: string | null };
+  const petRows = await all<PetHitRow>(
+    db,
+    `SELECT p.id, p.name, p.species, p.breed, p.microchip_number, p.pet_code, cu.full_name AS owner
+     FROM pets p LEFT JOIN customers cu ON cu.id = p.customer_id
+     WHERE 1 = 1${allowed ? ` AND EXISTS (SELECT 1 FROM pet_owners po WHERE po.pet_id = p.id AND po.customer_id IN (${allowed.map(() => "?").join(",")}))` : ""}
+     ORDER BY p.updated_at DESC LIMIT ${SCAN}`,
+    ...idParams,
+  ).catch(() => all<PetHitRow>(
     db,
     `SELECT p.id, p.name, p.species, p.breed, p.microchip_number, cu.full_name AS owner
      FROM pets p LEFT JOIN customers cu ON cu.id = p.customer_id
      WHERE 1 = 1${allowed ? ` AND EXISTS (SELECT 1 FROM pet_owners po WHERE po.pet_id = p.id AND po.customer_id IN (${allowed.map(() => "?").join(",")}))` : ""}
      ORDER BY p.updated_at DESC LIMIT ${SCAN}`,
     ...idParams,
-  );
-  const petHit = petRows.filter((r) => fold(r.name).includes(fq) || (digits.length >= 4 && String(r.microchip_number || "").includes(digits)));
+  ));
+  const petHit = petRows.filter((r) => fold(r.name).includes(fq) || (digits.length >= 4 && String(r.microchip_number || "").includes(digits)) || (fq.length >= 3 && fold(String(r.pet_code || "")).includes(fq)));
   const pets: Item[] = petHit.slice(0, LIMIT).map((r) => ({
     id: r.id, kind: "pet", title: r.name,
-    subtitle: [SPECIES[r.species] || r.species, r.breed, r.microchip_number ? `chip ${r.microchip_number}` : "", r.owner ? `ba mẹ: ${r.owner}` : ""].filter(Boolean).join(" · "),
+    subtitle: [SPECIES[r.species] || r.species, r.breed, r.microchip_number ? `chip ${r.microchip_number}` : (r.pet_code || ""), r.owner ? `ba mẹ: ${r.owner}` : ""].filter(Boolean).join(" · "),
   }));
 
   // --- Hồ sơ: mã hồ sơ, hoặc hồ sơ của khách / bé vừa khớp

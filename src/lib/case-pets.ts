@@ -15,7 +15,7 @@ import { DEFAULT_CASE_PET_SETTINGS, type CasePetSettings } from "./petc-warning"
 export type CasePetRow = {
   id: string; case_id: string; pet_id: string; role: "primary" | "secondary"; travel_mode: string;
   name: string; species: string; breed: string | null; sex: string | null; date_of_birth: string | null;
-  color: string | null; microchip_number: string | null; weight_kg: number | null;
+  color: string | null; microchip_number: string | null; weight_kg: number | null; pet_code?: string | null;
 };
 
 export function httpErr(status: number, message: string): Error {
@@ -55,17 +55,14 @@ export async function ensureCasePets(db: D1Database, caseId: string): Promise<vo
 
 export async function listCasePets(db: D1Database, caseId: string): Promise<CasePetRow[]> {
   await ensureCasePets(db, caseId);
-  const rows = await all<CasePetRow>(
-    db,
-    `SELECT cp.id, cp.case_id, cp.pet_id, cp.role,
+  const sql = (code: string) => `SELECT cp.id, cp.case_id, cp.pet_id, cp.role,
             CASE WHEN cp.role = 'primary' THEN COALESCE(cs.pet_travel_mode, cp.travel_mode, 'tbd') ELSE cp.travel_mode END AS travel_mode,
-            p.name, p.species, p.breed, p.sex, p.date_of_birth, p.color, p.microchip_number, p.weight_kg
+            p.name, p.species, p.breed, p.sex, p.date_of_birth, p.color, p.microchip_number, p.weight_kg${code}
      FROM case_pets cp JOIN pets p ON p.id = cp.pet_id JOIN cases cs ON cs.id = cp.case_id
      WHERE cp.case_id = ? AND cp.removed_at IS NULL
-     ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END`,
-    caseId,
-  );
-  return rows;
+     ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END`;
+  // v1.54: kèm mã tạm của bé (pet_code); bản chưa chạy migration 0034 vẫn chạy được.
+  return all<CasePetRow>(db, sql(", p.pet_code"), caseId).catch(() => all<CasePetRow>(db, sql(""), caseId));
 }
 
 export async function casePetSettings(db: D1Database): Promise<CasePetSettings> {

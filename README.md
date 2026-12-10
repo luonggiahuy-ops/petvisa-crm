@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.54: sơ đồ cây Khách → Ca → Bé, mã bé
+
+- **Cần chạy migration** `0034_pet_code.sql` (thêm cột `pets.pet_code`, điền BE-0001... cho bé hiện có). Code vẫn chạy nếu chưa chạy migration, chỉ chưa có mã tạm.
+- **Mã bé**: số chip nếu có (nền xanh), chưa có chip thì mã tạm BE-xxxx (nền xám). Tìm được theo mã tạm ở tab Bé và ô tìm chung. Bé mới được cấp mã tự động.
+- **Trang khách**: mục "Chuyến & bé" dạng cây: mỗi ca (✈ mã ca · nước · ngày bay · giai đoạn) có các bé là cành con kèm mã bé và giấy tờ đã có / tổng; bé chưa có ca đang mở nằm nhóm riêng. Nút + Pet, + Ca ở đầu mục.
+- **Tab Ca**: thẻ và bảng hiện các bé của ca dạng cây (mã bé, giấy tờ theo bé). Bảng Ca: cột Thao tác gọn 2 hàng, không còn che cột khác.
+- Trang bé và tab bé trong ca hiện "Mã bé".
+
 ## v1.53: Hôm nay có tổng quan ca, lịch trình; việc tự tạo
 
 - **Tổng quan ca** ở đầu Hôm nay: số ca đang mở theo Tư vấn / Đã cọc / Giấy tờ / Chờ bay (của tôi hoặc cả nhóm); bấm vào mở tab Ca đúng mục.

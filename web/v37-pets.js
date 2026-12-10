@@ -45,7 +45,7 @@
       <div class="pvp-main">
         <div class="pvp-name-row"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong><span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span></div>
         <div class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</div>
-        ${p.microchip_number ? `<div class="pvp-chip">Chip ${e(p.microchip_number)}</div>` : ""}
+        <div class="pvp-chip">${p.microchip_number ? `Chip ${e(p.microchip_number)}` : p.pet_code ? `${e(p.pet_code)} <span class="pvp-tmp">mã tạm</span>` : ""}</div>
         <div class="pvp-case">${stagePillLite(p.last_case)}</div>
       </div>
       <div class="pvp-acts">
@@ -172,7 +172,7 @@
         ${canUpload() ? `<label class="pvp-photo-btn secondary small">${icon("upload", 14)} ${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" id="pvpPhotoIn" accept="image/*" hidden /></label>` : ""}
       </div>
       <div class="pvp-hero-main">
-        <!-- v1.51: loài, giống, chip, chủ đã có ở phần dưới, không lặp lại ở đây -->
+        <div class="pvp-hero-id">${p.microchip_number ? `<span class="pv-pid is-chip">${e(p.microchip_number)}</span> <span class="small muted">số chip</span>` : p.pet_code ? `<span class="pv-pid">${e(p.pet_code)}</span> <span class="small muted">mã tạm, nhập chip để thay</span>` : ""}</div>
         <div class="pvp-hero-acts">
           ${t && info ? `<a class="secondary small pvp-btn is-icon" href="${e(t)}" data-direct ${typeof pvCallAttrs === "function" ? pvCallAttrs(info) : ""} title="Gọi ${e(owner.full_name)}" aria-label="Gọi ${e(owner.full_name)}">${icon("phone", 16)}</a>` : ""}
           ${z && info ? `<a class="secondary small pvp-btn is-icon" href="${e(z)}" target="_blank" rel="noopener" data-direct ${typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : ""} title="Zalo ${e(owner.full_name)}" aria-label="Zalo ${e(owner.full_name)}">${icon("message", 16)}</a>` : ""}

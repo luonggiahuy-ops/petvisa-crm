@@ -273,7 +273,7 @@
       const fl = flightInfo(r, today);
       return `<tr class="pv18-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
-        <td class="pv18-td-pet"><div class="pv18-pet">${avatarHtml(r.pet_name || r.customer_name)}<div><strong>${petLine(r)}</strong><span class="pv18-sub">${esc(r.case_number || "")}</span></div></div></td>
+        <td class="pv18-td-pet"><div class="pv18-pet">${avatarHtml(r.pet_name || r.customer_name)}<div><span class="pv18-sub pv18-cnum">${esc(r.case_number || "")}</span>${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : `<strong>${petLine(r)}</strong>`}</div></div></td>
         <td class="pv18-td-owner"><strong class="pv18-owner">${esc(r.customer_name || "")}</strong>${r.customer_phone ? `<span class="pv18-sub">${esc(r.customer_phone)}</span>` : ""}${ptLine(r, "row")}</td>
         <td>${destPill(r.destination_name) || `<span class="pv18-sub">—</span>`}${routeHtml(r)}<div class="pv18-mt">${fl.html}</div></td>
         <td>${archPill(r)}${stagePill(r)}${opsPills(r)}${priorityTag(r) ? `<div class="pv18-mt">${priorityTag(r)}</div>` : ""}</td>
@@ -315,7 +315,7 @@
           ${avatarHtml(r.customer_name || r.pet_name)}
           <div class="pv18-card-main">
             <strong class="pv18-card-title">${esc(r.customer_name || r.pet_name || "")}</strong>
-            ${typeof petLineHtml === "function" ? petLineHtml(r) : `<span class="pv18-pets-line">${esc(r.pet_name || "")}</span>`}
+            ${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : (typeof petLineHtml === "function" ? petLineHtml(r) : `<span class="pv18-pets-line">${esc(r.pet_name || "")}</span>`)}
             <div class="pv18-card-pills">${archPill(r)}${stagePill(r)}</div>
             ${third}
           </div>
@@ -351,7 +351,8 @@
       return `<div class="pv18-trip-pet" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.pet_name || "")}" />
         <div class="pv18-trip-pet-main">
-          <strong>${petLine(r)}</strong> <span class="pv18-sub">${esc(r.case_number || "")}</span>
+          <span class="pv18-sub">${esc(r.case_number || "")}</span>
+          ${typeof pvPetTreeHtml === "function" && Array.isArray(r.pets) && r.pets.length ? pvPetTreeHtml(r.pets) : `<strong>${petLine(r)}</strong>`}
           <div class="pv18-trip-pet-pills">${sameStage ? "" : stagePill(r)}${na && na.cls === "over" ? `<span class="pv18-next over"><span class="pv18-next-when">${ico("alert", 12)} ${esc(na.when)}</span></span>` : ""}</div>
         </div>
         ${allOk ? "" : `<div class="pv18-trip-pet-act">${cardPrimary(r)}</div>`}
