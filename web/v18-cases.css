@@ -491,5 +491,11 @@ body.crm-bulk-on .pv18-trip-pet .crm-bulk { display: inline-block; }
 .pv18-trip-pet-pills:empty { display: none; }
 .pv18-trip-pet-act .pv18-act { height: 38px; padding: 0 10px; font-size: 13px; width: auto; }
 .pv18-trip-pet-act .pv18-stage-pick { display: none; }
-.pv18-trip-acts { grid-template-columns: 1fr 1fr; }
-.pv18-trip-acts .primary-act { grid-column: 1 / -1; white-space: normal; }
+.pv18-acts.labeled.pv18-trip-acts { display: flex; gap: 8px; }
+.pv18-acts.labeled.pv18-trip-acts .pv18-act:not(.primary-act) { flex: 0 0 46px; width: 46px; }
+.pv18-acts.labeled.pv18-trip-acts .primary-act { flex: 1 1 auto; white-space: normal; }
+
+/* v1.50: icon thay chữ */
+.pv-sp-ico { display: inline-block; font-size: 15px; line-height: 1; vertical-align: -1px; margin-left: 2px; cursor: default; }
+.pv18-owner-pt .crm-ico { vertical-align: -2px; margin-right: 2px; }
+.pv18-td-acts .pv18-acts { justify-content: flex-end; }

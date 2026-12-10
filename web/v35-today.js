@@ -56,19 +56,22 @@
       .filter(Boolean).map(esc).join(" · ");
   }
   const KIND_LABEL = { todo: "Việc", milestone: "Mốc", task: "Việc ca", ticket: "Phản ánh" };
+  /* v1.50: nhãn loại = icon + chữ ngắn */
+  const KIND_ICON = { todo: "check-square", milestone: "calendar", task: "checklist", ticket: "chat" };
+  const kindTag = (k, label) => `<span class="pvt-kind">${ico(KIND_ICON[k] || "file", 12)} ${esc(label || KIND_LABEL[k] || "")}</span>`;
 
   function callBtn(r) {
     const tel = telLink(r.phone);
     if (!tel) return "";
     const lab = `Gọi ${r.customer_name || ""}`.trim();
-    return `<a class="pvt-btn call" href="${esc(tel)}" data-pvcall="1" data-customer-id="${esc(r.customer_id || "")}" data-customer-name="${esc(r.customer_name || "")}" data-case-id="${esc(r.case_id || "")}" data-case-number="${esc(r.case_number || "")}" data-phone="${esc(r.phone || "")}" title="${esc(lab)}" aria-label="${esc(lab)}">${ico("phone", 15)}<span>Gọi</span></a>`;
+    return `<a class="pvt-btn call is-icon" href="${esc(tel)}" data-pvcall="1" data-customer-id="${esc(r.customer_id || "")}" data-customer-name="${esc(r.customer_name || "")}" data-case-id="${esc(r.case_id || "")}" data-case-number="${esc(r.case_number || "")}" data-phone="${esc(r.phone || "")}" title="${esc(lab)}" aria-label="${esc(lab)}">${ico("phone", 17)}<span class="sr-only">Gọi</span></a>`;
   }
   function zaloBtn(r) {
     const z = zaloLink(r.phone, r.zalo_id);
     if (!z) return "";
     const lab = `Nhắn Zalo ${r.customer_name || ""}`.trim();
     const za = typeof pvZaloAttrs === "function" ? pvZaloAttrs({ customer_id: r.customer_id, customer_name: r.customer_name, case_id: r.case_id, case_number: r.case_number, phone: r.phone }) : "";
-    return `<a class="pvt-btn zalo" href="${esc(z)}" target="_blank" rel="noopener" ${za} title="${esc(lab)}" aria-label="${esc(lab)}">${ico("message", 15)}<span>Zalo</span></a>`;
+    return `<a class="pvt-btn zalo is-icon" href="${esc(z)}" target="_blank" rel="noopener" ${za} title="${esc(lab)}" aria-label="${esc(lab)}">${ico("message", 17)}<span class="sr-only">Zalo</span></a>`;
   }
 
   /* ---------- hàng ---------- */
@@ -79,12 +82,12 @@
       callBtn(it),
       zaloBtn(it),
       it.can_done ? `<button type="button" class="pvt-btn done" data-done="${esc(it.kind)}:${esc(it.id)}" title="Đánh dấu xong" aria-label="Xong: ${esc(it.title)}">${ico("check", 15)}<span>Xong</span></button>` : "",
-      it.can_snooze ? `<button type="button" class="pvt-btn snooze" data-snooze="${esc(it.kind)}:${esc(it.id)}" title="Dời hạn" aria-label="Dời hạn: ${esc(it.title)}">${ico("clock", 15)}<span>Dời</span></button>` : "",
+      it.can_snooze ? `<button type="button" class="pvt-btn snooze is-icon" data-snooze="${esc(it.kind)}:${esc(it.id)}" title="Dời hạn" aria-label="Dời hạn: ${esc(it.title)}">${ico("calendar", 17)}<span class="sr-only">Dời</span></button>` : "",
     ].join("");
     const line = petCaseLine(it);
     return `<li class="pvt-row ${over > 0 ? "is-over" : "is-today"}" data-open="${esc(it.kind)}:${esc(it.id)}:${esc(it.case_id || "")}:${esc(it.customer_id || "")}">
       <button type="button" class="pvt-main" aria-label="Mở ${esc(it.title)}">
-        <span class="pvt-kind">${esc(KIND_LABEL[it.kind] || "")}</span>
+        ${kindTag(it.kind)}
         <strong class="pvt-title">${esc(it.title)}</strong>
         ${line ? `<span class="pvt-sub">${line}</span>` : ""}
         <span class="pvt-when ${over > 0 ? "over" : "today"}">${ico(over > 0 ? "alert" : "clock", 12)} ${esc(when)}${it.assignee_name && wantTeam() ? ` · ${esc(it.assignee_name)}` : ""}</span>
@@ -119,7 +122,7 @@
     ].join("");
     return `<li class="pvt-row is-lead" data-open="${r.kind === "case" ? "case" : "customer"}:${esc(r.id)}:${esc(r.case_id || "")}:${esc(r.customer_id || "")}">
       <button type="button" class="pvt-main" aria-label="Mở ${esc(r.customer_name || r.case_number || "")}">
-        <span class="pvt-kind">${r.kind === "case" ? "Ca chưa có người nhận" : "Khách chưa có phụ trách"}</span>
+        <span class="pvt-kind" title="${r.kind === "case" ? "Ca chưa có người nhận" : "Khách chưa có phụ trách"}">${ico(r.kind === "case" ? "folder" : "user-plus", 12)} ${r.kind === "case" ? "Ca mới" : "Khách mới"}</span>
         <strong class="pvt-title">${title}</strong>
         ${sub ? `<span class="pvt-sub">${sub}</span>` : ""}
         <span class="pvt-wait ${w.cls}">${ico("clock", 12)} ${esc(w.text)}</span>
