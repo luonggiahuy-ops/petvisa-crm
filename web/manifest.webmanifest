@@ -2,7 +2,7 @@
   "name": "Petvisa CRM",
   "short_name": "Petvisa",
   "description": "CRM nội bộ Petvisa: khách, hồ sơ bé và vận hành đội ngũ.",
-  "start_url": "/#customers",
+  "start_url": "/#today",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

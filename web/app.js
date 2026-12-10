@@ -1752,7 +1752,7 @@ function modalError(err) { const e = $("modalError"); if (e) e.textContent = err
 /* ---------------------------------------------------------------- Init */
 /* ---------------------------------------------------------------- Quyền hiển thị tab */
 function tabAllowed(v) {
-  if (v === "mywork") return !isPartner();
+  if (v === "mywork" || v === "today") return !isPartner();
   if (v === "notifications") return true;
   if (v === "tickets") return canSeeTickets();
   if (v === "commissions") return can("commissions.view_own") || can("commissions.view_all");
@@ -1924,6 +1924,7 @@ const ADMIN_TABS = [
   ["doctpl", "Template checklist", () => typeof isAdmin === "function" ? isAdmin() : false],
   ["airports", "Sân bay", () => can("rules.view") && !isPartner()],
   ["templates", "Mẫu hợp đồng", () => can("templates.manage") || can("quotes.manage")],
+  ["autoassign", "Tự giao ca", () => isAdmin()],
   ["reminders", "Nhắc việc", () => can("notifications.manage")],
   ["surveys", "Khảo sát", () => can("surveys.view") && !isPartner()],
   ["backups", "Sao lưu", () => can("backups.manage")],
@@ -1940,7 +1941,7 @@ async function renderAdmin() {
     <div class="subtabs">${tabs.map(([k, l]) => `<button type="button" class="subtab ${k === state.adminTab ? "active" : ""}" data-atab="${k}">${esc(l)}${k === "signup" && state.signupPending ? ` <span class="subtab-badge">${state.signupPending}</span>` : ""}</button>`).join("")}</div>
     <div id="adminBody"></div>`;
   el.querySelectorAll("[data-atab]").forEach((b) => b.addEventListener("click", () => { state.adminTab = b.dataset.atab; renderAdmin().catch(showError); }));
-  const fn = { perms: adminPerms, users: adminUsers, fx: adminFx, tally: adminTally, tools: adminTools, rules: adminRules, checklist: adminChecklist, doctpl: (b) => adminDocTemplates(b), airports: (b) => adminAirports(b), templates: adminTemplates, reminders: adminReminders, surveys: adminSurveys, backups: adminBackups, signup: (b) => adminSignups(b), activity: (b) => adminActivity(b) }[state.adminTab];
+  const fn = { perms: adminPerms, users: adminUsers, fx: adminFx, tally: adminTally, tools: adminTools, rules: adminRules, checklist: adminChecklist, doctpl: (b) => adminDocTemplates(b), airports: (b) => adminAirports(b), templates: adminTemplates, autoassign: (b) => window.adminAutoAssign(b), reminders: adminReminders, surveys: adminSurveys, backups: adminBackups, signup: (b) => adminSignups(b), activity: (b) => adminActivity(b) }[state.adminTab];
   await fn($("adminBody"));
 }
 

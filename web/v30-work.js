@@ -34,6 +34,8 @@
     </li>`;
   }
 
+  /* v1.47: Hôm nay mở chi tiết việc nội bộ. */
+  window.pvOpenTodoDetail = (id) => openTodoDetail(id);
   async function openTodoDetail(id) {
     const res = await api(`/api/todos/${id}`);
     const t = res.data;

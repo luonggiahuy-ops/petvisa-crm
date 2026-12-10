@@ -167,6 +167,19 @@
     return `${esc(r.pet_name || "Bé")}${sp ? ` <span class="pv18-species">${esc(sp)}</span>` : ""}`;
   }
 
+  /* v1.47: tên bước tiếp theo, ví dụ "Gửi báo giá", "Nhận cọc", "Đặt vé", "Đã bay". */
+  function nextStageText(r) {
+    const cur = r.stage || r.current_stage;
+    const fwd = suggestStages(cur)[0];
+    return (typeof window.pvNextStageLabel === "function" && window.pvNextStageLabel(cur)) || (L.stage[fwd] || fwd || "Giai đoạn");
+  }
+  function goNextStage(r) {
+    const fwd = suggestStages(r.stage || r.current_stage)[0];
+    if (!fwd) { openStageQuick(r); return; }
+    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
+    transitionWithGate(r.id, fwd, undefined, () => {});
+  }
+
   /* ---------- thao tác nhanh ---------- */
   function quickActions(r, mode) {
     const tel = telHref(r.customer_phone);
@@ -186,7 +199,9 @@
       parts.push(btn(ico("user", 17), "Nhận ca", `<button type="button" class="pv18-act claim" data-act="claim" data-id="${esc(r.id)}" %L>`, false) + "</button>");
     }
     if (canStage()) {
-      parts.push(btn(ico("arrow", 17), "Giai đoạn", `<button type="button" class="pv18-act stage" data-act="stage" data-id="${esc(r.id)}" %L>`, !stageOk) + (stageOk ? "</button>" : ""));
+      /* v1.47: nút ghi tên bước tiếp theo; danh sách đủ các bước vẫn ở menu "..." (Chuyển giai đoạn). */
+      const nx = stageOk ? nextStageText(r) : "Giai đoạn";
+      parts.push(btn(ico("arrow", 17), nx, `<button type="button" class="pv18-act stage" data-act="stagenext" data-id="${esc(r.id)}" %L>`, !stageOk) + (stageOk ? "</button>" : ""));
     }
     if (r.can_hide) {
       parts.push(btn(ico("trash", 17), "Xoá", `<button type="button" class="pv18-act danger" data-act="hide" data-id="${esc(r.id)}" %L>`, false) + "</button>");
@@ -250,7 +265,8 @@
       return `<button type="button" class="pv18-act claim primary-act" data-act="claim" data-id="${esc(r.id)}" aria-label="Nhận ca ${who}" title="Nhận ca">${ico("user", 17)}<span>Nhận ca</span></button>`;
     }
     if (stageOk) {
-      return `<button type="button" class="pv18-act stage primary-act" data-act="stage" data-id="${esc(r.id)}" aria-label="Giai đoạn ${who}" title="Giai đoạn">${ico("arrow", 17)}<span>Giai đoạn</span></button>`;
+      const nx = nextStageText(r);
+      return `<span class="pv18-stage-split"><button type="button" class="pv18-act stage primary-act" data-act="stagenext" data-id="${esc(r.id)}" aria-label="Chuyển ${who} sang bước ${esc(nx)}" title="Chuyển sang bước ${esc(nx)}"><span>→ ${esc(nx)}</span></button><button type="button" class="pv18-act stage pv18-stage-pick" data-act="stage" data-id="${esc(r.id)}" aria-label="Chọn giai đoạn khác cho ${who}" title="Chọn giai đoạn khác">${ico("chevron-down", 16)}</button></span>`;
     }
     return `<button type="button" class="pv18-act primary-act" data-act="open" data-id="${esc(r.id)}" aria-label="Chi tiết ${who}" title="Chi tiết">${ico("folder", 17)}<span>Chi tiết</span></button>`;
   }
@@ -662,6 +678,7 @@
       if (b.dataset.act === "open") openCase(r.id).catch(showError);
       if (b.dataset.act === "claim" && typeof pvClaimCase === "function") pvClaimCase(r.id).then(() => renderCasesV18()).catch(showError);
       if (b.dataset.act === "stage") openStageQuick(r);
+      if (b.dataset.act === "stagenext") goNextStage(r);
       if (b.dataset.act === "hide") openHideOverdueDialog(r, () => rerender(false));
       if (b.dataset.act === "unhide") openRestoreHiddenDialog(r, () => rerender(false));
       if (b.dataset.act === "more") moreMenu(b, r);

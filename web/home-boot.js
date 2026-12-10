@@ -1,8 +1,9 @@
-/* Đặt tab mặc định là Khách ngay khi mở app, trước khi vẽ màn hình.
-   Hash trần #cases / #dashboard (tab cũ, hoặc PWA mở lại URL lần trước) chuyển về #customers.
+/* v1.47: tab mặc định là Hôm nay, đặt ngay khi mở app, trước khi vẽ màn hình.
+   Hash trần "", #cases / #dashboard / #customers (trang chủ cũ hoặc start_url cũ của app đã cài) chuyển về #today.
+   Đối tác không có Hôm nay: app tự chuyển sang Khách sau khi biết quyền.
    Link sâu (#cases?open=, #customers?open=, #notifications, #tickets, …) giữ nguyên. */
 (function (root) {
-  const OLD_HOME = { "": true, cases: true, dashboard: true };
+  const OLD_HOME = { "": true, cases: true, dashboard: true, customers: true };
   function pvHashParts(hash) {
     const raw = String(hash || "").replace(/^#/, "");
     const qi = raw.indexOf("?");
@@ -17,10 +18,10 @@
     const target = loc || (typeof location !== "undefined" ? location : null);
     if (!target) return false;
     if (pvIsDeepLink(target.hash)) return false;
-    const next = "#customers";
+    const next = "#today";
     if ((target.hash || "") === next) return false;
     try { if (typeof history !== "undefined" && history.replaceState) history.replaceState(null, "", next); }
-    catch { target.hash = "customers"; }
+    catch { target.hash = "today"; }
     return true;
   }
   root.pvHashParts = pvHashParts;

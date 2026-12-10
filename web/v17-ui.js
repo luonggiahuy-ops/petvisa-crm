@@ -31,7 +31,8 @@ function isDesk() {
   return window.matchMedia("(min-width: 1024px)").matches;
 }
 function defaultView() {
-  return "customers";
+  /* v1.47: màn hình mặc định là Hôm nay (đối tác không có Hôm nay nên vào Khách). */
+  return typeof isPartner === "function" && state && state.me && isPartner() ? "customers" : "today";
 }
 function initials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
@@ -111,6 +112,7 @@ function todayVNClient() {
   return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 }
 const ICO_PATHS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/>',
   sort: '<path d="M8 5v14M8 5 5 8M8 5l3 3M16 19V5M16 19l-3-3M16 19l3-3"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
@@ -1362,7 +1364,7 @@ function deskAdminItems() {
 const DESK_ADMIN_ICO = {
   perms: "settings", users: "user", signup: "user-plus", fx: "coins", tally: "file",
   rules: "file", checklist: "checklist", doctpl: "checklist", airports: "plane",
-  templates: "file", reminders: "bell", surveys: "file", backups: "inbox", activity: "clock", tools: "settings",
+  templates: "file", autoassign: "user-plus", reminders: "bell", surveys: "file", backups: "inbox", activity: "clock", tools: "settings",
 };
 
 let deskAdminOpen = false;
@@ -1421,7 +1423,7 @@ function buildSidebar() {
     </div>` : ""}
     <div class="side-main">
     <div class="side-group">
-      ${link("dashboard", "dashboard", "layout", "Tổng quan")}
+      ${isPartner() ? link("dashboard", "dashboard", "layout", "Tổng quan") : link("today", "today", "sun", "Hôm nay")}
       ${!isPartner() ? link("mywork", "mywork", "check-square", "Việc của tôi") : ""}
       ${link("notifications", "notifications", "bell", "Thông báo")}
     </div>
@@ -1501,7 +1503,7 @@ function syncV17Nav() {
     }
     a.classList.toggle("active", Boolean(on));
   });
-  const primary = ["cases", "customers", "mywork"];
+  const primary = ["today", "cases", "customers", "mywork"];
   document.querySelectorAll("#btnMore, #btnMoreBottom").forEach((b) => {
     if (!b) return;
     const more = !primary.includes(v);

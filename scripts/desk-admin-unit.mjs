@@ -24,7 +24,7 @@ check("dong khi bam ra ngoai va Escape", ui.includes('e.key === "Escape"') && ui
 check("sidebar chinh van cuon", /side-main[\s\S]{0,180}overflow:\s*auto/.test(css));
 check("menu Them co mot muc Quan tri, template nam trong do", /\[\"admin\", \"Quản trị\"/.test(v16) && !/\[\"doctpl\", \"Template checklist\"/.test(v16));
 check("ADMIN_TABS van co users, backups, doctpl", /\[\"users\", \"Người dùng\"/.test(app) && /\[\"backups\", \"Sao lưu\"/.test(app) && /\[\"doctpl\", \"Template checklist\"/.test(app));
-check("SW cache da tang", /petvisa-crm-shell-v25-30/.test(sw));
+check("SW cache da tang", /petvisa-crm-shell-v25-32/.test(sw));
 check("co toggleDeskAdmin / closeDeskAdmin", /function toggleDeskAdmin/.test(ui) && /function closeDeskAdmin/.test(ui));
 
 function filterTabs(isAdm, canKeys, partner = false) {

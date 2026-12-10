@@ -6,6 +6,8 @@ import type { AppUser } from "../lib/types";
 import { PERMISSIONS, PERM_ROLES, SYSTEM_USER_ID, hasPerm } from "../lib/permissions";
 import { FX_CURRENCIES, backfillMissingSnapshots } from "../lib/fx";
 import { ensureDefaultMilestones } from "../lib/tracking";
+import { AUTO_ASSIGN_KEY, DEFAULT_AUTO_ASSIGN, getAutoAssignMode } from "../lib/auto-assign-setting";
+import { putSetting } from "../lib/settings";
 import { requirePerm, requireRole } from "../middleware/rbac";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
@@ -345,4 +347,26 @@ destinationsAdmin.patch("/:id", requirePerm("settings.manage"), async (c) => {
   const after = await first(c.env.DB, "SELECT * FROM destination_templates WHERE id = ?", id);
   await writeAudit(c.env.DB, { user, action: "update", entityType: "destination_template", entityId: id, summary: `Sửa mẫu điểm đến ${existing.country_name}`, before: existing, after, request: c.req.raw });
   return c.json({ ok: true, data: after });
+});
+
+/** v1.47: Tự giao ca mới. Chỉ Admin xem và đổi. single = Cho Sales duy nhất (mặc định), off = Tắt. */
+admin.get("/auto-assign", requireRole("admin"), async (c) => {
+  return c.json({ ok: true, data: { mode: await getAutoAssignMode(c.env.DB), default_mode: DEFAULT_AUTO_ASSIGN.mode } });
+});
+
+admin.put("/auto-assign", requireRole("admin"), async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json<{ mode?: string }>().catch(() => ({} as { mode?: string }));
+  if (body.mode !== "single" && body.mode !== "off") return c.json({ ok: false, error: "Chế độ phải là single (Cho Sales duy nhất) hoặc off (Tắt)" }, 400);
+  const before = await getAutoAssignMode(c.env.DB);
+  const label = (m: string) => (m === "off" ? "Tắt" : "Cho Sales duy nhất");
+  if (before !== body.mode) {
+    await putSetting(c.env.DB, AUTO_ASSIGN_KEY, { mode: body.mode }, user.id);
+    await writeAudit(c.env.DB, {
+      user, action: "update", entityType: "app_setting", entityId: AUTO_ASSIGN_KEY,
+      summary: `Tự giao ca mới: ${label(before)} → ${label(body.mode)}`,
+      before: { mode: before }, after: { mode: body.mode }, request: c.req.raw,
+    });
+  }
+  return c.json({ ok: true, data: { mode: body.mode, changed: before !== body.mode } });
 });

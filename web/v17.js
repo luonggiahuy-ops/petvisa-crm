@@ -26,7 +26,7 @@ function registerShellWorker() {
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController) return;
-    if (sessionStorage.getItem("pv-sw-reloaded") === "v25-30") return;
+    if (sessionStorage.getItem("pv-sw-reloaded") === "v25-32") return;
     const busy = () => {
       const a = document.activeElement;
       const typing = a && (a.matches("input, textarea, select") || a.isContentEditable);
@@ -34,9 +34,9 @@ function registerShellWorker() {
       return Boolean(typing || overlay);
     };
     const reloadOnce = () => {
-      if (sessionStorage.getItem("pv-sw-reloaded") === "v25-30") return;
+      if (sessionStorage.getItem("pv-sw-reloaded") === "v25-32") return;
       if (busy()) { setTimeout(reloadOnce, 1500); return; }
-      try { sessionStorage.setItem("pv-sw-reloaded", "v25-30"); } catch { /* */ }
+      try { sessionStorage.setItem("pv-sw-reloaded", "v25-32"); } catch { /* */ }
       try { sessionStorage.setItem("pv-scroll-y", String(window.scrollY || 0)); } catch { /* */ }
       location.reload();
     };
@@ -54,7 +54,7 @@ function registerShellWorker() {
 
 function syncAppNav() {
   const v = (window.state && state.view) || "";
-  const primary = new Set(["dashboard", "customers", "cases", "tickets", "tasks"]);
+  const primary = new Set(["today", "dashboard", "customers", "cases", "tickets", "tasks"]);
   document.querySelectorAll("#tabs a, #bottomNav a").forEach((a) => {
     const on = a.dataset.view === v || (v === "tasks" && a.dataset.view === "tickets");
     a.classList.toggle("active", on);
@@ -65,36 +65,50 @@ function syncAppNav() {
   });
 }
 
+/* v1.47: thanh cài gọn một dòng. Bấm X là ẩn hẳn (lưu localStorage, có try/catch).
+   Ẩn khi đã chạy như app (standalone hoặc navigator.standalone). "Cách cài" mở hướng dẫn sẵn có. */
+function installDismissed() {
+  try { return localStorage.getItem(INSTALL_DISMISS_KEY) === "1"; } catch { return false; }
+}
+function setInstallDismissed() {
+  try { localStorage.setItem(INSTALL_DISMISS_KEY, "1"); } catch { /* trình duyệt chặn lưu: chỉ ẩn lần này */ }
+}
+function installShowBar(mode) {
+  const bar = $("installBar");
+  if (!bar) return;
+  bar.hidden = false;
+  bar.dataset.mode = mode;
+  const hint = $("installIosHint");
+  const guide = $("installGuideHint");
+  const btn = $("btnInstall");
+  const how = $("btnInstallHow");
+  const help = $("installHelp");
+  if (hint) hint.hidden = mode !== "ios";
+  if (guide) guide.hidden = mode === "ios";
+  if (btn) btn.hidden = mode !== "android";
+  if (how) { how.hidden = false; how.setAttribute("aria-expanded", "false"); }
+  if (help) help.hidden = true;
+}
+
 function initInstallPrompt() {
   const bar = $("installBar");
   const btn = $("btnInstall");
-  const hint = $("installIosHint");
   const dismiss = $("installDismiss");
+  const how = $("btnInstallHow");
+  const help = $("installHelp");
   if (!bar) return;
 
-  if (isStandaloneApp()) {
-    bar.hidden = true;
-    return;
-  }
-  if (localStorage.getItem(INSTALL_DISMISS_KEY) === "1") {
+  if (isStandaloneApp() || installDismissed()) {
     bar.hidden = true;
     return;
   }
 
   let deferred = null;
-  const showBar = (mode) => {
-    bar.hidden = false;
-    const guide = $("installGuideHint");
-    if (hint) hint.hidden = mode !== "ios";
-    if (guide) guide.hidden = mode !== "guide";
-    if (btn) btn.hidden = mode !== "android";
-  };
-
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferred = e;
-    if (localStorage.getItem(INSTALL_DISMISS_KEY) === "1") return;
-    showBar("android");
+    if (installDismissed() || isStandaloneApp()) return;
+    installShowBar("android");
   });
 
   if (btn) {
@@ -106,20 +120,26 @@ function initInstallPrompt() {
       bar.hidden = true;
     });
   }
+  if (how && help) {
+    how.addEventListener("click", () => {
+      const open = help.hidden;
+      help.hidden = !open;
+      how.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
   if (dismiss) {
     dismiss.addEventListener("click", () => {
-      localStorage.setItem(INSTALL_DISMISS_KEY, "1");
+      setInstallDismissed();
       bar.hidden = true;
     });
   }
 
-  if (isIosDevice()) showBar("ios");
+  if (isIosDevice()) installShowBar("ios");
   else {
     window.setTimeout(() => {
-      if (isStandaloneApp()) return;
-      if (localStorage.getItem(INSTALL_DISMISS_KEY) === "1") return;
+      if (isStandaloneApp() || installDismissed()) return;
       if (!bar.hidden) return;
-      showBar("guide");
+      installShowBar("guide");
     }, 600);
   }
 
@@ -154,16 +174,9 @@ function initV17() {
 }
 
 /* Dùng khi chụp ảnh: hiện thanh cài, không ghi dismissed. */
-window.__showInstallForShot = function (mode) {
-  const bar = $("installBar");
-  const hint = $("installIosHint");
-  const btn = $("btnInstall");
-  if (!bar) return;
-  bar.hidden = false;
-  const guide = $("installGuideHint");
-  if (hint) hint.hidden = mode !== "ios";
-  if (guide) guide.hidden = mode !== "guide";
-  if (btn) btn.hidden = mode !== "android";
+window.__showInstallForShot = function (mode, openHelp) {
+  installShowBar(mode || "guide");
+  if (openHelp && $("btnInstallHow")) $("btnInstallHow").click();
 };
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initV17);

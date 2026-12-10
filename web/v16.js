@@ -1,7 +1,8 @@
 /* Petvisa CRM v1.6: trang chủ gọn, tạo nhanh, menu Thêm, giao diện điện thoại. */
 
 const MORE_ITEMS = [
-  ["dashboard", "Tổng quan", () => true],
+  /* v1.47: Tổng quan đã gộp vào Hôm nay (mở bản đầy đủ từ khối Chỉ số). Đối tác vẫn thấy ở đây. */
+  ["dashboard", "Tổng quan", () => typeof isPartner === "function" && isPartner()],
   ["calendar", "Lịch", () => true],
   ["docs", "Giấy tờ", () => true],
   ["tickets", "Phản ánh", () => typeof canSeeTickets === "function" ? canSeeTickets() : tabAllowed("tickets")],

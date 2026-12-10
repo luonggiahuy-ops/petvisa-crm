@@ -1466,7 +1466,7 @@ echo
 echo "--- v1.7 ---"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/manifest.webmanifest")
 check "GET /manifest.webmanifest" "200" "$code"
-expect_json "Manifest ten Petvisa, start_url /#customers" "import sys; t=open('$BODY',encoding='utf-8').read(); sys.exit(0 if '\"short_name\": \"Petvisa\"' in t and '\"start_url\": \"/#customers\"' in t else 1)"
+expect_json "Manifest ten Petvisa, start_url /#today" "import sys; t=open('$BODY',encoding='utf-8').read(); sys.exit(0 if '\"short_name\": \"Petvisa\"' in t and '\"start_url\": \"/#today\"' in t else 1)"
 
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
 check "GET /sw.js" "200" "$code"
@@ -2429,14 +2429,14 @@ check "T124: ca không tồn tại thì 404" "404" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v26-onedrive.js")
 check "T124: có v26-onedrive.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
+expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
 
 # T131: thông báo khách mới từ Tally + tab mặc định là Khách
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s else 1)"
+expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s else 1)"
 expect_json "T135: SW có pet-line.js" "import sys; s=open('$BODY').read(); sys.exit(0 if '/pet-line.js' in s else 1)"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v17-ui.js")
-expect_json "T131: defaultView là customers" "import sys,re; s=open('$BODY').read(); sys.exit(0 if re.search(r'function defaultView\(\)\s*\{\s*return \"customers\"', s) else 1)"
+expect_json "T170: defaultView là today (đối tác vào customers)" "import sys,re; s=open('$BODY').read(); sys.exit(0 if re.search(r'function defaultView\(\)\s*\{[^}]*\"customers\" : \"today\"', s) else 1)"
 # Dùng lại bài nộp Tally vừa tạo ở khối webhook (TLY1 = khách mới, TLY2 = trùng SĐT)
 if [[ -n "${TLY1:-}" ]]; then
   CUST1=$(python3 -c "import json; print(json.load(open('$BODY')) )" 2>/dev/null || true)
@@ -2499,7 +2499,166 @@ check "T166: đối tác không xem được cuộc gọi" "403" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v34-call.js")
 check "T166: có v34-call.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T166: SW v25-30 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-30' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
+expect_json "T166: SW v25-32 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
+
+# ---------------------------------------------------------------- T170: Hôm nay của tôi, Lead chờ nhận, Xong / Dời
+code=$(req GET "/api/today" "$SALES")
+check "T170: Sales xem Hôm nay" "200" "$code"
+expect_json "T170: Hôm nay có đủ khối và tiến độ" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if all(k in d for k in ('overdue','due_today','flights','leads','progress','counts')) and d['scope']=='me' and d['can_team'] is False else 1)"
+expect_json "T170: Quá hạn xếp cũ nhất trước, có số ngày quá hạn" "import json,sys; o=json.load(open('$BODY'))['data']['overdue']; sys.exit(0 if all(o[i]['due']<=o[i+1]['due'] for i in range(len(o)-1)) and all(x['days_overdue']>0 for x in o) else 1)"
+code=$(req GET "/api/today?scope=team" "$SALES")
+check "T170: Sales không xem được cả nhóm" "403" "$code"
+code=$(req GET "/api/today?scope=team" "$ADMIN")
+check "T170: Admin xem cả nhóm" "200" "$code"
+code=$(req GET "/api/today" "$PARTNER")
+check "T170: đối tác không có Hôm nay" "403" "$code"
+code=$(req GET "/api/today/badge" "$SALES")
+expect_json "T170: badge trả số lead" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if isinstance(d.get('leads'),int) else 1)"
+code=$(req GET "/api/today/badge" "$OPS")
+expect_json "T170: Vận hành không nhận lead nên badge 0" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['leads']==0 else 1)"
+YDAY=$(python3 -c "import datetime as d; print((d.datetime.utcnow()+d.timedelta(hours=7)-d.timedelta(days=1)).date())")
+TDAY=$(python3 -c "import datetime as d; print((d.datetime.utcnow()+d.timedelta(hours=7)).date())")
+NEXTW=$(python3 -c "import datetime as d; print((d.datetime.utcnow()+d.timedelta(hours=7)+d.timedelta(days=7)).date())")
+code=$(req POST "/api/todos" "$SALES" "{\"title\":\"Smoke T170 việc quá hạn\",\"due_date\":\"$YDAY\"}")
+check "T170: tạo việc quá hạn" "201,200" "$code"
+T170_TODO=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req GET "/api/today" "$SALES")
+expect_json "T170: việc quá hạn nằm trong Quá hạn, quá hạn 1 ngày, có Xong/Dời" "import json,sys; o=[x for x in json.load(open('$BODY'))['data']['overdue'] if x['id']=='$T170_TODO']; sys.exit(0 if o and o[0]['days_overdue']==1 and o[0]['can_done'] and o[0]['can_snooze'] else 1)"
+code=$(req POST "/api/today/snooze" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\",\"due_date\":\"$YDAY\"}")
+check "T170: không dời về ngày đã qua" "400" "$code"
+code=$(req POST "/api/today/snooze" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\",\"due_date\":\"2026-13-40\"}")
+check "T170: ngày dời sai định dạng" "400" "$code"
+code=$(req POST "/api/today/snooze" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\",\"due_date\":\"$TDAY\"}")
+check "T170: dời việc sang hôm nay" "200" "$code"
+code=$(req GET "/api/today" "$SALES")
+expect_json "T170: việc đã dời nằm trong Đến hạn hôm nay" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if any(x['id']=='$T170_TODO' for x in d['due_today']) and not any(x['id']=='$T170_TODO' for x in d['overdue']) else 1)"
+code=$(req GET "/api/reports/audit?entity_type=todo&entity_id=$T170_TODO" "$ADMIN")
+expect_json "T170: lịch sử ghi Dời hạn từ ngày cũ sang ngày mới" "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if any(str(r.get('summary','')).startswith('Dời hạn việc') and '→' in str(r.get('summary','')) for r in rows) else 1)"
+code=$(req POST "/api/today/done" "$PARTNER" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\"}")
+check "T170: đối tác không bấm Xong được" "403" "$code"
+code=$(req POST "/api/today/done" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\"}")
+check "T170: bấm Xong" "200" "$code"
+code=$(req GET "/api/reports/audit?entity_type=todo&entity_id=$T170_TODO" "$ADMIN")
+expect_json "T170: lịch sử ghi Xong việc" "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if any(str(r.get('summary','')).startswith('Xong việc') for r in rows) else 1)"
+code=$(req POST "/api/today/done" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\"}")
+check "T170: bấm Xong lần hai báo đã xong" "409" "$code"
+code=$(req GET "/api/today" "$SALES")
+expect_json "T170: tiến độ tính việc vừa xong" "import json,sys; p=json.load(open('$BODY'))['data']['progress']; sys.exit(0 if p['done']>=1 and p['total']>=p['done'] else 1)"
+code=$(req POST "/api/today/snooze" "$SALES" "{\"kind\":\"todo\",\"id\":\"$T170_TODO\",\"due_date\":\"$NEXTW\"}")
+check "T170: không dời việc đã xong" "409" "$code"
+code=$(req POST "/api/today/done" "$SALES" '{"kind":"ticket","id":"tkt_demo_1"}')
+check "T170: phản ánh không Xong từ Hôm nay" "400" "$code"
+code=$(req GET "/api/cases/case_jp_milo" "$ADMIN")
+T170_FLIGHT_MS=$(python3 -c "import json; d=json.load(open('$BODY'))['data']; print(next((m['id'] for m in d.get('milestones') or [] if m.get('milestone_key')=='flight'),''))")
+T170_MS=$(python3 -c "import json; d=json.load(open('$BODY'))['data']; print(next((m['id'] for m in d.get('milestones') or [] if m.get('milestone_key')!='flight' and not m.get('actual_date')),''))")
+if [[ -n "$T170_FLIGHT_MS" ]]; then
+  code=$(req POST "/api/today/snooze" "$ADMIN" "{\"kind\":\"milestone\",\"id\":\"$T170_FLIGHT_MS\",\"due_date\":\"$NEXTW\"}")
+  check "T170: không dời mốc ngày bay từ Hôm nay" "400" "$code"
+fi
+if [[ -n "$T170_MS" ]]; then
+  code=$(req POST "/api/today/snooze" "$VIEWER" "{\"kind\":\"milestone\",\"id\":\"$T170_MS\",\"due_date\":\"$NEXTW\"}")
+  check "T170: người chỉ xem không dời được mốc" "403" "$code"
+  code=$(req POST "/api/today/snooze" "$DOCS" "{\"kind\":\"milestone\",\"id\":\"$T170_MS\",\"due_date\":\"$NEXTW\"}")
+  check "T170: Hồ sơ dời mốc" "200" "$code"
+  code=$(req GET "/api/cases/case_jp_milo" "$ADMIN")
+  expect_json "T170: mốc có ngày dự kiến mới, lịch sử ghi Dời hạn" "import json,sys; d=json.load(open('$BODY'))['data']; m=[x for x in d['milestones'] if x['id']=='$T170_MS'][0]; sys.exit(0 if str(m.get('planned_date'))[:10]=='$NEXTW' else 1)"
+fi
+code=$(req POST "/api/customers" "$ADMIN" '{"full_name":"Smoke T170 Lead","phone":"0900170170","source":"website","owner_user_id":""}')
+check "T170: tạo khách chưa có phụ trách" "201,200" "$code"
+T170_CUS=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req PATCH "/api/customers/$T170_CUS/assign" "$ADMIN" '{"owner_user_id":null}')
+check "T170: bỏ phụ trách để thành lead chờ nhận" "200" "$code"
+code=$(req GET "/api/today" "$SALES")
+expect_json "T170: khách chưa có phụ trách nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='customer' and x['id']=='$T170_CUS' and x['wait_hours'] is not None for x in L) else 1)"
+code=$(req POST "/api/today/claim" "$OPS" "{\"customer_id\":\"$T170_CUS\"}")
+check "T170: Vận hành không nhận lead" "403" "$code"
+code=$(req POST "/api/today/claim" "$SALES" "{\"customer_id\":\"$T170_CUS\"}")
+check "T170: Sales nhận lead khách" "200" "$code"
+code=$(req POST "/api/today/claim" "$DOCS" "{\"customer_id\":\"$T170_CUS\"}")
+check "T170: người sau nhận cùng lead bị 409" "409" "$code"
+expect_json "T170: báo rõ ai đã nhận" "import json,sys; e=json.load(open('$BODY'))['error']; sys.exit(0 if 'vừa được' in e and 'nhận' in e else 1)"
+code=$(req GET "/api/customers/$T170_CUS" "$ADMIN")
+expect_json "T170: khách đã có phụ trách là Sales" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data'].get('owner_user_id')=='usr_sales' else 1)"
+code=$(req GET "/api/reports/audit?entity_type=customer&entity_id=$T170_CUS" "$ADMIN")
+expect_json "T170: lịch sử ghi X đã nhận lead lúc ..." "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if any('đã nhận lead' in str(r.get('summary','')) and ' lúc ' in str(r.get('summary','')) for r in rows) else 1)"
+T170_LEADCASE=$(curl -sS "$BASE/api/today" -H "$ADMIN" | python3 -c "import json,sys; L=json.load(sys.stdin)['data']['leads']; print(next((x['id'] for x in L if x['kind']=='case'),''))")
+if [[ -n "$T170_LEADCASE" ]]; then
+  code=$(req POST "/api/today/claim" "$DOCS" "{\"case_id\":\"$T170_LEADCASE\"}")
+  check "T170: Hồ sơ nhận lead ca" "200" "$code"
+  code=$(req POST "/api/today/claim" "$SALES" "{\"case_id\":\"$T170_LEADCASE\"}")
+  check "T170: nhận ca đã có người nhận bị 409" "409" "$code"
+  code=$(req GET "/api/today" "$ADMIN")
+  expect_json "T170: ca đã nhận rời khỏi Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if not any(x['id']=='$T170_LEADCASE' for x in L) else 1)"
+else
+  echo "SKIP  T170: không còn ca chưa nhận để thử nhận ca"
+fi
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v35-today.js")
+check "T170: có v35-today.js" "200" "$code"
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
+expect_json "T170: SW v25-32 có v35-today" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v35-today.js' in s and '/v35-today.css' in s else 1)"
+
+# ---------------------------------------------------------------- T171: Tự giao ca mới (Admin bật/tắt)
+code=$(req GET "/api/admin/auto-assign" "$ADMIN")
+expect_json "T171: mặc định là Cho Sales duy nhất (single)" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['mode']=='single' and d['default_mode']=='single' else 1)"
+code=$(req GET "/api/admin/auto-assign" "$SALES")
+check "T171: Sales không xem cài đặt tự giao ca" "403" "$code"
+code=$(req PUT "/api/admin/auto-assign" "$SALES" '{"mode":"off"}')
+check "T171: Sales không đổi được tự giao ca" "403" "$code"
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"bat_ky"}')
+check "T171: chế độ sai thì 400" "400" "$code"
+# Chế độ single: ca mới tự giao cho Sales duy nhất
+code=$(req POST /api/customers "$ADMIN" '{"full_name":"Smoke T171 Single","phone":"0900171001","source":"other"}')
+C171A=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req POST /api/pets "$ADMIN" "{\"customer_id\":\"$C171A\",\"name\":\"T171a\",\"species\":\"dog\"}")
+P171A=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171A\",\"pet_id\":\"$P171A\",\"destination_id\":\"dst_kr\"}")
+check "T171: tạo ca ở chế độ single" "201" "$code"
+K171A=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req GET "/api/cases/$K171A" "$ADMIN")
+expect_json "T171: single: ca mới có phụ trách chính là Sales" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' and d.get('owner_sales_id')=='usr_sales' else 1)"
+# Chế độ off
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"off"}')
+check "T171: Admin tắt tự giao ca" "200" "$code"
+code=$(req GET "/api/admin/auto-assign" "$ADMIN")
+expect_json "T171: cài đặt đã lưu là off" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['mode']=='off' else 1)"
+code=$(req GET "/api/reports/audit?entity_type=app_setting&entity_id=auto_assign_cases" "$ADMIN")
+expect_json "T171: lịch sử ghi đổi cài đặt" "import json,sys; rows=json.load(open('$BODY'))['data']; sys.exit(0 if any('Tự giao ca mới' in str(r.get('summary','')) and '→ Tắt' in str(r.get('summary','')) for r in rows) else 1)"
+code=$(req POST /api/customers "$ADMIN" '{"full_name":"Smoke T171 Off","phone":"0900171002","source":"other"}')
+C171B=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req POST /api/pets "$ADMIN" "{\"customer_id\":\"$C171B\",\"name\":\"T171b\",\"species\":\"dog\"}")
+P171B=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\"}")
+check "T171: tạo ca tay ở chế độ off" "201" "$code"
+K171B=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req GET "/api/cases/$K171B" "$ADMIN")
+expect_json "T171: off: ca tay không có Sales và không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
+code=$(req GET "/api/today" "$SALES")
+expect_json "T171: off: ca tay nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171B' for x in L) else 1)"
+RID171="smk171$RANDOM$RANDOM"
+TP171="0913$(printf '%06d' $(( (RANDOM * 32768 + RANDOM) % 1000000 )))"
+tally_payload "$RID171" "Tally T171 Off" "$TP171" "t171.$TP171@example.com" "Mướp171" "Nhật Bản" > /tmp/petvisa-tally-t171.json
+code=$(tally_send /tmp/petvisa-tally-t171.json)
+check "T171: Tally VI ở chế độ off" "200" "$code"
+K171T=$(python3 -c "import json; print(json.load(open('$BODY')).get('result',{}).get('case_id') or '')")
+code=$(req GET "/api/cases/$K171T" "$ADMIN")
+expect_json "T171: off: ca Tally không có Sales, không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
+code=$(req GET "/api/today" "$DOCS")
+expect_json "T171: off: ca Tally nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171T' for x in L) else 1)"
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\"}")
+K171E=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req GET "/api/cases/$K171E" "$ADMIN")
+expect_json "T171: off: chọn người phụ trách lúc tạo vẫn giao đúng người" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
+code=$(req POST "/api/today/claim" "$SALES" "{\"case_id\":\"$K171B\"}")
+check "T171: off: Sales nhận ca từ Lead chờ nhận" "200" "$code"
+# Bật lại
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
+check "T171: Admin bật lại Cho Sales duy nhất" "200" "$code"
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\"}")
+K171C=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
+code=$(req GET "/api/cases/$K171C" "$ADMIN")
+expect_json "T171: bật lại: ca mới lại tự giao cho Sales" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
+expect_json "T171: lưu lại cùng giá trị thì không đổi" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['changed'] is False else 1)"
 
 echo "Result: $PASS passed, $FAIL failed"
 if [[ "$FAIL" -ne 0 ]]; then

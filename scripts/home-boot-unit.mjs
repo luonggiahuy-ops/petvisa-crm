@@ -34,12 +34,12 @@ check("hash #tickets?ticket= là link sâu", pvIsDeepLink("#tickets?ticket=tk_1"
 check("hash #mywork là link sâu", pvIsDeepLink("#mywork"), true);
 
 setHash("");
-check("mở / chuyển về Khách", apply(), true);
-check("  hash sau khi mở /", sandbox.location.hash, "#customers");
+check("mở / chuyển về Hôm nay", apply(), true);
+check("  hash sau khi mở /", sandbox.location.hash, "#today");
 
 setHash("#cases");
-check("tab Ca lần trước chuyển về Khách", apply(), true);
-check("  hash sau #cases", sandbox.location.hash, "#customers");
+check("tab Ca lần trước chuyển về Hôm nay", apply(), true);
+check("  hash sau #cases", sandbox.location.hash, "#today");
 
 setHash("#cases?open=case_1");
 check("link sâu mở ca giữ nguyên", apply(), false);
@@ -49,11 +49,18 @@ setHash("#notifications");
 check("thông báo giữ nguyên", apply(), false);
 
 setHash("#customers");
-check("đã ở Khách thì không đổi lại", apply(), false);
+check("start_url cũ #customers chuyển về Hôm nay", apply(), true);
+check("  hash sau #customers", sandbox.location.hash, "#today");
 
-check("manifest start_url là /#customers", /"start_url":\s*"\/#customers"/.test(manifest), true);
+setHash("#today");
+check("đã ở Hôm nay thì không đổi lại", apply(), false);
+
+setHash("#customers?open=cus_1");
+check("link sâu mở khách giữ nguyên", apply(), false);
+
+check("manifest start_url là /#today", /"start_url":\s*"\/#today"/.test(manifest), true);
 check("index nạp home-boot ở head", index.includes('<script src="/home-boot.js"></script>'), true);
-check("SW v25-10", sw.includes("petvisa-crm-shell-v25-30") && sw.includes("/home-boot.js"), true);
+check("SW v25-10", sw.includes("petvisa-crm-shell-v25-32") && sw.includes("/home-boot.js"), true);
 check("v17 tải lại khi SW mới", v17.includes("controllerchange") && v17.includes("location.reload()"), true);
 
 console.log(fail ? `\n${fail} FAIL` : "\nTất cả PASS");
