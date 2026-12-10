@@ -1,0 +1,42 @@
+/* Petvisa CRM v1.49 · tab Bé + ảnh bé */
+.pvp-wrap { max-width: 1100px; margin: 0 auto; }
+.pvp-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 14px; }
+.pvp-search { flex: 1 1 280px; display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; color: #8a7a6c; }
+.pvp-search input { flex: 1; border: 0; outline: 0; background: transparent; height: 44px; font-size: 15px; min-width: 0; }
+.pvp-seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.pvp-seg button { border: 0; background: transparent; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; color: var(--heading); cursor: pointer; }
+.pvp-seg button.active { background: #fff1e5; color: #a8501a; }
+.pvp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.pvp-card { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 2px 10px rgba(122, 62, 18, .05); cursor: pointer; transition: background .12s; }
+.pvp-card:hover { background: #fffaf5; }
+.pvp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pvp-name-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.pvp-name { font-size: 17px; font-weight: 800; color: var(--heading); }
+.pvp-sp { font-size: 13px; color: #8a7a6c; }
+.pvp-owner, .pvp-chip { font-size: 13px; color: #5c4a3c; overflow: hidden; text-overflow: ellipsis; }
+.pvp-chip { color: #8a7a6c; }
+.pvp-case { margin-top: 2px; font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pvp-case-sub { color: #8a7a6c; }
+.pvp-nocase { font-size: 12px; color: #a39383; }
+.pvp-acts { display: flex; flex-direction: column; gap: 6px; }
+
+.pvp-ava { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; overflow: hidden; background: #fbeee2; color: #d27438; }
+.pvp-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pvp-ava-md { width: 64px; height: 64px; }
+.pvp-ava-lg { width: 120px; height: 120px; border-radius: 22px; }
+
+.pvp-hero { display: flex; gap: 16px; align-items: flex-start; padding: 4px 0 14px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pvp-hero-photo { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pvp-photo-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 700; }
+.pvp-photo-btn.is-busy { opacity: .6; pointer-events: none; }
+.pvp-hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pvp-hero-name strong { font-size: 22px; color: var(--heading); }
+.pvp-hero-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.pvp-btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.pvp-err { color: var(--danger, #c0392b); margin: 0; }
+
+@media (max-width: 640px) {
+  .pvp-grid { grid-template-columns: 1fr; }
+  .pvp-ava-lg { width: 96px; height: 96px; }
+  .pvp-hero-name strong { font-size: 19px; }
+}
