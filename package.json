@@ -6,6 +6,7 @@
   "description": "CRM nội bộ Petvisa — Cloudflare Workers + D1 + R2",
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
+    "deploy": "wrangler d1 migrations apply petvisa-crm --remote && wrangler deploy",
     "typecheck": "tsc --noEmit",
     "cf-typegen": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply petvisa-crm --local -y",
