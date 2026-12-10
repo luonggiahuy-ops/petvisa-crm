@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.53: Hôm nay có tổng quan ca, lịch trình; việc tự tạo
+
+- **Tổng quan ca** ở đầu Hôm nay: số ca đang mở theo Tư vấn / Đã cọc / Giấy tờ / Chờ bay (của tôi hoặc cả nhóm); bấm vào mở tab Ca đúng mục.
+- **Lịch trình 14 ngày tới** thay khối "Sắp bay": việc, mốc và chuyến bay gom theo ngày, bấm ✓ để xong ngay. `GET /api/today` trả thêm `upcoming`, `pipeline`, nhận `horizon` (1–60 ngày).
+- **Điện thoại**: mục "Sơ đồ Gantt" thành "Lịch trình" 30 ngày dạng danh sách; Gantt đầy đủ vẫn ở máy tính.
+- **Việc tự tạo khi ca sang bước mới** (giao người phụ trách phù hợp, hạn ngày mai, không tạo trùng): Đã cọc → lên lịch tiêm / xét nghiệm; Giấy tờ → kiểm tra đủ giấy tờ; Vận hành → đặt chỗ hãng bay; Bay → nhắn ba mẹ lịch trình.
+- **Nhắc việc mới** "Lead chờ nhận quá 24 giờ" (chạy cùng nhắc việc 07:30) cho Sales, Hồ sơ, Admin.
+
 ## v1.52: 1 ca nhiều bé, mã ca HSYYMMDD-XXYZZZ
 
 - **Cần chạy migration** `0033_multi_pet_case_number.sql` trước khi deploy: `npx wrangler d1 export petvisa-crm --remote --output backup-truoc-0033.sql` rồi `npx wrangler d1 migrations apply petvisa-crm --remote`. Migration chỉ đổi chỉ mục `case_pets` (bỏ giới hạn 2 bé) và thêm bảng `case_number_history`.

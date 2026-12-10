@@ -21,6 +21,7 @@ export const REMINDER_KINDS: Record<string, string> = {
   review_to_verify: "Đánh giá Google chờ xác minh",
   payment_requests: "Đề nghị thanh toán chờ duyệt / chờ chi",
   tally_new_customer: "Khách mới từ Tally",
+  lead_waiting: "Lead chờ nhận quá 24 giờ",
 };
 
 export type ReminderItem = {
@@ -225,6 +226,25 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
       kind: "payment_requests", severity: age >= 3 ? "warn" : "info", case_id: null, ticket_id: null, dedupe_key: `payreq:${r.status}`,
       title: r.status === "submitted" ? `${r.n} đề nghị thanh toán chờ duyệt` : `${r.n} đề nghị đã duyệt, chờ chi`,
       body: `Tổng ${new Intl.NumberFormat("vi-VN").format(Math.round(r.total))} đ · phiếu cũ nhất ${age} ngày`, due_date: null,
+    });
+  }
+
+  // 9) v1.53: ca chưa có người nhận quá 24 giờ -> Sales, Hồ sơ và Admin (ai rảnh thì nhận)
+  const leadPickers = (await all<{ id: string }>(db, "SELECT id FROM users WHERE is_active = 1 AND IFNULL(user_kind, 'internal') = 'internal' AND role IN ('admin', 'sales', 'document_staff')")).map((u) => u.id);
+  const waiting = await all<{ id: string; case_number: string; created_at: string; pet_name: string; customer_name: string }>(
+    db,
+    `SELECT cs.id, cs.case_number, cs.created_at, p.name AS pet_name, cu.full_name AS customer_name
+     FROM cases cs JOIN pets p ON p.id = cs.pet_id JOIN customers cu ON cu.id = cs.customer_id
+     WHERE IFNULL(cs.is_cancelled, 0) = 0 AND cs.current_stage <> 'complete' AND cs.archived_at IS NULL AND ${CASE_NOT_HIDDEN_SQL}
+       AND IFNULL(cs.primary_owner_id, '') = '' AND cs.created_at <= ?`,
+    new Date(Date.now() - 24 * 3600e3).toISOString(),
+  ).catch(() => [] as { id: string; case_number: string; created_at: string; pet_name: string; customer_name: string }[]);
+  for (const w of waiting) {
+    const h = Math.floor((Date.now() - Date.parse(w.created_at)) / 3600e3);
+    add(leadPickers, {
+      kind: "lead_waiting", severity: h >= 48 ? "danger" : "warn", case_id: w.id, ticket_id: null, dedupe_key: `lead:${w.id}`,
+      title: `Lead chờ nhận ${h >= 48 ? Math.floor(h / 24) + " ngày" : h + " giờ"}: ${w.case_number}`,
+      body: `bé ${w.pet_name} (${w.customer_name}) · mở Hôm nay > Lead chờ nhận để nhận ca`, due_date: null,
     });
   }
 

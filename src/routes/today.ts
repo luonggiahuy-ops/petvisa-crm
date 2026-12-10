@@ -62,7 +62,9 @@ const CASE_JOINS = `JOIN pets p ON p.id = cs.pet_id JOIN customers c ON c.id = c
 
 type Item = Record<string, unknown> & { kind: string; id: string; due: string };
 
-async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
+async function feed(db: D1Database, user: AppUser, team: boolean, t: string, horizon = 14) {
+  // v1.53: lấy luôn việc sắp tới (tới `horizon` ngày) cho phần Lịch trình.
+  const upTo = addDays(t, horizon);
   const me = user.id;
   const mine5 = team ? [] : [me, me, me, me, me];
   const items: Item[] = [];
@@ -85,7 +87,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
        AND IFNULL(cu.is_lost, 0) = 0 AND IFNULL(cc.is_lost, 0) = 0
        AND (td.case_id IS NULL OR (cs.archived_at IS NULL AND IFNULL(cs.is_cancelled, 0) = 0))
      ORDER BY td.due_date LIMIT 200`,
-    t, ...(team ? [] : [me, me]),
+    upTo, ...(team ? [] : [me, me]),
   );
   items.push(...todos);
 
@@ -98,7 +100,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
      WHERE IFNULL(m.actual_date, '') = '' AND IFNULL(m.planned_date, '') <> '' AND substr(m.planned_date, 1, 10) <= ?
        AND ${LIVE} ${msScope}
      ORDER BY m.planned_date LIMIT 200`,
-    t, ...mine5,
+    upTo, ...mine5,
   )));
 
   // 3) Việc trong ca (bảng tasks cũ).
@@ -110,7 +112,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
      WHERE tk.status IN ('open', 'in_progress') AND IFNULL(tk.due_at, '') <> '' AND substr(tk.due_at, 1, 10) <= ?
        AND ${LIVE} ${taskScope}
      ORDER BY tk.due_at LIMIT 200`,
-    t, ...mine5,
+    upTo, ...mine5,
   )));
 
   // 4) Phản ánh có hạn (chỉ khi được xem phản ánh).
@@ -134,7 +136,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
          AND (t.case_id IS NULL OR (${LIVE}))
          ${tkScope}
        ORDER BY t.due_date LIMIT 200`,
-      t, ...mine5,
+      upTo, ...mine5,
     )));
   }
 
@@ -150,6 +152,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
   }
   const overdue = items.filter((x) => x.due < t).sort((a, b) => a.due.localeCompare(b.due) || String(a.title).localeCompare(String(b.title)));
   const dueToday = items.filter((x) => x.due === t).sort((a, b) => String(a.title).localeCompare(String(b.title)));
+  const upcoming = items.filter((x) => x.due > t).sort((a, b) => a.due.localeCompare(b.due) || String(a.title).localeCompare(String(b.title)));
 
   // Đã xong hôm nay (giờ VN), chỉ tính mục có hạn tới hôm nay.
   const doneTodos = await first<{ n: number }>(
@@ -193,12 +196,21 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string) {
      WHERE ${LIVE} AND cs.current_stage <> 'flight' AND IFNULL(cs.travel_date, '') <> ''
        AND substr(cs.travel_date, 1, 10) BETWEEN ? AND ? ${caseScope}
      ORDER BY cs.travel_date, cs.case_number LIMIT 60`,
-    t, t, addDays(t, 14), ...(team ? [] : [me, me, me, me]),
+    t, t, addDays(t, Math.max(14, horizon)), ...(team ? [] : [me, me, me, me]),
+  );
+
+  // v1.53: tổng quan ca đang mở theo giai đoạn (của tôi hoặc cả nhóm).
+  const pipeline = await all<{ stage: string; n: number }>(
+    db,
+    `SELECT cs.current_stage AS stage, COUNT(*) AS n FROM cases cs WHERE ${LIVE} ${caseScope} GROUP BY cs.current_stage`,
+    ...(team ? [] : [me, me, me, me]),
   );
 
   return {
     overdue,
     due_today: dueToday,
+    upcoming,
+    pipeline,
     flights,
     progress: { done, total: done + overdue.length + dueToday.length },
   };
@@ -242,7 +254,9 @@ today.get("/", async (c) => {
   if (wantTeam && !canTeamView(user)) return c.json({ ok: false, error: "Chỉ quản lý xem được việc của cả nhóm" }, 403);
   const t = todayVN();
   const db = c.env.DB;
-  const [f, l] = await Promise.all([feed(db, user, wantTeam, t), leads(db, user)]);
+  // v1.53: horizon = số ngày của phần Lịch trình (mặc định 14, tối đa 60; màn Lịch trình dùng 30).
+  const horizon = Math.max(1, Math.min(60, Number(c.req.query("horizon") || 14) || 14));
+  const [f, l] = await Promise.all([feed(db, user, wantTeam, t, horizon), leads(db, user)]);
   return c.json({
     ok: true,
     data: {

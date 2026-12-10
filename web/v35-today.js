@@ -172,6 +172,74 @@
     return block("leads", title, rows.length, `<ul class="pvt-list">${rows.map((r) => leadRow(r, canClaim)).join("")}</ul>`, `pvt-leads${compact ? " is-compact" : ""}`);
   }
 
+  /* ---------- v1.53: tổng quan ca + lịch trình ---------- */
+  const PIPE = [
+    ["tu_van", "Tư vấn", ["lead", "consult_quote"], "chat"],
+    ["da_coc", "Đã cọc", ["deposit"], "wallet"],
+    ["giay_to", "Giấy tờ", ["documents"], "file"],
+    ["cho_bay", "Chờ bay", ["operation", "flight"], "plane"],
+  ];
+  function pipelineHtml(data) {
+    const by = {};
+    (data.pipeline || []).forEach((r) => { by[r.stage] = Number(r.n || 0); });
+    const total = Object.values(by).reduce((a, b) => a + b, 0);
+    const chips = PIPE.map(([k, lab, st, ic]) => {
+      const n = st.reduce((a, x) => a + (by[x] || 0), 0);
+      return `<button type="button" class="pvt-pipe-chip ${n ? "" : "is-zero"}" data-pipe="${k}" aria-label="${esc(lab)}: ${n} ca">${ico(ic, 15)}<span class="pvt-pipe-n">${n}</span><span class="pvt-pipe-l">${esc(lab)}</span></button>`;
+    }).join("");
+    return `<section class="pvt-pipe" aria-label="Tổng quan ca đang mở">
+      <div class="pvt-pipe-head"><span>${data.scope === "team" ? "Ca đang mở của cả nhóm" : "Ca đang mở của tôi"}</span><b>${total}</b></div>
+      <div class="pvt-pipe-row">${chips}</div>
+    </section>`;
+  }
+  const DAY_NAMES = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  function dayLabel(day, t) {
+    const diff = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(t + "T00:00:00Z")) / 864e5);
+    const dn = DAY_NAMES[new Date(day + "T00:00:00Z").getUTCDay()];
+    return diff === 1 ? `Ngày mai · ${dn} ${dm(day)}` : `${dn} ${dm(day)} · còn ${diff} ngày`;
+  }
+  function agendaRow(it) {
+    const isFlight = it.kind === "flight";
+    const line = [it.pet_name ? `Bé ${it.pet_name}` : "", it.customer_name, it.case_number].filter(Boolean).map(esc).join(" · ");
+    const icon = isFlight ? "plane" : (KIND_ICON[it.kind] || "file");
+    const done = !isFlight && it.can_done
+      ? `<button type="button" class="pvt-btn done is-icon" data-done="${esc(it.kind)}:${esc(it.id)}" title="Đánh dấu xong" aria-label="Xong: ${esc(it.title)}">${ico("check", 17)}<span class="sr-only">Xong</span></button>` : "";
+    const openKey = isFlight ? `case:${esc(it.case_id)}:${esc(it.case_id)}:${esc(it.customer_id || "")}` : `${esc(it.kind)}:${esc(it.id)}:${esc(it.case_id || "")}:${esc(it.customer_id || "")}`;
+    return `<li class="pvt-row pvt-ag-row ${isFlight ? "is-flight" : ""}" data-open="${openKey}">
+      <button type="button" class="pvt-main" aria-label="Mở ${esc(it.title)}">
+        <span class="pvt-ag-title">${ico(icon, 14)} <strong>${esc(it.title)}</strong></span>
+        ${line ? `<span class="pvt-sub">${line}</span>` : ""}
+      </button>
+      ${done ? `<div class="pvt-acts">${done}</div>` : ""}
+    </li>`;
+  }
+  /** Gom việc sắp tới + chuyến bay theo ngày. */
+  function agendaHtml(data, opts) {
+    const t = data.today;
+    const items = (data.upcoming || []).slice();
+    (data.flights || []).forEach((f) => {
+      const day = String(f.travel_date || "").slice(0, 10);
+      if (day > t) items.push({ ...f, kind: "flight", id: f.case_id, due: day, title: `Bay${f.destination_name ? " → " + shortDest(f.destination_name) : ""}` });
+    });
+    // Mốc "Ngày bay" trùng với dòng chuyến bay của cùng ca thì bỏ.
+    const flightKeys = new Set(items.filter((x) => x.kind === "flight").map((x) => `${x.case_id}|${String(x.due).slice(0, 10)}`));
+    for (let i = items.length - 1; i >= 0; i--) {
+      const x = items[i];
+      if (x.kind === "milestone" && x.milestone_key === "flight" && flightKeys.has(`${x.case_id}|${String(x.due).slice(0, 10)}`)) items.splice(i, 1);
+    }
+    const byDay = new Map();
+    items.sort((a, b) => String(a.due).localeCompare(String(b.due)) || (a.kind === "flight" ? -1 : 1));
+    items.forEach((it) => { const k = String(it.due).slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); });
+    const days = [...byDay.entries()];
+    const title = (opts && opts.title) || "Lịch trình 14 ngày tới";
+    if (!days.length) return block("agenda", title, 0, `<p class="pvt-none">Chưa có việc hay chuyến bay nào sắp tới.</p>`, "pvt-agenda");
+    const html = days.map(([day, list]) => `<li class="pvt-ag-day">
+        <div class="pvt-ag-date ${list.some((x) => x.kind === "flight") ? "has-flight" : ""}">${esc(dayLabel(day, t))}${list.some((x) => x.kind === "flight") ? ` ${ico("plane", 13)}` : ""}</div>
+        <ul class="pvt-list">${list.map(agendaRow).join("")}</ul>
+      </li>`).join("");
+    return block("agenda", title, items.length, `<ol class="pvt-ag">${html}</ol>`, "pvt-agenda");
+  }
+
   /* ---------- màn hình ---------- */
   function progressHtml(p) {
     const done = Number(p.done || 0);
@@ -234,15 +302,17 @@
     const nothing = !data.overdue.length && !data.due_today.length;
     el.innerHTML = `<div class="pvt-wrap">
       ${headHtml(data)}
+      ${pipelineHtml(data)}
       ${progressHtml(data.progress)}
       ${nothing ? `<div class="pvt-empty" role="status"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn việc quá hạn hay đến hạn hôm nay.</span></div>` : ""}
       ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t), "pvt-over") : ""}
       ${data.due_today.length ? block("today", "Đến hạn hôm nay", data.due_today.length, itemsHtml(data.due_today, t), "pvt-due") : ""}
-      ${block("flights", "Sắp bay trong 14 ngày", data.flights.length, data.flights.length ? `<ul class="pvt-list">${data.flights.map(flightRow).join("")}</ul>` : `<p class="pvt-none">Không có ca nào bay trong 14 ngày tới.</p>`, "pvt-fly")}
+      ${agendaHtml(data)}
       ${leadsBlockHtml(data.leads, data.can_claim)}
       ${kpiHtml()}
     </div>`;
     bindRows(el, () => renderToday().catch(showError));
+    bindPipe(el, data);
     const team = $("pvtTeam");
     if (team) team.addEventListener("change", () => { lsSet(TEAM_KEY, team.checked ? "team" : "me"); renderToday().catch(showError); });
     const kpi = $("pvtKpi");
@@ -252,6 +322,16 @@
     }
   }
 
+  function bindPipe(root, data) {
+    root.querySelectorAll("[data-pipe]").forEach((b) => b.addEventListener("click", () => {
+      if (typeof pvCasesFilter === "function") {
+        ["dest", "docs", "flight", "due", "kind", "unclaimed", "archived", "hidden"].forEach((k) => pvCasesFilter(k, ""));
+        pvCasesFilter("sales", data.scope === "team" ? "" : "me");
+        pvCasesFilter("tab", b.dataset.pipe);
+      }
+      location.hash = "#cases";
+    }));
+  }
   function bindRows(root, rerender) {
     root.querySelectorAll("[data-gcase], [data-gcust]").forEach((b) => b.addEventListener("click", () => {
       if (b.dataset.gcase) openCase(b.dataset.gcase).catch(showError);
@@ -586,8 +666,35 @@
       return lab ? `<span class="crm-pill${lab === "Website (Tally)" ? " tally" : ""}">${esc(lab)}</span>` : "";
     };
   } catch { /* */ }
+  /* v1.53: điện thoại không xem Gantt (quá hẹp): mục Sơ đồ Gantt mở "Lịch trình 30 ngày" dạng danh sách theo ngày. */
+  const isPhone = () => window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+  async function renderAgendaPage() {
+    const el = $("view-gantt");
+    if (!el) return;
+    if (typeof clearHeadTools === "function") clearHeadTools();
+    el.innerHTML = `<div class="pvt-wrap"><p class="muted">Đang tải...</p></div>`;
+    const res = await api(`/api/today?horizon=30${wantTeam() ? "&scope=team" : ""}`);
+    const data = res.data;
+    el.innerHTML = `<div class="pvt-wrap">
+      <div class="pvt-head"><div><h2>${ico("calendar", 20)} Lịch trình</h2><p class="pvt-date">30 ngày tới${data.scope === "team" ? " · cả nhóm" : ""}. Sơ đồ Gantt đầy đủ xem trên máy tính.</p></div></div>
+      ${agendaHtml(data, { title: "Việc và chuyến bay 30 ngày tới" })}
+    </div>`;
+    bindRows(el, () => renderAgendaPage().catch(showError));
+  }
+  function wrapGantt() {
+    const orig = VIEWS.gantt;
+    if (typeof orig !== "function" || orig._pvAgenda) return;
+    const w = function () { return isPhone() && staff() ? renderAgendaPage() : orig.apply(this, arguments); };
+    w._pvAgenda = true;
+    VIEWS.gantt = w;
+  }
+  try {
+    const g = MORE_ITEMS.find((x) => x[0] === "gantt");
+    if (g && isPhone()) g[1] = "Lịch trình";
+  } catch { /* */ }
   VIEWS.today = () => renderToday();
   wrapCustomersView();
+  wrapGantt();
   wrapApi();
   wrapAsync("openCustomer", afterCustomer);
   wrapAsync("openCase", afterCase);
@@ -609,6 +716,7 @@
   window.addEventListener("load", () => {
     VIEWS.today = () => renderToday();
     wrapCustomersView();
+    wrapGantt();
     hideDashboardTab();
   });
   /* Đối tác không có Hôm nay: đổi #today thành #customers để thanh điều hướng khớp màn hình. */
