@@ -325,7 +325,7 @@
       const sid = typeof pvPetShortId === "function" ? pvPetShortId(p) : { text: "" };
       const sp = typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "";
       return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
-        <span class="pvx-dash">–</span>${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
+        ${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
       </button></li>`;
     }).join("")}</ul>`;
   }

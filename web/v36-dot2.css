@@ -124,3 +124,10 @@
 .pvx-pets li { margin: 0; padding: 0; }
 .pvx-pet, .pvx-owner { min-height: 0; box-shadow: none; }
 .pvx-pet { padding: 2px 4px 2px 0; line-height: 1.35; }
+/* v1.55: danh sách bé dạng sơ đồ cây (chủ → từng bé) */
+.pvx-pets { padding-left: 6px; margin-top: 2px; }
+.pvx-pets li { position: relative; padding-left: 18px; }
+.pvx-pets li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid #ecd9c6; }
+.pvx-pets li:last-child::before { bottom: 50%; }
+.pvx-pets li::after { content: ""; position: absolute; left: 0; top: 50%; width: 12px; border-top: 2px solid #ecd9c6; }
+.pvx-pets li:first-child::before { top: -4px; }
