@@ -12,6 +12,13 @@
     ["no_answer", "Không nghe máy"],
     ["callback", "Hẹn gọi lại"],
     ["wrong_number", "Sai số"],
+    ["quoted", "Đã tư vấn, gửi báo giá"],
+  ];
+  /* v1.48: kết quả khi quay lại sau khi bấm Zalo */
+  const ZALO_OUTCOMES = [
+    ["zalo", "Đã nhắn Zalo"],
+    ["quoted", "Đã tư vấn, gửi báo giá"],
+    ["callback", "Hẹn liên hệ lại"],
   ];
   const escHtml = (s) => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])));
   const iconHtml = (n, s) => (typeof ico === "function" ? ico(n, s || 18) : "");
@@ -51,6 +58,7 @@
       case_id: info.case_id || null,
       case_number: info.case_number || "",
       phone: info.phone || "",
+      channel: info.channel === "zalo" ? "zalo" : "call",
       started_at: Date.now(),
       hidden_at: null,
       left: false,
@@ -147,22 +155,24 @@
       p.phone ? `<span class="pvcall-meta-i"><span class="k">SĐT</span> <strong>${escHtml(p.phone)}</strong></span>` : "",
     ].join("");
     const defaultCb = localInputValue(now + 24 * 3600e3);
+    const isZalo = p.channel === "zalo";
+    const outs = isZalo ? ZALO_OUTCOMES : OUTCOMES;
     root.innerHTML = `
       <div class="pvcall-backdrop" data-pvcall-dismiss></div>
       <div class="pvcall-sheet" role="dialog" aria-modal="true" aria-labelledby="pvcallTitle">
         <div class="pvcall-grab" aria-hidden="true"></div>
         <div class="pvcall-head">
-          <h2 id="pvcallTitle">${iconHtml("phone", 18)} Ghi chú cuộc gọi</h2>
+          <h2 id="pvcallTitle">${isZalo ? `${iconHtml("message", 18)} Ghi chú Zalo` : `${iconHtml("phone", 18)} Ghi chú cuộc gọi`}</h2>
           <button type="button" class="pvcall-x" data-pvcall-dismiss aria-label="Đóng" title="Đóng">&times;</button>
         </div>
         <div class="pvcall-meta">${meta}</div>
-        <p class="pvcall-dur">Thời lượng ước tính: <strong>${escHtml(fmtDuration(dur))}</strong> <span class="muted">(tính gần đúng từ lúc rời app đến lúc quay lại)</span></p>
+        ${isZalo ? "" : `<p class="pvcall-dur">Thời lượng ước tính: <strong>${escHtml(fmtDuration(dur))}</strong> <span class="muted">(tính gần đúng từ lúc rời app đến lúc quay lại)</span></p>`}
         <div class="pvcall-chips" role="radiogroup" aria-label="Kết quả cuộc gọi">
-          ${OUTCOMES.map(([k, lab]) => `<button type="button" class="pvcall-chip" role="radio" aria-checked="false" data-outcome="${k}">${escHtml(lab)}</button>`).join("")}
+          ${outs.map(([k, lab]) => `<button type="button" class="pvcall-chip" role="radio" aria-checked="false" data-outcome="${k}">${escHtml(lab)}</button>`).join("")}
         </div>
         <div class="pvcall-callback" hidden>
-          <label>Thời điểm hẹn gọi lại (không bắt buộc)<input type="datetime-local" id="pvcallCallback" value="${escHtml(defaultCb)}" /></label>
-          <label class="pvcall-check"><input type="checkbox" id="pvcallTodo" checked /> Tạo việc "Gọi lại" cho tôi vào thời điểm này</label>
+          <label class="pvcall-cbtime">Thời điểm hẹn gọi lại (không bắt buộc)<input type="datetime-local" id="pvcallCallback" value="${escHtml(defaultCb)}" /></label>
+          <label class="pvcall-check"><input type="checkbox" id="pvcallTodo" checked /> <span id="pvcallTodoLab">Tạo việc "Gọi lại" cho tôi vào thời điểm này</span></label>
         </div>
         <label class="pvcall-note">Ghi chú<textarea id="pvcallText" rows="3" placeholder="Nội dung trao đổi với ba mẹ"></textarea></label>
         <p class="pvcall-err" id="pvcallErr" role="alert"></p>
@@ -180,7 +190,12 @@
     chips.forEach((b) => b.addEventListener("click", () => {
       outcome = b.dataset.outcome;
       chips.forEach((x) => { const on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-checked", on ? "true" : "false"); });
-      cbBox.hidden = outcome !== "callback";
+      /* v1.48: Không nghe máy cũng hiện ô "Tạo việc gọi lại" (mặc định ngày mai, không cần chọn giờ). */
+      cbBox.hidden = outcome !== "callback" && outcome !== "no_answer";
+      const timeLab = root.querySelector(".pvcall-cbtime");
+      if (timeLab) timeLab.style.display = outcome === "callback" ? "" : "none";
+      const todoLab = root.querySelector("#pvcallTodoLab");
+      if (todoLab) todoLab.textContent = outcome === "no_answer" ? 'Tạo việc "Gọi lại" cho tôi vào ngày mai' : 'Tạo việc "Gọi lại" cho tôi vào thời điểm này';
       root.querySelector("#pvcallErr").textContent = "";
     }));
     root.querySelectorAll("[data-pvcall-dismiss]").forEach((el) => el.addEventListener("click", () => { clearPending(); closeCallNote(); }));
@@ -197,9 +212,9 @@
         outcome,
         note: root.querySelector("#pvcallText").value.trim(),
         started_at: new Date(Number(p.started_at)).toISOString(),
-        duration_sec: dur,
         callback_at: callbackIso,
-        create_todo: outcome === "callback" && Boolean(callbackIso) && root.querySelector("#pvcallTodo").checked,
+        duration_sec: isZalo ? null : dur,
+        create_todo: (outcome === "callback" || outcome === "no_answer") && root.querySelector("#pvcallTodo").checked,
       };
       const btn = root.querySelector("#pvcallSave");
       btn.disabled = true;
@@ -207,7 +222,7 @@
         const res = await api("/api/calls", { method: "POST", body: JSON.stringify(payload) });
         clearPending();
         closeCallNote();
-        if (typeof toast === "function") toast(res && res.data && res.data.todo_id ? "Đã lưu ghi chú cuộc gọi và tạo việc gọi lại" : "Đã lưu ghi chú cuộc gọi");
+        if (typeof toast === "function") toast(res && res.data && res.data.todo_id ? "Đã lưu ghi chú và tạo việc gọi lại" : (isZalo ? "Đã lưu ghi chú Zalo" : "Đã lưu ghi chú cuộc gọi"));
         refreshTimelines(p);
       } catch (e) {
         btn.disabled = false;
@@ -237,6 +252,22 @@
     });
   }, true);
 
+  /* v1.48: bấm Zalo (nút có data-pvzalo) -> khi quay lại app mời ghi chú nhanh. */
+  document.addEventListener("click", (e) => {
+    const a = e.target && e.target.closest ? e.target.closest("[data-pvzalo]") : null;
+    if (!a || !a.dataset.customerId) return;
+    startCall({
+      customer_id: a.dataset.customerId,
+      customer_name: a.dataset.customerName,
+      case_id: a.dataset.caseId || null,
+      case_number: a.dataset.caseNumber || "",
+      phone: a.dataset.phone,
+      channel: "zalo",
+    });
+  }, true);
+  window.pvZaloAttrs = (info) => `data-pvzalo="1" data-customer-id="${escHtml(info.customer_id || "")}" data-customer-name="${escHtml(info.customer_name || "")}" data-case-id="${escHtml(info.case_id || "")}" data-case-number="${escHtml(info.case_number || "")}" data-phone="${escHtml(info.phone || "")}"`;
+  window.pvCallAttrs = (info) => `data-pvcall="1" data-customer-id="${escHtml(info.customer_id || "")}" data-customer-name="${escHtml(info.customer_name || "")}" data-case-id="${escHtml(info.case_id || "")}" data-case-number="${escHtml(info.case_number || "")}" data-phone="${escHtml(info.phone || "")}"`;
+
   /* Trang khách: gắn dữ liệu cuộc gọi vào nút điện thoại có sẵn trong nhóm icon */
   function enhanceCustomer() {
     const c = state.currentCustomer;
@@ -257,6 +288,15 @@
       a.dataset.caseNumber = "";
       a.dataset.phone = c.phone || "";
       a.title = "Gọi";
+    });
+    /* v1.48: nút Zalo trên trang khách cũng mời ghi chú khi quay lại */
+    btns.querySelectorAll('a[aria-label="Mở Zalo"]').forEach((a) => {
+      a.dataset.pvzalo = "1";
+      a.dataset.customerId = c.id;
+      a.dataset.customerName = c.full_name || "";
+      a.dataset.caseId = "";
+      a.dataset.caseNumber = "";
+      a.dataset.phone = c.phone || "";
     });
   }
 
@@ -297,7 +337,7 @@
       const cb = r.callback_at ? `Hẹn gọi lại ${fmtVN(Date.parse(r.callback_at))}` : "";
       const meta = [when, r.actor_name || "", showCase && r.case_number ? r.case_number : "", dur, cb].filter(Boolean).join(" · ");
       return `<li class="pvcall-item outcome-${escHtml(r.outcome || "")}">
-        <span class="pvcall-item-ico" aria-hidden="true">${iconHtml("phone", 16)}</span>
+        <span class="pvcall-item-ico" aria-hidden="true">${iconHtml(r.outcome === "zalo" ? "message" : "phone", 16)}</span>
         <div class="pvcall-item-main">
           <div class="pvcall-item-top"><span class="pvcall-outcome">${escHtml(r.outcome_label || "Cuộc gọi")}</span></div>
           ${r.note ? `<div class="pvcall-item-note">${escHtml(r.note)}</div>` : ""}

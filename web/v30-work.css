@@ -98,3 +98,10 @@
   z-index: 1;
   box-shadow: 0 4px 16px rgba(90, 45, 12, .12);
 }
+
+/* v1.48: lọc việc nội bộ */
+.pv-todo-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.pv-todo-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 600; color: var(--heading); cursor: pointer; }
+.pv-todo-chip .n { min-width: 18px; padding: 0 6px; border-radius: 999px; background: #f0eeeb; font-size: 11px; line-height: 18px; text-align: center; }
+.pv-todo-chip.active { background: #fff1e5; border-color: #e8823f; color: #a8501a; }
+.pv-todo-chip.is-over .n { background: var(--danger, #c0392b); color: #fff; }

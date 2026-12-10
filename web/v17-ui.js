@@ -1364,7 +1364,7 @@ function deskAdminItems() {
 const DESK_ADMIN_ICO = {
   perms: "settings", users: "user", signup: "user-plus", fx: "coins", tally: "file",
   rules: "file", checklist: "checklist", doctpl: "checklist", airports: "plane",
-  templates: "file", autoassign: "user-plus", reminders: "bell", surveys: "file", backups: "inbox", activity: "clock", tools: "settings",
+  templates: "file", autoassign: "user-plus", reminders: "bell", surveys: "file", backups: "inbox", activity: "clock", tools: "settings", datacheck: "alert",
 };
 
 let deskAdminOpen = false;

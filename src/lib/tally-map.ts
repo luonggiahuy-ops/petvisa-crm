@@ -45,6 +45,18 @@ export const DEST_ALIASES: Record<string, string[]> = {
     "slovakia", "slovenia", "lithuania", "latvia", "estonia",
     "luxembourg", "malta", "cyprus", "sip",
   ],
+  // v1.48: tên tiếng Anh / cách gọi khác của các nước có tên tiếng Việt khác hẳn.
+  dst_ge: ["georgia", "gruzia", "gru di a"],
+  dst_kr: ["korea", "south korea", "han quoc", "nam han"],
+  dst_jp: ["japan", "nhat", "nhat ban"],
+  dst_au: ["australia", "uc", "nuoc uc"],
+  dst_nz: ["new zealand", "niu di lan", "tan tay lan"],
+  dst_gb: ["uk", "united kingdom", "england", "anh quoc", "vuong quoc anh", "britain", "great britain"],
+  dst_sg: ["singapore", "sing", "xin ga po"],
+  dst_tw: ["taiwan", "dai loan"],
+  dst_th: ["thailand", "thai lan"],
+  dst_ru: ["russia", "nga", "lien bang nga"],
+  dst_ch: ["switzerland", "thuy si"],
 };
 
 export function resolveDestinationId(
@@ -55,21 +67,31 @@ export function resolveDestinationId(
   if (!n) return null;
   // "Nước khác" không bao giờ khớp theo chữ (tên dài, dễ khớp nhầm chữ ngắn như "Ý").
   dests = dests.filter((d) => d.id !== "dst_other" && d.country_code !== "XX");
-  const exact =
-    dests.find((d) => norm(d.country_name) === n || norm(d.country_code) === n || norm(d.id) === n) ||
-    dests.find((d) => {
-      const name = norm(d.country_name);
-      return name.length >= 4 && (n.includes(name) || (n.length >= 4 && name.includes(n)));
-    });
+  // 1) Khớp đúng tên / mã / id.
+  const exact = dests.find((d) => norm(d.country_name) === n || norm(d.country_code) === n || norm(d.id) === n);
   if (exact) return exact.id;
-  for (const [destId, aliases] of Object.entries(DEST_ALIASES)) {
-    if (!dests.some((d) => d.id === destId)) continue;
-    for (const alias of aliases) {
-      const a = norm(alias);
-      if (!a) continue;
-      if (n === a) return destId;
-      if (a.length >= 4 && (n.includes(a) || (n.length >= 4 && a.includes(n)))) return destId;
-    }
+  // 2) Alias khớp đúng (vd "Georgia" -> Gruzia, "USA" -> Hoa Kỳ).
+  const aliasEntries = Object.entries(DEST_ALIASES).filter(([destId]) => dests.some((d) => d.id === destId));
+  for (const [destId, aliases] of aliasEntries) {
+    if (aliases.some((a) => norm(a) && norm(a) === n)) return destId;
+  }
+  // 3) Chữ khách gõ CHỨA nguyên tên nước (vd "đi Canada tháng 3"). Lấy tên dài nhất theo nguyên từ
+  //    để "Nigeria" không khớp nhầm "Niger".
+  const hasWord = (hay: string, needle: string) => (" " + hay + " ").includes(" " + needle + " ");
+  const contains = dests
+    .filter((d) => { const name = norm(d.country_name); return name.length >= 4 && hasWord(n, name); })
+    .sort((a, b) => norm(b.country_name).length - norm(a.country_name).length);
+  if (contains.length) return contains[0].id;
+  for (const [destId, aliases] of aliasEntries) {
+    if (aliases.some((a) => { const x = norm(a); return x.length >= 4 && hasWord(n, x); })) return destId;
+  }
+  // 4) Tên nước BẮT ĐẦU bằng chữ khách gõ (vd "Liên minh" -> Liên minh châu Âu). Không khớp giữa tên nữa:
+  //    v1.48 sửa lỗi "Georgia" bị gán "Nam Georgia và Quần đảo Nam Sandwich".
+  if (n.length >= 4) {
+    const prefix = dests
+      .filter((d) => norm(d.country_name).startsWith(n + " ") || norm(d.country_name) === n)
+      .sort((a, b) => norm(a.country_name).length - norm(b.country_name).length);
+    if (prefix.length) return prefix[0].id;
   }
   return null;
 }

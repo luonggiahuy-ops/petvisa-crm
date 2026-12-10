@@ -91,6 +91,21 @@ async function api(path, options = {}) {
 }
 const post = (p, body) => api(p, { method: "POST", body: JSON.stringify(body || {}) });
 const patch = (p, body) => api(p, { method: "PATCH", body: JSON.stringify(body || {}) });
+/* v1.48: tạo ca; nếu bé đã có ca đang mở thì hỏi lại trước khi tạo thêm. */
+async function pvPostCase(body) {
+  try {
+    return await post("/api/cases", body);
+  } catch (err) {
+    if (!(err.status === 409 && err.data && err.data.code === "open_case_exists")) throw err;
+    const list = (err.data.cases || []).map((c) => `• ${c.case_number} (${(L.stage && L.stage[c.current_stage]) || c.current_stage})`).join("\n");
+    if (window.confirm(`${err.message}\n${list}\n\nCó thể đây là ca trùng. Vẫn tạo ca mới?`)) {
+      return post("/api/cases", { ...body, confirm_duplicate: true });
+    }
+    const e = new Error("Chưa tạo ca mới vì bé đã có ca đang mở.");
+    e.cancelled = true;
+    throw e;
+  }
+}
 
 function showError(err) { $("error").textContent = err ? err.message || String(err) : ""; }
 function toast(msg) {
@@ -531,7 +546,7 @@ async function openCustomer(id) {
   const acts = `
     <div class="pvc-acts">
       <div class="pvc-act-btns">
-        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}<button class="secondary small" type="button" id="btnAddPet">+ Pet</button>` : ""}
+        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}<button class="secondary small" type="button" id="btnAddPet">+ Pet</button>${isPartner() ? "" : `<button class="secondary small" type="button" id="btnAddTodoCust" title="Thêm việc cần làm cho ba mẹ này">+ Việc</button>`}` : ""}
         ${tel ? pvcIcoLink(tel, "phone", "Gọi", "") : ""}
         ${zalo ? pvcIcoLink(zalo, "message", "Mở Zalo", "is-zalo") : ""}
         ${showKebab ? pvcIcoBtn("btnCustMore", "more", "Thao tác khác", "pvc-more crm-kebab-btn") : ""}
@@ -574,6 +589,8 @@ async function openCustomer(id) {
   const on = (bid, fn) => { const b = $(bid); if (b) b.addEventListener("click", fn); };
   on("btnEditCustomer", () => openCustomerEdit(c));
   on("btnAddPet", () => openAddPetChoice(c));
+  /* v1.48: tạo nhanh việc gắn với ba mẹ, mặc định hạn ngày mai, giao cho tôi */
+  on("btnAddTodoCust", () => { if (typeof openTodoForm === "function") openTodoForm({ customer_id: c.id, due_date: new Date(Date.now() + 31 * 3600e3).toISOString().slice(0, 10) }); });
   on("btnAddPetSec", () => openAddPetChoice(c));
   on("btnOpenCase", () => openCaseForm(c));
   on("btnOpenCaseSec", () => openCaseForm(c));
@@ -1106,7 +1123,7 @@ function openCaseForm(customer) {
     const body = Object.fromEntries(new FormData(e.target));
     if (!body.quote_amount) { delete body.quote_amount; delete body.currency; }
     try {
-      const res = await post("/api/cases", { ...body, customer_id: customer.id });
+      const res = await pvPostCase({ ...body, customer_id: customer.id });
       closeModal();
       toast(`Đã mở hồ sơ ${res.data.case_number}`);
       openCase(res.data.id).catch(showError);
@@ -1930,6 +1947,7 @@ const ADMIN_TABS = [
   ["backups", "Sao lưu", () => can("backups.manage")],
   ["activity", "Hoạt động nhân viên", () => !!state.me && (state.me.role === "admin" || state.me.base_role === "admin")],
   ["tools", "Công cụ", () => can("settings.manage")],
+  ["datacheck", "Kiểm tra dữ liệu", () => isAdmin()],
 ];
 
 async function renderAdmin() {
@@ -1941,7 +1959,7 @@ async function renderAdmin() {
     <div class="subtabs">${tabs.map(([k, l]) => `<button type="button" class="subtab ${k === state.adminTab ? "active" : ""}" data-atab="${k}">${esc(l)}${k === "signup" && state.signupPending ? ` <span class="subtab-badge">${state.signupPending}</span>` : ""}</button>`).join("")}</div>
     <div id="adminBody"></div>`;
   el.querySelectorAll("[data-atab]").forEach((b) => b.addEventListener("click", () => { state.adminTab = b.dataset.atab; renderAdmin().catch(showError); }));
-  const fn = { perms: adminPerms, users: adminUsers, fx: adminFx, tally: adminTally, tools: adminTools, rules: adminRules, checklist: adminChecklist, doctpl: (b) => adminDocTemplates(b), airports: (b) => adminAirports(b), templates: adminTemplates, autoassign: (b) => window.adminAutoAssign(b), reminders: adminReminders, surveys: adminSurveys, backups: adminBackups, signup: (b) => adminSignups(b), activity: (b) => adminActivity(b) }[state.adminTab];
+  const fn = { perms: adminPerms, users: adminUsers, fx: adminFx, tally: adminTally, tools: adminTools, rules: adminRules, checklist: adminChecklist, doctpl: (b) => adminDocTemplates(b), airports: (b) => adminAirports(b), templates: adminTemplates, autoassign: (b) => window.adminAutoAssign(b), reminders: adminReminders, surveys: adminSurveys, backups: adminBackups, signup: (b) => adminSignups(b), activity: (b) => adminActivity(b), datacheck: (b) => window.adminDataCheck(b) }[state.adminTab];
   await fn($("adminBody"));
 }
 

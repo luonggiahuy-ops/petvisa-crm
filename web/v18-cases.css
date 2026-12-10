@@ -477,3 +477,19 @@ button.pv-save { min-width: 48px; min-height: 44px; padding: 0 14px !important; 
 /* v1.48: dòng "Đang lọc" */
 .pv18-filternote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff4e6; color: #7a3e12; font-size: 13px; border: 1px solid #f3cf9f; }
 .pv18-filternote span { flex: 1 1 240px; }
+
+/* v1.48: thẻ "chuyến" gom nhiều bé cùng ba mẹ, cùng ngày bay (điện thoại) */
+.pv18-trip { border-left: 4px solid #e8823f; }
+.pv18-trip-pets { margin-top: 12px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; }
+.pv18-trip-pet { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid #f3ebe3; cursor: pointer; }
+.pv18-trip-pet:last-child { border-bottom: 0; }
+.pv18-trip-pet .crm-bulk { display: none; }
+body.crm-bulk-on .pv18-trip-pet .crm-bulk { display: inline-block; }
+.pv18-trip-pet-main { flex: 1; min-width: 0; font-size: 14px; }
+.pv18-trip-pet-main strong { color: var(--heading); }
+.pv18-trip-pet-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pv18-trip-pet-pills:empty { display: none; }
+.pv18-trip-pet-act .pv18-act { height: 38px; padding: 0 10px; font-size: 13px; width: auto; }
+.pv18-trip-pet-act .pv18-stage-pick { display: none; }
+.pv18-trip-acts { grid-template-columns: 1fr 1fr; }
+.pv18-trip-acts .primary-act { grid-column: 1 / -1; white-space: normal; }

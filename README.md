@@ -30,6 +30,17 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.48: có gì mới (đợt 2)
+
+- **Việc của tôi:** lọc việc nội bộ theo Quá hạn / Hôm nay / 7 ngày tới / Chưa có hạn. Nút **+ Việc** trên trang khách và trang ca (hạn mặc định ngày mai, giao cho người tạo).
+- **Ghi nhận nhanh sau Gọi / Zalo:** thêm kết quả "Đã tư vấn, gửi báo giá"; "Không nghe máy" tự tạo việc gọi lại ngày mai; bấm Zalo (danh sách Ca, Khách, Hôm nay, trang khách) rồi quay lại app sẽ hiện hộp "Ghi chú Zalo".
+- **Gom ca theo chuyến (điện thoại):** các ca cùng ba mẹ + cùng ngày bay hiện thành 1 thẻ, có nút chuyển bước cho cả chuyến.
+- **Chống tạo ca trùng:** `POST /api/cases` trả 409 `open_case_exists` nếu bé đã có ca đang mở; gửi `confirm_duplicate: true` để vẫn tạo. Giao diện hỏi lại trước khi tạo.
+- **Nước đến:** sửa khớp nhầm từ Tally ("Georgia" từng bị gán "Nam Georgia và Quần đảo Nam Sandwich", "Nigeria" khớp "Niger"); thêm alias tên tiếng Anh. Từ bước Tư vấn, báo giá trở đi bắt buộc có nước đến (không để trống / "Nước khác").
+- **Ghi chú khách dạng dòng thời gian:** `GET/POST /api/notes` (lưu trong `activity_logs`, action `note`), ghi chú cũ hiện thành "Ghi chú ban đầu".
+- **Quản trị > Kiểm tra dữ liệu** (Admin, chỉ đọc): bé có nhiều ca đang mở, nước đến lạ / "Nước khác", ca xuất đi Việt Nam, bé chưa có tên.
+- Không có migration mới.
+
 ## v1.7: có gì mới
 
 - **Cài ứng dụng (PWA).** Có thể thêm CRM lên màn hình chính (Android/Chrome: nút Cài ứng dụng; iPhone/iPad: Chia sẻ rồi Thêm vào Màn hình chính). Manifest gửi kèm thông tin đăng nhập (`crossorigin=use-credentials`) để cài được khi đang qua Cloudflare Access. Service worker chỉ lưu vỏ tĩnh (HTML/CSS/JS/icon); không lưu `/api`, trang tra cứu / khảo sát, hay trang đăng nhập Access.

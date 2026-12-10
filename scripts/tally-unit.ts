@@ -42,7 +42,23 @@ const dests = [
   { id: "dst_jp", country_code: "JP", country_name: "Nhật Bản" },
   { id: "dst_ca", country_code: "CA", country_name: "Canada" },
 ];
+// v1.48: danh sách nước đầy đủ có tên dễ khớp nhầm.
+const destsFull = dests.concat([
+  { id: "dst_gs", country_code: "GS", country_name: "Nam Georgia và Quần đảo Nam Sandwich" },
+  { id: "dst_ge", country_code: "GE", country_name: "Gruzia" },
+  { id: "dst_ne", country_code: "NE", country_name: "Niger" },
+  { id: "dst_ng", country_code: "NG", country_name: "Nigeria" },
+  { id: "dst_gn", country_code: "GN", country_name: "Guinea" },
+  { id: "dst_pg", country_code: "PG", country_name: "Papua New Guinea" },
+  { id: "dst_kr", country_code: "KR", country_name: "Hàn Quốc" },
+]);
 
+check("Georgia → Gruzia (không phải Nam Georgia)", resolveDestinationId("Georgia", destsFull) === "dst_ge", String(resolveDestinationId("Georgia", destsFull)));
+check("Nigeria → Nigeria (không phải Niger)", resolveDestinationId("Nigeria", destsFull) === "dst_ng", String(resolveDestinationId("Nigeria", destsFull)));
+check("Papua New Guinea → PG", resolveDestinationId("Papua New Guinea", destsFull) === "dst_pg", String(resolveDestinationId("Papua New Guinea", destsFull)));
+check("South Korea → Hàn Quốc", resolveDestinationId("South Korea", destsFull) === "dst_kr");
+check("đi Canada tháng 3 → dst_ca", resolveDestinationId("đi Canada tháng 3", destsFull) === "dst_ca");
+check("Sandwich không khớp gì", resolveDestinationId("Sandwich", destsFull) === null, String(resolveDestinationId("Sandwich", destsFull)));
 check("USA → dst_us", resolveDestinationId("USA", dests) === "dst_us");
 check("US → dst_us", resolveDestinationId("US", dests) === "dst_us");
 check("Mỹ → dst_us", resolveDestinationId("Mỹ", dests) === "dst_us");

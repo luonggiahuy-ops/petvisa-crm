@@ -39,7 +39,7 @@
           openCustomer(opts.customerId).catch(showError);
         }
         if (act === "case") {
-          const r = await post("/api/cases", { customer_id: opts.customerId, pet_id: p.id, destination_id: opts.destinationId });
+          const r = await (typeof pvPostCase === "function" ? pvPostCase : (b) => post("/api/cases", b))({ customer_id: opts.customerId, pet_id: p.id, destination_id: opts.destinationId });
           closeModal(); toast(`Đã mở hồ sơ ${r.data.case_number} cho bé ${p.name}`); refresh();
           openCase(r.data.id).catch(showError);
         }

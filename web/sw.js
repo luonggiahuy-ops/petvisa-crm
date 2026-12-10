@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.9: chỉ cache vỏ tĩnh (HTML/CSS/JS/icon/manifest).
    Không cache /api, trang tra cứu / khảo sát, hay phản hồi Access. */
-const CACHE = "petvisa-crm-shell-v25-33";
+const CACHE = "petvisa-crm-shell-v25-34";
 const SHELL = [
   "/",
   "/index.html",
@@ -67,7 +67,9 @@ const SHELL = [
   "/v34-call.css",
   "/v34-call.js",
   "/v35-today.css",
+  "/v36-dot2.css",
   "/v35-today.js",
+  "/v36-dot2.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

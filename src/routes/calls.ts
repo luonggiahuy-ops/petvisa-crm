@@ -20,6 +20,9 @@ export const CALL_OUTCOMES: Record<string, string> = {
   no_answer: "Không nghe máy",
   callback: "Hẹn gọi lại",
   wrong_number: "Sai số",
+  // v1.48: thêm 2 kết quả hay gặp; "zalo" dùng khi bấm Zalo rồi quay lại app.
+  quoted: "Đã tư vấn, gửi báo giá",
+  zalo: "Đã nhắn Zalo",
 };
 
 type CallBody = {
@@ -73,7 +76,7 @@ calls.post("/", async (c) => {
   const body = await c.req.json<CallBody>().catch(() => ({} as CallBody));
   const outcome = String(body.outcome || "").trim();
   if (!CALL_OUTCOMES[outcome]) {
-    return c.json({ ok: false, error: "Chọn kết quả cuộc gọi: Nghe máy, Không nghe máy, Hẹn gọi lại hoặc Sai số" }, 400);
+    return c.json({ ok: false, error: "Chọn kết quả cuộc gọi: " + Object.values(CALL_OUTCOMES).join(", ") }, 400);
   }
   let customerId = body.customer_id ? String(body.customer_id) : null;
   const caseId = body.case_id ? String(body.case_id) : null;
@@ -105,11 +108,19 @@ calls.post("/", async (c) => {
   const callbackAt = outcome === "callback" ? isoOrNull(body.callback_at) : null;
   const now = nowIso();
 
+  // v1.48: "Không nghe máy" và "Hẹn gọi lại" (kể cả khi chưa chọn giờ) đều tạo được việc gọi lại.
+  //  - Hẹn gọi lại có giờ: hạn = ngày hẹn.  - Không giờ / Không nghe máy: hạn = ngày mai (giờ VN).
+  const wantsTodo = Boolean(body.create_todo) && (outcome === "callback" || outcome === "no_answer");
   let todoId: string | null = null;
-  if (outcome === "callback" && callbackAt && body.create_todo) {
+  if (wantsTodo) {
     todoId = newId("todo");
-    const due = vnDay(callbackAt);
-    const title = `Gọi lại ${cu.full_name} lúc ${vnTime(callbackAt)}`;
+    const tomorrow = vnDay(new Date(Date.now() + 24 * 3600e3).toISOString());
+    const due = callbackAt ? vnDay(callbackAt) : tomorrow;
+    const title = callbackAt
+      ? `Gọi lại ${cu.full_name} lúc ${vnTime(callbackAt)}`
+      : outcome === "no_answer"
+        ? `Gọi lại ${cu.full_name} (lần trước không nghe máy)`
+        : `Gọi lại ${cu.full_name}`;
     const desc = [note ? `Ghi chú cuộc gọi: ${note}` : "", phone ? `SĐT: ${phone}` : ""].filter(Boolean).join("\n") || null;
     await run(
       c.env.DB,
