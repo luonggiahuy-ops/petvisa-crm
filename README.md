@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.52: 1 ca nhiều bé, mã ca HSYYMMDD-XXYZZZ
+
+- **Cần chạy migration** `0033_multi_pet_case_number.sql` trước khi deploy: `npx wrangler d1 export petvisa-crm --remote --output backup-truoc-0033.sql` rồi `npx wrangler d1 migrations apply petvisa-crm --remote`. Migration chỉ đổi chỉ mục `case_pets` (bỏ giới hạn 2 bé) và thêm bảng `case_number_history`.
+- **1 ca nhiều bé** (tối đa 9): cả chuyến 1 báo giá; tab theo từng bé, nút + thêm bé. Tally gắn mọi bé của bài nộp vào 1 ca.
+- **Mã ca HSYYMMDD-XXYZZZ**: YYMMDD = ngày tạo (giờ VN), XX = thứ tự trong tháng, Y = số bé, ZZZ = CHO / MEO / MIX (lẫn loài hoặc loài khác). Thêm / bớt bé, đổi loài, gộp ca thì Y và ZZZ tự đổi; mọi lần đổi lưu ở `case_number_history`, ô tìm vẫn ra ca theo mã cũ.
+- **Đổi mã ca cũ**: Quản trị > Kiểm tra dữ liệu > "Đổi mã N ca" (xem trước ví dụ, hỏi lại trước khi đổi). API `GET/POST /api/admin/renumber-cases`.
+- **Gộp ca**: `POST /api/cases/:id/merge { source_ids }`. Bé, giấy tờ của bé, tệp, tài liệu, phản ánh, việc, bài nộp Tally, ghi chú / cuộc gọi chuyển sang ca giữ lại; ca nguồn được ẩn ("Đã gộp vào ..."). Không gộp ca đã có thanh toán / hoa hồng / chi phí phụ. Báo giá riêng của ca nguồn không chuyển (báo lại để lập báo giá cho cả chuyến). Danh sách "Ca nên gộp" ở Kiểm tra dữ liệu; nút "Gộp thành 1 ca" trên thẻ chuyến (tab Ca, điện thoại).
+
 ## v1.51: điện thoại gọn hơn, bớt thông tin lặp
 
 - Hôm nay: nhiều việc của cùng một ca gom vào 1 nhóm (tên bé, ba mẹ, mã ca, Gọi / Zalo chỉ hiện 1 lần); việc trong nhóm có nút Xong / Dời gọn bên phải.

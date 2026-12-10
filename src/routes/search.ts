@@ -94,10 +94,15 @@ search.get("/", async (c) => {
   // --- Hồ sơ: mã hồ sơ, hoặc hồ sơ của khách / bé vừa khớp
   const custIds = custHit.slice(0, 50).map((r) => r.id);
   const petIds = petHit.slice(0, 50).map((r) => r.id);
-  const ors = ["UPPER(cs.case_number) LIKE ?"];
-  const params: unknown[] = [`%${upper}%`];
+  // v1.52: tìm cả theo mã ca cũ (PV-...) đã đổi sang HS...
+  const ors = ["UPPER(cs.case_number) LIKE ?", "EXISTS (SELECT 1 FROM case_number_history h WHERE h.case_id = cs.id AND UPPER(h.old_number) LIKE ?)"];
+  const params: unknown[] = [`%${upper}%`, `%${upper}%`];
   if (custIds.length) ors.push(`cs.customer_id IN (${custIds.map(() => "?").join(",")})`), params.push(...custIds);
-  if (petIds.length) ors.push(`cs.pet_id IN (${petIds.map(() => "?").join(",")})`), params.push(...petIds);
+  if (petIds.length) {
+    ors.push(`cs.pet_id IN (${petIds.map(() => "?").join(",")})`), params.push(...petIds);
+    // v1.52: bé phụ của ca nhiều bé
+    ors.push(`EXISTS (SELECT 1 FROM case_pets cpx WHERE cpx.case_id = cs.id AND cpx.removed_at IS NULL AND cpx.pet_id IN (${petIds.map(() => "?").join(",")}))`), params.push(...petIds);
+  }
   const caseRows = await all<{ id: string; case_number: string; current_stage: string; travel_date: string | null; pet_name: string; customer_name: string; destination: string | null; is_cancelled: number }>(
     db,
     `SELECT cs.id, cs.case_number, cs.current_stage, cs.travel_date, cs.is_cancelled, p.name AS pet_name, cu.full_name AS customer_name,

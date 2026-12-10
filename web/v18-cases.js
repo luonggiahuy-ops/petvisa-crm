@@ -368,6 +368,7 @@
         </div>
       </div>
       <div class="pv18-trip-pets">${pets}</div>
+      ${canWrite() && !isPartner() && new Set(list.map((r) => (r.destination_template_id && r.destination_template_id !== "dst_other" ? r.destination_template_id : r.destination_name || "")).filter((x) => x && !/Nước khác/i.test(x))).size <= 1 ? `<button type="button" class="pv18-trip-merge" data-trip-merge="${esc(list.map((r) => r.id).join(","))}" title="Gộp các ca này thành 1 ca (1 báo giá cho cả chuyến)">${ico("swap", 14)} Gộp thành 1 ca</button>` : ""}
       <div class="pv18-acts labeled pv18-trip-acts">
         ${tel ? `<a class="pv18-act" href="${esc(tel)}" data-direct ${contactAttrs(r0, "call")} aria-label="Gọi ${esc(r0.customer_name || "")}" title="Gọi">${ico("phone", 18)}<span class="sr-only">Gọi</span></a>` : ""}
         ${z ? `<a class="pv18-act" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r0, "zalo")} aria-label="Zalo ${esc(r0.customer_name || "")}" title="Zalo">${ico("message", 18)}<span class="sr-only">Zalo</span></a>` : ""}
@@ -381,6 +382,21 @@
       const r = list[0];
       return cardHtml(r, today, "");
     }).join("");
+  }
+  /* v1.52: gộp các ca của cùng chuyến thành 1 ca (giữ ca ở bước xa nhất, rồi ca tạo sớm nhất) */
+  const STAGE_ORDER = ["lead", "consult_quote", "deposit", "documents", "operation", "flight", "complete"];
+  async function tripMerge(ids) {
+    const list = ids.map((id) => findRow(id)).filter(Boolean);
+    if (list.length < 2) return;
+    const target = [...list].sort((a, b) => STAGE_ORDER.indexOf(b.stage || b.current_stage) - STAGE_ORDER.indexOf(a.stage || a.current_stage) || String(a.created_at || "").localeCompare(String(b.created_at || "")))[0];
+    const others = list.filter((r) => r.id !== target.id);
+    if (!window.confirm(`Gộp ${others.map((r) => `${r.case_number} (${r.pet_name || ""})`).join(", ")} vào ca ${target.case_number}?\nCả chuyến sẽ còn 1 ca, 1 báo giá; các ca kia được ẩn (không xoá).`)) return;
+    try {
+      const r = await post(`/api/cases/${target.id}/merge`, { source_ids: others.map((x) => x.id) });
+      toast(`Đã gộp thành ca ${r.data.case_number}`);
+      (r.data.notes || []).forEach((n) => toast(n));
+      rerender(false);
+    } catch (err) { toast(err.message); }
   }
   async function tripNext(ids) {
     const list = ids.map((id) => findRow(id)).filter(Boolean);
@@ -786,6 +802,10 @@
       if (b.dataset.act === "hide") openHideOverdueDialog(r, () => rerender(false));
       if (b.dataset.act === "unhide") openRestoreHiddenDialog(r, () => rerender(false));
       if (b.dataset.act === "more") moreMenu(b, r);
+    }));
+    el.querySelectorAll("[data-trip-merge]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      tripMerge(b.dataset.tripMerge.split(",")).catch(showError);
     }));
     el.querySelectorAll("[data-trip-next]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();

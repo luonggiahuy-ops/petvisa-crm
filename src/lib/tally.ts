@@ -1,3 +1,4 @@
+import { refreshCaseNumber } from "./case-number";
 import { getAirport, templateForAirport } from "./airports";
 import { all, first, run } from "./db";
 import { newId, nowIso } from "./ids";
@@ -5,7 +6,7 @@ import type { AppUser } from "./types";
 import { SYSTEM_USER_ID } from "./permissions";
 import { writeAudit } from "./audit";
 import { MAX_ATTACHMENT_BYTES, allowedFileType, safeName } from "./files";
-import { casePetsReady } from "./case-pets";
+import { MAX_CASE_PETS, casePetsReady } from "./case-pets";
 import { instantiateChecklist } from "./checklist";
 import {
   type FlyingWith,
@@ -540,7 +541,7 @@ async function attachSecondaryPet(
   );
   if (onCase) return false;
   const n = await first<{ n: number }>(db, "SELECT COUNT(*) AS n FROM case_pets WHERE case_id = ? AND removed_at IS NULL", caseId);
-  if (Number(n?.n || 0) >= 2) return false;
+  if (Number(n?.n || 0) >= MAX_CASE_PETS) return false;
   const now = nowIso();
   await run(
     db,
@@ -556,6 +557,7 @@ async function attachSecondaryPet(
   );
   await instantiateChecklist(db, caseId).catch(() => ({ created: 0 }));
   await run(db, "UPDATE cases SET updated_at = ? WHERE id = ?", now, caseId);
+  await refreshCaseNumber(db, caseId, actor.id === SYSTEM_USER_ID ? null : actor.id).catch(() => null); // v1.52
   return true;
 }
 
@@ -871,7 +873,7 @@ export async function processSubmission(
           const attached = await attachSecondaryPet(db, caseId, p.pet_id, mapped.pet_travel_mode, actor);
           if (!attached) {
             const n = await first<{ n: number }>(db, "SELECT COUNT(*) AS n FROM case_pets WHERE case_id = ? AND removed_at IS NULL", caseId);
-            if (Number(n?.n || 0) >= 2) warnings.push(`Ca chỉ gắn tối đa 2 bé; bé ${p.name} chưa gắn vào ca, nhân viên kiểm tra giúp`);
+            if (Number(n?.n || 0) >= MAX_CASE_PETS) warnings.push(`Ca chỉ gắn tối đa ${MAX_CASE_PETS} bé; bé ${p.name} chưa gắn vào ca, nhân viên kiểm tra giúp`);
           }
         }
         p.case_id = caseId;

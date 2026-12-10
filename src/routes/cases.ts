@@ -27,7 +27,8 @@ import {
 } from "../lib/tracking";
 import { requirePerm, requireWrite } from "../middleware/rbac";
 import { withMilestoneStatus } from "../lib/milestones";
-import { canEditCasePets, casePetSettings, casePetsReady, ensureCasePets, listCasePets, petcWarning } from "../lib/case-pets";
+import { newCaseNumber, OLD_NUMBER_MATCH_SQL, refreshCaseNumber } from "../lib/case-number";
+import { MAX_CASE_PETS, canEditCasePets, casePetSettings, casePetsReady, ensureCasePets, listCasePets, petcWarning } from "../lib/case-pets";
 import { costsPayload } from "./case-pets";
 import { assignCase, bulkAssign, CASE_OWNER_FIELDS, checkAssignee } from "../lib/assign";
 import { autoAssignNewCase, claimCase, setPrimaryOwner } from "../lib/case-claim";
@@ -307,9 +308,9 @@ cases.get("/", async (c) => {
   }
   if (q) {
     // PVCB-45 (t145u): ô chọn ca gõ tay tìm theo mã ca, tên ba mẹ, SĐT, tên bé.
-    clauses.push("(cs.case_number LIKE ? OR c.full_name LIKE ? OR p.name LIKE ? OR IFNULL(c.phone, '') LIKE ? OR EXISTS (SELECT 1 FROM case_pets cpq JOIN pets pq ON pq.id = cpq.pet_id WHERE cpq.case_id = cs.id AND cpq.removed_at IS NULL AND pq.name LIKE ?))");
+    clauses.push(`(cs.case_number LIKE ? OR c.full_name LIKE ? OR p.name LIKE ? OR IFNULL(c.phone, '') LIKE ? OR EXISTS (SELECT 1 FROM case_pets cpq JOIN pets pq ON pq.id = cpq.pet_id WHERE cpq.case_id = cs.id AND cpq.removed_at IS NULL AND pq.name LIKE ?) OR ${OLD_NUMBER_MATCH_SQL})`);
     const like = `%${q}%`;
-    params.push(like, like, like, like, like);
+    params.push(like, like, like, like, like, like);
   }
   const user = c.get("user");
   const today = todayVN();
@@ -704,6 +705,7 @@ cases.get("/:id", async (c) => {
     extras.case_pets = cpets;
     extras.pet_warning = petcWarning(cpets, cpCfg);
     extras.can_edit_pets = !partner && canEditCasePets(user, row as Record<string, unknown>);
+    extras.case_pets_max = MAX_CASE_PETS; // v1.52
     if (hasPerm(user, "money.view")) extras.pet_extra_costs = await costsPayload(c.env.DB, id);
   }
   if (checklist !== undefined) {
@@ -795,7 +797,9 @@ export async function createCaseInternal(c: Context<AppEnv>, body: Record<string
   );
   if (!dest) throw httpError(400, "Không tìm thấy điểm đến");
 
-  const caseNumber = await nextCaseNumber(c.env.DB);
+  // v1.52: mã HSYYMMDD-XXYZZZ; lúc tạo có 1 bé, thêm bé sau sẽ tự đổi Y / ZZZ.
+  const petSpecies = await first<{ species: string | null }>(c.env.DB, "SELECT species FROM pets WHERE id = ?", petId);
+  const caseNumber = await newCaseNumber(c.env.DB, 1, [petSpecies?.species || ""]);
   const now = nowIso();
   const record = {
     id: newId("case"),
@@ -1201,6 +1205,10 @@ cases.patch("/:id", requireWrite, async (c) => {
   if (("pet_id" in body || "pet_travel_mode" in body) && await casePetsReady(c.env.DB)) {
     await ensureCasePets(c.env.DB, id);
     if ("pet_travel_mode" in body) await run(c.env.DB, "UPDATE case_pets SET travel_mode = ?, updated_at = ? WHERE case_id = ? AND role = 'primary' AND removed_at IS NULL", after.pet_travel_mode || "tbd", now, id);
+  }
+  if ("pet_id" in body) {
+    const renamed = await refreshCaseNumber(c.env.DB, id, user.id);
+    if (renamed) after.case_number = renamed;
   }
   if ("destination_template_id" in body || ("case_kind" in body && String(body.case_kind) !== String(existing.case_kind || "export"))) {
     await instantiateChecklist(c.env.DB, id);
@@ -2038,17 +2046,83 @@ cases.delete("/:id/milestones/:mid", requireWrite, async (c) => {
   return c.json({ ok: true, data: { id: mid, deleted: true } });
 });
 
-async function nextCaseNumber(db: D1Database): Promise<string> {
-  const year = new Date().getFullYear();
-  const prefix = `PV-${year}-`;
-  const row = await first<{ case_number: string }>(
-    db,
-    "SELECT case_number FROM cases WHERE case_number LIKE ? ORDER BY case_number DESC LIMIT 1",
-    `${prefix}%`,
-  );
-  const last = row?.case_number ? Number(row.case_number.slice(prefix.length)) : 0;
-  const next = Number.isFinite(last) ? last + 1 : 1;
-  return `${prefix}${String(next).padStart(4, "0")}`;
-}
+
+/**
+ * v1.52: gộp các ca tách theo từng bé (cùng ba mẹ) vào 1 ca, để cả chuyến có 1 báo giá.
+ * Ca nguồn: bé chuyển sang ca đích (làm bé phụ), giấy tờ của các bé đó, tệp, tài liệu, phản ánh, việc,
+ * ghi chú / cuộc gọi chuyển theo; ca nguồn được ẩn với lý do "Đã gộp vào ...".
+ * Không gộp nếu ca nguồn đã có thanh toán hoặc hoa hồng (cần xử lý tay). Báo giá của ca nguồn không chuyển.
+ */
+cases.post("/:id/merge", requireWrite, async (c) => {
+  const user = c.get("user");
+  if (user.role !== "admin" && !hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Không có quyền gộp ca" }, 403);
+  const db = c.env.DB;
+  const targetId = c.req.param("id");
+  const body = await c.req.json<{ source_ids?: string[] }>().catch(() => ({} as { source_ids?: string[] }));
+  const sourceIds = [...new Set((body.source_ids || []).map(String).filter((x) => x && x !== targetId))];
+  if (!sourceIds.length) return c.json({ ok: false, error: "Chọn ít nhất 1 ca để gộp vào" }, 400);
+  const target = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", targetId);
+  if (!target) return c.json({ ok: false, error: "Không tìm thấy ca giữ lại" }, 404);
+  if (Number(target.is_cancelled) === 1 || target.current_stage === "complete" || target.archived_at) {
+    return c.json({ ok: false, error: "Ca giữ lại phải đang mở (chưa hoàn tất, chưa huỷ, chưa ẩn)" }, 400);
+  }
+  await ensureCasePets(db, targetId);
+  const now = nowIso();
+  const merged: string[] = [];
+  const notes: string[] = [];
+  for (const sid of sourceIds) {
+    const src = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", sid);
+    if (!src) return c.json({ ok: false, error: "Không tìm thấy ca nguồn" }, 404);
+    if (src.customer_id !== target.customer_id) return c.json({ ok: false, error: `Ca ${String(src.case_number)} không cùng ba mẹ` }, 400);
+    const money = await first<{ n: number }>(db,
+      `SELECT (SELECT COUNT(*) FROM payments WHERE case_id = ?) + (SELECT COUNT(*) FROM commissions WHERE case_id = ?)
+            + (SELECT COUNT(*) FROM pet_extra_costs WHERE case_id = ? AND deleted_at IS NULL) AS n`, sid, sid, sid).catch(() => ({ n: 0 }));
+    if (Number(money?.n || 0) > 0) {
+      return c.json({ ok: false, error: `Ca ${String(src.case_number)} đã có thanh toán, hoa hồng hoặc chi phí phụ. Xử lý tay trước khi gộp.` }, 400);
+    }
+  }
+  for (const sid of sourceIds) {
+    const src = (await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", sid))!;
+    await ensureCasePets(db, sid);
+    const srcPets = await all<{ pet_id: string; travel_mode: string; role: string }>(db,
+      "SELECT pet_id, travel_mode, role FROM case_pets WHERE case_id = ? AND removed_at IS NULL", sid);
+    if (!srcPets.length && src.pet_id) srcPets.push({ pet_id: String(src.pet_id), travel_mode: String(src.pet_travel_mode || "tbd"), role: "primary" });
+    for (const sp of srcPets) {
+      const on = await first(db, "SELECT 1 AS x FROM case_pets WHERE case_id = ? AND pet_id = ? AND removed_at IS NULL", targetId, sp.pet_id);
+      if (!on) {
+        await run(db, `INSERT INTO case_pets (id, case_id, pet_id, role, travel_mode, created_by, created_at, updated_at) VALUES (?, ?, ?, 'secondary', ?, ?, ?, ?)`,
+          newId("cpt"), targetId, sp.pet_id, sp.role === "primary" ? String(src.pet_travel_mode || sp.travel_mode || "tbd") : sp.travel_mode || "tbd", user.id, now, now);
+      }
+      // Giấy tờ của bé: chuyển sang ca đích, đổi khoá để không trùng giấy tờ của bé chính bên ca đích.
+      const items = await all<{ id: string; item_key: string }>(db, "SELECT id, item_key FROM case_checklist_items WHERE case_id = ? AND pet_id = ?", sid, sp.pet_id);
+      for (const it of items) {
+        const key = it.item_key.endsWith(`__${sp.pet_id}`) ? it.item_key : `${it.item_key}__${sp.pet_id}`;
+        const clash = await first(db, "SELECT 1 AS x FROM case_checklist_items WHERE case_id = ? AND item_key = ?", targetId, key);
+        if (!clash) await run(db, "UPDATE case_checklist_items SET case_id = ?, item_key = ?, updated_at = ? WHERE id = ?", targetId, key, now, it.id);
+      }
+    }
+    // Tệp, tài liệu, phản ánh, việc, bài nộp Tally, ghi chú / cuộc gọi.
+    for (const t of ["attachments", "documents", "tickets", "todos", "tasks", "tally_submissions"]) {
+      await run(db, `UPDATE ${t} SET case_id = ? WHERE case_id = ?`, targetId, sid).catch(() => {});
+    }
+    await run(db, "UPDATE activity_logs SET case_id = ? WHERE case_id = ? AND action IN ('call', 'note')", targetId, sid).catch(() => {});
+    // Ngày bay / sân bay còn trống ở ca đích thì lấy từ ca nguồn.
+    await run(db, `UPDATE cases SET travel_date = COALESCE(travel_date, ?), origin_airport = COALESCE(origin_airport, ?),
+                    destination_airport = COALESCE(destination_airport, ?), updated_at = ? WHERE id = ?`,
+      src.travel_date ?? null, src.origin_airport ?? null, src.destination_airport ?? null, now, targetId);
+    const hasQuote = await first<{ n: number }>(db, "SELECT COUNT(*) AS n FROM case_quotes WHERE case_id = ? AND status <> 'cancelled'", sid).catch(() => ({ n: 0 }));
+    if (Number(hasQuote?.n || 0) > 0) notes.push(`Ca ${String(src.case_number)} có báo giá riêng: báo giá đó không chuyển sang, lập lại báo giá cho ca gộp (đủ các bé).`);
+    await run(db, `INSERT OR REPLACE INTO case_hidden (case_id, hidden_at, hidden_by, reason) VALUES (?, ?, ?, ?)`,
+      sid, now, user.id, `Đã gộp vào ca ${String(target.case_number)}`);
+    await writeAudit(db, { user, action: "merge", entityType: "case", entityId: sid, caseId: sid,
+      summary: `Gộp ca ${String(src.case_number)} vào ca ${String(target.case_number)}`, request: c.req.raw });
+    merged.push(String(src.case_number));
+  }
+  await instantiateChecklist(db, targetId).catch(() => ({ created: 0 }));
+  const renamed = await refreshCaseNumber(db, targetId, user.id);
+  await writeAudit(db, { user, action: "merge", entityType: "case", entityId: targetId, caseId: targetId,
+    summary: `Gộp ${merged.join(", ")} vào ca ${renamed || String(target.case_number)}`, after: { merged }, request: c.req.raw });
+  return c.json({ ok: true, data: { id: targetId, case_number: renamed || target.case_number, merged, notes } });
+});
 
 export { cases };

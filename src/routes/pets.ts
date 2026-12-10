@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { refreshCaseNumber } from "../lib/case-number";
 import { writeAudit } from "../lib/audit";
 import { all, first, run } from "../lib/db";
 import { newId, nowIso } from "../lib/ids";
@@ -287,6 +288,12 @@ pets.patch("/:id", requireWrite, async (c) => {
     after,
     request: c.req.raw,
   });
+  // v1.52: đổi loài thì mã ca (phần CHO/MEO/MIX) của các ca có bé này đổi theo
+  if ("species" in body && String(body.species) !== String(existing.species)) {
+    const cs = await all<{ id: string }>(c.env.DB,
+      `SELECT DISTINCT cs.id FROM cases cs WHERE cs.pet_id = ? OR EXISTS (SELECT 1 FROM case_pets cp WHERE cp.case_id = cs.id AND cp.pet_id = ? AND cp.removed_at IS NULL)`, id, id);
+    for (const r of cs) await refreshCaseNumber(c.env.DB, r.id, user.id).catch(() => null);
+  }
   return c.json({ ok: true, data: after });
 });
 

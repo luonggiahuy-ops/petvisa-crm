@@ -10,7 +10,7 @@ function pvcpReopen(id, petId) {
   if (petId) state.casePetTab = petId;
   return openCase(id);
 }
-function pvcpRole(p) { return p.role === "secondary" ? "Bé phụ" : "Bé chính"; }
+function pvcpRole(p) { return p.role === "secondary" ? "Bé" : "Bé chính"; }
 function pvcpAge(dob) {
   if (!dob || typeof d !== "function") return "";
   const s = String(dob).slice(0, 10);
@@ -46,7 +46,7 @@ function pvcpModeHtml(c, p) {
     <label>Loại vận chuyển${can
       ? `<select data-pvcp-mode="${esc(p.id)}">${opts}</select>`
       : `<div class="value" style="margin-top:4px">${chip(PVCP_MODE[p.travel_mode] || p.travel_mode, p.travel_mode === "petc" ? "info" : "")}</div>`}</label>
-    ${can && p.role === "secondary" ? `<button type="button" class="ghost small" data-pvcp-remove="${esc(p.id)}">Bỏ bé phụ khỏi ca</button>` : ""}
+    ${can && p.role === "secondary" ? `<button type="button" class="ghost small" data-pvcp-remove="${esc(p.id)}">Bỏ bé khỏi ca</button>` : ""}
   </div>`;
 }
 
@@ -112,8 +112,9 @@ function pvcpWarnHtml(w) {
 function pvcpTabsHtml(c, pack) {
   const pets = pvcpPets(c);
   const cur = state.casePetTab && pets.some((p) => p.pet_id === state.casePetTab) ? state.casePetTab : (pets[0] && pets[0].pet_id);
-  const canAdd = pvcpCanEdit(c) && pets.length < 2 && !c.archived_at && !c.is_cancelled && c.stage !== "complete";
-  const tabs = pets.map((p) => `<button type="button" role="tab" data-pvcp-tab="${esc(p.pet_id)}" aria-selected="${p.pet_id === cur ? "true" : "false"}">${esc(pvcpRole(p))} · ${esc(p.name)}</button>${canAdd && p.role !== "secondary" ? `<button type="button" class="pv-case-plus pvcp-add-btn" title="Thêm bé phụ" aria-label="Thêm bé phụ">+</button>` : ""}`).join("");
+  /* v1.52: 1 ca nhiều bé (tối đa theo máy chủ, mặc định 9) */
+  const canAdd = pvcpCanEdit(c) && pets.length < Number(c.case_pets_max || 9) && !c.archived_at && !c.is_cancelled && c.stage !== "complete";
+  const tabs = pets.map((p) => `<button type="button" role="tab" data-pvcp-tab="${esc(p.pet_id)}" aria-selected="${p.pet_id === cur ? "true" : "false"}">${esc(pvcpRole(p))} · ${esc(p.name)}</button>`).join("") + (canAdd ? `<button type="button" class="pv-case-plus pvcp-add-btn" title="Thêm bé vào ca" aria-label="Thêm bé vào ca">+</button>` : "");
   const panes = pets.map((p) => `<div class="pvcp-pane${p.pet_id === cur ? " active" : ""}" data-pet="${esc(p.pet_id)}" role="tabpanel">
       ${pvcpInfoHtml(c, p)}
       ${pvcpModeHtml(c, p)}
@@ -210,7 +211,7 @@ function pvcpBind(c, wrap, pack) {
   }));
   wrap.querySelectorAll("[data-pvcp-remove]").forEach((b) => b.addEventListener("click", () => {
     const p = pvcpPets(c).find((x) => x.id === b.dataset.pvcpRemove);
-    openModal(`Bỏ bé phụ ${esc(p ? p.name : "")}`, `<form id="fPvcpRm" class="form-grid">
+    openModal(`Bỏ bé ${esc(p ? p.name : "")}`, `<form id="fPvcpRm" class="form-grid">
       <p class="full">Bé ${esc(p ? p.name : "")} sẽ được bỏ khỏi ca (không xóa hồ sơ bé). Giấy tờ của bé được ẩn và giữ trạng thái cũ. Cần xóa hết chi phí phụ của bé trước.</p>
       <label class="full">Lý do (không bắt buộc)<input name="reason" maxlength="300" /></label>
       <div class="full row-actions"><button class="primary" type="submit">Lưu</button></div></form>`);
@@ -285,17 +286,17 @@ async function pvcpOpenAdd(c) {
   } catch (err) { toast(err.message); return; }
   const exist = pets.length
     ? `<label class="full">Bé có sẵn của ba mẹ<select name="pet_id"><option value="">— Tạo bé mới —</option>${pets.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${L.species && L.species[p.species] ? " · " + esc(L.species[p.species]) : ""}${p.microchip_number ? " · chip " + esc(p.microchip_number) : ""}</option>`).join("")}</select></label>`
-    : `<p class="full small muted">Ba mẹ chưa có bé khác. Tạo bé phụ mới bên dưới.</p>`;
-  openModal("Thêm bé phụ vào ca", `<form id="fPvcpAdd" class="form-grid">
+    : `<p class="full small muted">Ba mẹ chưa có bé khác. Tạo bé mới bên dưới.</p>`;
+  openModal("Thêm bé vào ca", `<form id="fPvcpAdd" class="form-grid">
       ${exist}
       <div id="pvcpNew" class="full form-grid" style="display:contents">
-        <label>Tên bé<input name="name" maxlength="80" placeholder="Tên bé phụ" /></label>
+        <label>Tên bé<input name="name" maxlength="80" placeholder="Tên bé" /></label>
         <label>Loài<select name="species">${opt(L.species, "dog")}</select></label>
         <label>Giống<input name="breed" maxlength="80" /></label>
         <label>Cân nặng (kg)<input name="weight_kg" type="number" min="0" max="150" step="0.1" /></label>
       </div>
       <label>Loại vận chuyển<select name="travel_mode">${opt(PVCP_MODE, "tbd")}</select></label>
-      <p class="small muted full">Mỗi ca tối đa 2 bé (bé chính + bé phụ). Giấy tờ của bé phụ được tạo theo điểm đến và loại vận chuyển.</p>
+      <p class="small muted full">Một ca có thể có nhiều bé, cả chuyến dùng 1 báo giá. Giấy tờ của bé được tạo theo điểm đến và loại vận chuyển. Mã ca tự đổi số bé và loài.</p>
       <div class="full row-actions"><button class="primary" type="submit">Lưu</button></div></form>`);
   const form = $("fPvcpAdd");
   const toggle = () => {
@@ -311,14 +312,15 @@ async function pvcpOpenAdd(c) {
       delete body.name; delete body.species; delete body.breed; delete body.weight_kg;
     } else {
       delete body.pet_id;
-      if (!body.name) { modalError(new Error("Nhập tên bé phụ")); return; }
+      if (!body.name) { modalError(new Error("Nhập tên bé")); return; }
     }
     if (!body.weight_kg) delete body.weight_kg;
     try {
       const r = await post(`/api/cases/${c.id}/pets`, body);
       closeModal();
-      toast("Đã thêm bé phụ vào ca");
-      const added = r.data && r.data.pets ? r.data.pets.find((p) => p.role === "secondary") : null;
+      toast(r.data && r.data.case_number ? `Đã thêm bé vào ca · mã mới ${r.data.case_number}` : "Đã thêm bé vào ca");
+      const sec = r.data && r.data.pets ? r.data.pets.filter((p) => p.role === "secondary") : [];
+      const added = sec.length ? sec[sec.length - 1] : null;
       state.casePetTab = added ? added.pet_id : state.casePetTab;
       openCase(c.id).catch(showError);
     } catch (err) { modalError(err); }
