@@ -213,6 +213,68 @@ const CASE_LIST_SQL = `
 
 
 
+/**
+ * v1.55: dữ liệu cho thẻ ca kiểu mới: cờ nước đi / nước đến, khứ hồi, danh xưng chủ.
+ * Lấy bằng truy vấn riêng (D1 giới hạn số cột kết quả nên không ghép vào CASE_LIST_SQL).
+ */
+const HONORIFIC_MR = /^(anh|chú|bác trai|ông|mr\.?|sir)\s/i;
+const HONORIFIC_MS = /^(chị|cô|bà|mrs\.?|ms\.?|miss)\s/i;
+export function guessSalutation(name: string): "mr" | "ms" | null {
+  const n = String(name || "").trim();
+  if (HONORIFIC_MR.test(n)) return "mr";
+  if (HONORIFIC_MS.test(n)) return "ms";
+  return null;
+}
+async function attachCardMeta(db: D1Database, rows: Record<string, unknown>[]): Promise<void> {
+  if (!rows.length) return;
+  const ids = [...new Set(rows.map((r) => String(r.id)))];
+  const custIds = [...new Set(rows.map((r) => String(r.customer_id || "")).filter(Boolean))];
+  const segs: { case_id: string; seq: number; origin: string | null; destination: string | null }[] = [];
+  for (let i = 0; i < ids.length; i += 80) {
+    const chunk = ids.slice(i, i + 80);
+    segs.push(...await all<{ case_id: string; seq: number; origin: string | null; destination: string | null }>(db,
+      `SELECT case_id, seq, origin, destination FROM flight_segments WHERE case_id IN (${chunk.map(() => "?").join(",")}) ORDER BY case_id, seq`, ...chunk)
+      .catch(() => [] as { case_id: string; seq: number; origin: string | null; destination: string | null }[]));
+  }
+  const iatas = new Set<string>();
+  rows.forEach((r) => { if (r.origin_airport) iatas.add(String(r.origin_airport).toUpperCase()); if (r.destination_airport) iatas.add(String(r.destination_airport).toUpperCase()); });
+  segs.forEach((g) => { if (g.origin) iatas.add(g.origin.toUpperCase()); if (g.destination) iatas.add(g.destination.toUpperCase()); });
+  const apCountry = new Map<string, string>();
+  const ap = [...iatas];
+  for (let i = 0; i < ap.length; i += 80) {
+    const chunk = ap.slice(i, i + 80);
+    const found = await all<{ iata: string; country_code: string }>(db, `SELECT iata, country_code FROM airports WHERE iata IN (${chunk.map(() => "?").join(",")})`, ...chunk).catch(() => []);
+    found.forEach((x) => apCountry.set(x.iata, String(x.country_code || "").toUpperCase()));
+  }
+  const sal = new Map<string, string | null>();
+  for (let i = 0; i < custIds.length; i += 80) {
+    const chunk = custIds.slice(i, i + 80);
+    const found = await all<{ id: string; salutation: string | null }>(db, `SELECT id, salutation FROM customers WHERE id IN (${chunk.map(() => "?").join(",")})`, ...chunk).catch(() => []);
+    found.forEach((x) => sal.set(x.id, x.salutation));
+  }
+  const segBy = new Map<string, typeof segs>();
+  segs.forEach((g) => { const l = segBy.get(g.case_id) || []; l.push(g); segBy.set(g.case_id, l); });
+  for (const r of rows) {
+    const list = segBy.get(String(r.id)) || [];
+    const c = (iata: unknown) => (iata ? apCountry.get(String(iata).toUpperCase()) || "" : "");
+    const kind = String(r.case_kind || "export");
+    let origin = c(r.origin_airport) || c(list[0]?.origin) || (kind === "export" || kind === "domestic" ? "VN" : "");
+    let dest = c(r.destination_airport) || "";
+    const tplCode = String(r.destination_code || "").toUpperCase();
+    if (!dest) dest = tplCode && tplCode !== "XX" ? tplCode : "";
+    if (kind === "import" && !dest) dest = "VN";
+    if (!origin && kind === "import" && tplCode && tplCode !== "VN" && tplCode !== "XX") origin = tplCode;
+    // Khứ hồi: có chặng bay quay về nước đi ban đầu.
+    const firstOrigin = c(list[0]?.origin);
+    const roundTrip = list.length >= 2 && Boolean(firstOrigin) && list.slice(1).some((g) => c(g.destination) === firstOrigin);
+    r.route_from = origin || null;
+    r.route_to = dest || null;
+    r.round_trip = roundTrip ? 1 : 0;
+    const s = sal.get(String(r.customer_id || ""));
+    r.customer_salutation = s === "mr" || s === "ms" ? s : guessSalutation(String(r.customer_name || ""));
+  }
+}
+
 async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): Promise<void> {
   if (!rows.length) return;
   await ensurePetCodes(db); // v1.54
@@ -455,6 +517,7 @@ cases.get("/", async (c) => {
   }
   await attachPrimaryOwners(c.env.DB, rows);
   await attachCasePets(c.env.DB, rows);
+  await attachCardMeta(c.env.DB, rows).catch(() => null); // v1.55
   if (rows.length && hiddenOnly) {
     const ids = rows.map((r) => String(r.id));
     const hidRows = await all<{ case_id: string; hidden_at: string; reason: string | null; hidden_by_name: string | null }>(

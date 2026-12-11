@@ -169,6 +169,19 @@ customers.get("/", async (c) => {
     ...(allowed || []),
   );
   const presented = (rows as Record<string, unknown>[]).map((r) => presentCustomer(r));
+  // v1.55: thẻ khách hiện từng bé (bấm vào mở bé) với mã bé: chip (4 số cuối) hoặc mã tạm.
+  const cids = presented.map((r) => String(r.id));
+  type PetMini = { customer_id: string; id: string; name: string; species: string | null; microchip_number: string | null; pet_code: string | null };
+  const petRows: PetMini[] = [];
+  for (let i = 0; i < cids.length; i += 80) {
+    const chunk = cids.slice(i, i + 80);
+    const sql = (code: string) => `SELECT po.customer_id, p.id, p.name, p.species, p.microchip_number${code}
+       FROM pet_owners po JOIN pets p ON p.id = po.pet_id WHERE po.customer_id IN (${chunk.map(() => "?").join(",")}) ORDER BY p.created_at`;
+    petRows.push(...await all<PetMini>(c.env.DB, sql(", p.pet_code"), ...chunk).catch(() => all<PetMini>(c.env.DB, sql(", NULL AS pet_code"), ...chunk)));
+  }
+  for (const r of presented) {
+    r.pets = petRows.filter((p) => p.customer_id === r.id).map(({ customer_id: _c, ...p }) => p);
+  }
   return c.json({ ok: true, data: redactForViewer(presented, user), counts, archived_count: archRow?.n ?? 0 });
 });
 
@@ -623,6 +636,7 @@ customers.patch("/:id", requireWrite, async (c) => {
     "owner_user_id",
     "referred_by_user_id",
     "lost_reason",
+    "salutation", // v1.55: mr / ms
   ] as const;
   const updates: string[] = [];
   const params: unknown[] = [];
@@ -658,6 +672,10 @@ customers.patch("/:id", requireWrite, async (c) => {
         return c.json({ ok: false, error: "source không hợp lệ" }, 400);
       }
       if (field === "lost_reason" && nextStatus && nextStatus !== "lost") continue;
+      if (field === "salutation" && !("salutation" in existing)) continue; // chưa chạy migration 0035
+      if (field === "salutation" && body.salutation && !["mr", "ms"].includes(String(body.salutation))) {
+        return c.json({ ok: false, error: "Danh xưng chỉ nhận MR hoặc MS" }, 400);
+      }
       updates.push(`${field} = ?`);
       const value = body[field] === "" || body[field] === undefined ? null : body[field];
       params.push(value);

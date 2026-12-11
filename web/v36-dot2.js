@@ -172,6 +172,16 @@
   }
   window.adminDataCheck = adminDataCheck;
 
+  /* v1.55: trên thẻ, bấm tên chủ → trang khách, bấm bé → trang bé (không mở ca) */
+  document.addEventListener("click", (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest("[data-pvx-pet], [data-pvx-cust]") : null;
+    if (!t) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (t.dataset.pvxPet) openPet(t.dataset.pvxPet).catch(showError);
+    else if (t.dataset.pvxCust) openCustomer(t.dataset.pvxCust).catch(showError);
+  }, true);
+
   /* ---------------- gắn vào ứng dụng ---------------- */
   function wrap(name, after) {
     const orig = window[name];

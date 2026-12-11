@@ -661,6 +661,11 @@ function openCustomerEdit(c) {
   openModal("Sửa thông tin khách", `
     <form id="fCust" class="form-grid">
       <label>Họ tên<input name="full_name" value="${esc(c.full_name)}" required /></label>
+      <label>Danh xưng (hiện trên thẻ)<select name="salutation">
+        <option value="" ${!c.salutation ? "selected" : ""}>Tự đoán theo tên</option>
+        <option value="mr" ${c.salutation === "mr" ? "selected" : ""}>MR (anh / ông)</option>
+        <option value="ms" ${c.salutation === "ms" ? "selected" : ""}>MS (chị / cô / bà)</option>
+      </select></label>
       <label>Trạng thái<select name="status">${opt(L.custStatus, c.status)}</select></label>
       <label>Điện thoại<input name="phone" value="${esc(c.phone || "")}" /></label>
       <label>Email<input name="email" type="email" value="${esc(c.email || "")}" /></label>

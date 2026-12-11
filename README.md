@@ -30,6 +30,16 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.55: thẻ ca kiểu mới (cờ nước, MR/MS, từng bé bấm riêng)
+
+- Thẻ ca: cột trái là cờ nước xuất → mũi tên ↓ (⇅ nếu khứ hồi) → cờ nước nhập; cột phải "MR./MS. Tên chủ" rồi từng bé "– tên · *4 số cuối chip" (hoặc mã tạm BE-xxxx).
+- Bấm tên chủ → mở trang khách; bấm tên bé → mở trang bé; bấm chỗ khác trên thẻ → mở ca.
+- Nhắc nhở gọn 1 hàng, icon đứng đầu dòng (quá hạn đỏ, hôm nay cam).
+- Thẻ khách cũng dùng cùng kiểu: MR/MS + danh sách bé bấm được.
+- Khách có trường Danh xưng (MR/MS); để trống thì tự đoán theo "anh/chị/cô/chú..." trong tên.
+- Cờ lấy từ flag-icons (MIT), để trong web/flags/.
+- **Migration 0035_customer_salutation.sql** (thêm cột customers.salutation). Sw cache v25-41.
+
 ## v1.54: sơ đồ cây Khách → Ca → Bé, mã bé
 
 - **Cần chạy migration** `0034_pet_code.sql` (thêm cột `pets.pet_code`, điền BE-0001... cho bé hiện có). Code vẫn chạy nếu chưa chạy migration, chỉ chưa có mã tạm.
