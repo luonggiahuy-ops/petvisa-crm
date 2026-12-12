@@ -30,6 +30,13 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.71 — Danh bạ đối tác & người giới thiệu
+
+- Trang mới "Đối tác" (menu Thêm → Công việc; máy tính: thanh bên, nhóm Dữ liệu): thêm / sửa / gỡ / khôi phục người giới thiệu nguồn khách, phòng khám thú y, đại lý / CTV, hãng bay / đại lý vé, vận chuyển / cargo… kèm SĐT, Zalo, công ty, email, địa chỉ, ghi chú. Lọc theo loại, tìm theo tên / SĐT; mỗi thẻ có Gọi / Zalo, số khách đã giới thiệu và số ca.
+- "Gỡ" là ẩn khỏi danh sách (giữ liên kết khách cũ), xem lại ở mục "Đã gỡ" để khôi phục. Nút gỡ bấm 2 lần để xác nhận.
+- Form sửa khách và form nhận khách mới có ô "Người giới thiệu (danh bạ)" + nút "＋ Mới" để thêm người mới ngay tại chỗ. Trang chi tiết khách hiện "🤝 GT: tên · SĐT".
+- Dữ liệu: bảng partners + cột customers.referrer_partner_id (migration 0039, chỉ thêm). API /api/partners (đối tác có tài khoản đăng nhập không xem được).
+
 ## v1.70 — Chế độ tối (night mode)
 
 - Chọn giao diện Sáng / Tối / Theo máy: điện thoại ở menu Thêm (mục "Giao diện" trên cùng), máy tính ở cuối thanh bên trái. Lưu trên từng máy; "Theo máy" tự đổi theo cài đặt sáng / tối của điện thoại / máy tính.

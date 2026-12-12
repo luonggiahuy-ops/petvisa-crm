@@ -135,6 +135,7 @@ customers.get("/", async (c) => {
     `SELECT c.*, u.full_name AS owner_name,
             ${customerKindExpr()} AS kind,
             r.full_name AS referred_by_name,
+            (SELECT pt.name FROM partners pt WHERE pt.id = c.referrer_partner_id) AS referrer_name,
             (SELECT COUNT(*) FROM pet_owners po WHERE po.customer_id = c.id) AS pet_count,
             (SELECT COUNT(*) FROM cases cs WHERE cs.customer_id = c.id AND cs.current_stage <> 'complete' AND IFNULL(cs.is_cancelled, 0) = 0 AND cs.archived_at IS NULL AND ${CASE_NOT_HIDDEN_SQL}) AS open_case_count,
             (SELECT GROUP_CONCAT(p.name, ', ') FROM pet_owners po JOIN pets p ON p.id = po.pet_id WHERE po.customer_id = c.id) AS pet_names,
@@ -217,7 +218,9 @@ customers.get("/:id", async (c) => {
       c.env.DB,
       `SELECT c.*, u.full_name AS owner_name,
               ${customerKindExpr()} AS kind,
-              r.full_name AS referred_by_name
+              r.full_name AS referred_by_name,
+              (SELECT pt.name FROM partners pt WHERE pt.id = c.referrer_partner_id) AS referrer_name,
+              (SELECT pt.phone FROM partners pt WHERE pt.id = c.referrer_partner_id) AS referrer_phone
        FROM customers c
        LEFT JOIN users u ON u.id = c.owner_user_id
        LEFT JOIN users r ON r.id = c.referred_by_user_id
@@ -397,6 +400,9 @@ customers.post("/intake", requireWrite, async (c) => {
       ).bind(rec.id, rec.full_name, rec.email, rec.phone, rec.zalo_id, rec.facebook_psid, rec.source, rec.source_detail,
         rec.city, rec.notes, rec.status, rec.owner_user_id, rec.referred_by_user_id, now, now),
     );
+    if (cust.referrer_partner_id) {
+      statements.push(db.prepare("UPDATE customers SET referrer_partner_id = ? WHERE id = ?").bind(String(cust.referrer_partner_id), rec.id));
+    }
     audit.push({ action: "create", entityType: "customer", entityId: customerId, summary: `Thêm khách mới ${fullName}`, after: rec });
   }
 
@@ -617,6 +623,9 @@ customers.post("/", requireWrite, async (c) => {
     record.created_at,
     record.updated_at,
   );
+  if (body.referrer_partner_id) {
+    await run(c.env.DB, "UPDATE customers SET referrer_partner_id = ? WHERE id = ?", String(body.referrer_partner_id), id).catch(() => undefined);
+  }
   await writeAudit(c.env.DB, {
     user,
     action: "create",
@@ -668,6 +677,7 @@ customers.patch("/:id", requireWrite, async (c) => {
     "status",
     "owner_user_id",
     "referred_by_user_id",
+    "referrer_partner_id", // v1.71: người giới thiệu trong danh bạ đối tác
     "lost_reason",
     "salutation", // v1.55: mr / ms
   ] as const;
