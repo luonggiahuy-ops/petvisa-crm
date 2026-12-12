@@ -33,3 +33,11 @@
 button.is-armed { background: #b42318 !important; color: #fff !important; }
 .pvt-del-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; padding-top: 14px; border-top: 1px dashed var(--line, #eadfd4); }
 .pvt-del-zone .danger { color: #b42318; border-color: rgba(180, 35, 24, .35); }
+
+/* v1.72: thanh nhắc bật thông báo */
+.pv-pushbar { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--card-strong, #fff); border: 1px solid rgba(194, 65, 12, .3); box-shadow: 0 12px 30px rgba(60, 30, 10, .18); animation: pvPushIn .25s ease; }
+.pv-pushbar-ic { font-size: 24px; }
+.pv-pushbar p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink, #2b1d12); }
+.pv-pushbar-acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+@media (min-width: 1024px) { .pv-pushbar { left: auto; right: 24px; bottom: 24px; width: 380px; } }
+@keyframes pvPushIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
