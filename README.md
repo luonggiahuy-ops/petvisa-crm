@@ -37,6 +37,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - Khách đang có ca chưa xong: nút chính là "Xem ca <mã>"; ca đã hoàn tất / huỷ mới hiện "Tạo ca".
 - Dưới tên khách: "Đi cùng: …" và "Uỷ quyền mang hộ: …" lấy từ hộ chiếu người đi cùng. Hộ chiếu có thêm vai trò "Người được uỷ quyền mang hộ" (migration 0037: cột is_proxy).
 - Trang chi tiết khách / bé: cuộn xuống thì tên hiện trên thanh đầu.
+- Chấm nhân viên (thẻ ca, thẻ khách, chat): viết tắt bằng phụ âm đầu của chữ cuối trong tên (Huy → H, Thảo → Th, Nghĩa → Ng).
 
 ## v1.66 — Trang Bé, trang bé, trang khách gọn trên điện thoại
 

@@ -139,7 +139,7 @@
     const pets = Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : `<div class="pvx-wide pvk-nopet">${Number(r.pet_count || 0) ? esc(r.pet_names || "") : "Chưa có bé"}</div>`;
     const col = r.owner_user_id && typeof pvStaffColor === "function" ? pvStaffColor(r.owner_user_id) : "#c2410c";
     const dot = isPartner() ? "" : r.owner_name
-      ? `<span class="pvx-staff" title="Phụ trách: ${esc(r.owner_name)}" role="img" aria-label="Phụ trách: ${esc(r.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${esc(initials(r.owner_name))}</span></span>`
+      ? `<span class="pvx-staff" title="Phụ trách: ${esc(r.owner_name)}" role="img" aria-label="Phụ trách: ${esc(r.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${esc(pvStaffInitials(r.owner_name))}</span></span>`
       : `<span class="pvx-staff" title="Chưa giao người phụ trách" role="img" aria-label="Chưa giao"><span class="pvx-sdot is-none">?</span></span>`;
     const n = Number(r.open_case_count || 0);
     return `<article class="pv18-card pvx-card pvk-card" data-cust-row="${esc(r.id)}">

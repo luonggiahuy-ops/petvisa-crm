@@ -26,7 +26,7 @@
     if (KIND_ICON[kind]) return `<span class="pvc-av is-kind">${KIND_ICON[kind]}</span>`;
     let h = 0; for (const ch of String(name || "?")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const colors = typeof AVATAR_COLORS !== "undefined" ? AVATAR_COLORS : ["#c2410c", "#2d5f8a", "#2f7a4f", "#7c3aed"];
-    return `<span class="pvc-av" style="--av:${colors[h % colors.length]}">${esc(typeof initials === "function" ? initials(name) : String(name || "?").slice(0, 2))}</span>`;
+    return `<span class="pvc-av" style="--av:${colors[h % colors.length]}">${esc(typeof pvStaffInitials === "function" ? pvStaffInitials(name) : String(name || "?").slice(0, 2))}</span>`;
   };
   function linkify(text) {
     let out = esc(text || "");

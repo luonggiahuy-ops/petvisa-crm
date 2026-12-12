@@ -40,6 +40,19 @@ function initials(name) {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+/* v1.67: viết tắt tên nhân viên = phụ âm đầu (1–2 chữ) của chữ cuối trong tên: Huy → H, Thảo → Th, Nghĩa → Ng, Anh → A */
+function pvStaffInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const w = parts[parts.length - 1];
+  const base = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d");
+  const m = base.match(/^[^aeiouyAEIOUY]+/);
+  let n = m ? Math.min(2, m[0].length) : 1;
+  if (n === 2 && /^[Qq]$/.test(base[0]) === false && !/^(th|nh|ng|ch|tr|ph|kh|gh|gi|qu)/i.test(base)) n = 1;
+  const pick = [...w].slice(0, n).join("");
+  return pick.charAt(0).toUpperCase() + pick.slice(1).toLowerCase();
+}
+window.pvStaffInitials = pvStaffInitials;
 function avatarColor(name) {
   const s = String(name || "");
   let h = 0;
