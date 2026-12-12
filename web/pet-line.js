@@ -136,19 +136,51 @@
     receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
     wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     seat: '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>',
+    translate: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    cake: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/>',
+    box: '<path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
     doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   };
-  /* nhóm giấy tờ theo bé (thứ tự hiển thị) và theo khách */
+  /* nhóm giấy tờ (thứ tự hiển thị). Nhận theo mã mục, không khớp thì đoán theo tên giấy tờ. */
   const PET_GROUPS = [
-    ["chip", "Microchip", ["microchip_cert", "microchip_recommended"]],
-    ["syringe", "Tiêm phòng dại", ["rabies_cert", "vaccine_book", "foreign_rabies_cert"]],
-    ["tube", "Xét nghiệm kháng thể (titer)", ["titer_report", "rnatt_report"]],
-    ["steth", "Giấy sức khỏe", ["health_cert", "health_cert_unaccompanied"]],
-    ["stamp", "Xác nhận cơ quan thú y", ["authority_endorsement"]],
-    ["camera", "Ảnh của bé", ["pet_photo"]],
+    ["chip", "Microchip", ["microchip_cert", "microchip_recommended", "imp_microchip"], /chip/i],
+    ["syringe", "Tiêm phòng dại", ["rabies_cert", "vaccine_book", "foreign_rabies_cert", "imp_vaccine_book"], /tiêm|vắc|vac?xin|vaccin|dại|rabies/i],
+    ["tube", "Xét nghiệm kháng thể (titer)", ["titer_report", "rnatt_report"], /titer|kháng thể|rnatt|favn|xét nghiệm/i],
+    ["steth", "Giấy sức khỏe", ["health_cert", "health_cert_unaccompanied", "imp_health_cert"], /sức khỏe|sức khoẻ|health/i],
+    ["stamp", "Kiểm dịch / xác nhận cơ quan thú y", ["authority_endorsement", "imp_kiem_dich"], /kiểm dịch|cơ quan|chi cục|endorse|thú y nhà nước|khai báo nhập/i],
+    ["shield", "Giấy phép nhập khẩu", [], /giấy phép|permit|cấp phép/i],
+    ["globe", "Biên nhận CDC / khai báo nước đến", ["cdc_receipt"], /cdc|khai báo online|pre-?notification/i],
+    ["translate", "Dịch thuật / công chứng", ["translation"], /dịch|công chứng|translat|notar/i],
+    ["plane", "Yêu cầu hãng bay / lồng vận chuyển", ["airline_requirements"], /hãng bay|airline|lồng|crate|iata/i],
+    ["cake", "Giấy chứng minh tuổi", ["age_proof"], /tuổi|ngày sinh|age/i],
+    ["camera", "Ảnh của bé", ["pet_photo"], /ảnh|hình|photo/i],
   ];
-  const OWNER_KEYS = { owner_passport: ["passport", "Hộ chiếu ba mẹ"], owner_ticket: ["ticket", "Vé máy bay ba mẹ"], owner_declaration: ["pen", "Tờ khai ba mẹ ký"] };
-  const KNOWN = new Set(PET_GROUPS.flatMap((g) => g[2]).concat(Object.keys(OWNER_KEYS)));
+  const OWNER_GROUPS = [
+    ["passport", "Hộ chiếu / giấy tờ tùy thân ba mẹ", ["owner_passport", "imp_parent_id"], /hộ chiếu|tùy thân|tuỳ thân|cccd|căn cước|passport/i],
+    ["ticket", "Vé máy bay ba mẹ", ["owner_ticket", "imp_ticket"], /vé máy bay|vé bay|e-?ticket|boarding/i],
+    ["pen", "Tờ khai / giấy ba mẹ ký", ["owner_declaration", "personal_pet_confirm"], /ba mẹ ký|tờ khai|cam kết|declaration|phi thương mại/i],
+  ];
+  const DOC_GROUP = ["doc", "Giấy khác", [], null];
+  const groupCache = new Map();
+  /** trả [ic, nhãn nhóm, owner?] cho 1 mục giấy tờ */
+  function classify(x) {
+    const ck = `${x.k}|${x.l}`;
+    if (groupCache.has(ck)) return groupCache.get(ck);
+    let out = null;
+    for (const g of OWNER_GROUPS) if (g[2].includes(x.k)) { out = [g, true]; break; }
+    if (!out) for (const g of PET_GROUPS) if (g[2].includes(x.k)) { out = [g, false]; break; }
+    const lab = String(x.l || "");
+    if (!out) for (const g of OWNER_GROUPS) if (g[3].test(lab)) { out = [g, true]; break; }
+    if (!out && /ba mẹ|chủ nuôi|của chủ/i.test(lab)) out = [OWNER_GROUPS[2], true];
+    if (!out) for (const g of PET_GROUPS) if (g[3] && g[3].test(lab)) { out = [g, false]; break; }
+    if (!out) out = [DOC_GROUP, false];
+    groupCache.set(ck, out);
+    return out;
+  }
+  const isOwnerItem = (x) => classify(x)[1];
   const ST_TXT = { done: "Xong", recv: "Đã nhận, chờ kiểm tra", todo: "Chưa có", over: "Quá hạn" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
@@ -177,40 +209,41 @@
     out.push(icon("receipt", quoted ? "done" : "todo", "Báo giá", quoted && r.quote_date ? `ngày ${String(r.quote_date).slice(0, 10)}` : ""));
     const dep = r.deposit_status === "paid_full" ? "done" : r.deposit_status === "deposited" ? "recv" : "todo";
     out.push(icon("wallet", dep, "Thanh toán", "", dep === "done" ? "Đã thanh toán đủ" : dep === "recv" ? "Đã cọc, chưa đủ" : "Chưa cọc"));
-    for (const k of Object.keys(OWNER_KEYS)) {
-      const [ic, lab] = OWNER_KEYS[k];
-      let st = stateOf(items.filter((x) => x.k === k), travel);
-      if (k === "owner_ticket") {
+    for (const g of OWNER_GROUPS) {
+      const [ic, lab] = g;
+      let st = stateOf(items.filter((x) => classify(x)[0] === g), travel);
+      if (ic === "ticket") {
         if (r.ticket_issued_at || r.owner_ticket_ref) st = "done";
         if (!st && r.case_kind !== "domestic") st = "todo";
       }
-      if (st) out.push(icon(ic, st, lab, k === "owner_ticket" && r.owner_ticket_ref ? `mã ${r.owner_ticket_ref}` : ""));
+      if (st) out.push(icon(ic, st, lab, ic === "ticket" && r.owner_ticket_ref ? `mã ${r.owner_ticket_ref}` : ""));
     }
     if (r.case_kind !== "domestic" || r.pet_space_ref) {
       out.push(icon("seat", r.pet_space_ref ? "done" : "todo", "Chỗ cho bé trên chuyến bay", r.pet_space_ref ? `mã ${r.pet_space_ref}` : ""));
     }
     return `<span class="pvr pvr-owner">${out.join("")}</span>`;
   }
-  /* biểu tượng của từng bé: chip, tiêm dại, xét nghiệm, giấy sức khỏe, kiểm dịch, ảnh, giấy khác */
-  function pvReqPetHtml(r, pet) {
+  function petItems(r, pet) {
     const all = Array.isArray(r.req_items) ? r.req_items : [];
     const pets = Array.isArray(r.pets) ? r.pets : [];
     const isPrimary = pet && (pet.role === "primary" || pets.length <= 1);
-    const mine = all.filter((x) => (x.p ? x.p === pet.id : isPrimary) && !OWNER_KEYS[x.k]);
+    return all.filter((x) => (x.p ? x.p === pet.id : isPrimary) && !isOwnerItem(x));
+  }
+  /* biểu tượng của từng bé: mỗi nhóm giấy tờ 1 biểu tượng riêng đúng mục đích */
+  function pvReqPetHtml(r, pet) {
+    const mine = petItems(r, pet);
     const travel = r.travel_date || r.earliest_flight || "";
     const out = [];
-    for (const [ic, lab, keys] of PET_GROUPS) {
-      let st = stateOf(mine.filter((x) => keys.includes(x.k)), travel);
+    for (const g of PET_GROUPS.concat([DOC_GROUP])) {
+      const [ic, lab] = g;
+      const gi = mine.filter((x) => classify(x)[0] === g);
+      let st = stateOf(gi, travel);
       if (ic === "chip") st = pet.microchip_number ? "done" : (st || "todo"); // chip luôn hiện
       if (ic === "camera" && !st && pet.photo_id) st = "done";
       if (ic === "camera" && pet.photo_id && st && st !== "done") st = "recv";
-      if (st) out.push(icon(ic, st, lab, ic === "chip" && pet.microchip_number ? `số ${pet.microchip_number}` : ""));
-    }
-    const other = mine.filter((x) => !KNOWN.has(x.k) && x.s !== "not_applicable");
-    if (other.length) {
-      const st = stateOf(other, travel);
-      const left = other.filter((x) => x.s !== "verified").map((x) => x.l);
-      out.push(icon("doc", st, `Giấy khác (${other.length})`, left.length ? `còn: ${left.slice(0, 3).join(", ")}${left.length > 3 ? "…" : ""}` : ""));
+      if (!st) continue;
+      const label = g === DOC_GROUP ? gi.map((x) => x.l).join(", ") || lab : lab;
+      out.push(icon(ic, st, label, ic === "chip" && pet.microchip_number ? `số ${pet.microchip_number}` : ""));
     }
     return out.length ? `<span class="pvr pvr-pet">${out.join("")}</span>` : "";
   }
@@ -219,30 +252,19 @@
     return `<div class="pvr-legend">
       <p><b>Màu:</b> ${icon("syringe", "todo", "Ví dụ", "")} chưa có · ${icon("syringe", "recv", "Ví dụ", "")} đã nhận, chờ kiểm tra · ${icon("syringe", "done", "Ví dụ", "")} xong · ${icon("syringe", "over", "Ví dụ", "")} quá hạn</p>
       <h4>Của khách (dòng dưới tên chủ)</h4>
-      <ul class="pvr-owner">${row("receipt", "Báo giá")}${row("wallet", "Thanh toán (cam: đã cọc, xanh: đã đủ)")}${row("passport", "Hộ chiếu ba mẹ")}${row("ticket", "Vé máy bay ba mẹ")}${row("pen", "Tờ khai ba mẹ ký")}${row("seat", "Chỗ cho bé trên chuyến bay")}</ul>
-      <h4>Của từng bé (dưới tên bé)</h4>
-      <ul>${PET_GROUPS.map(([ic, lab]) => row(ic, lab)).join("")}${row("doc", "Giấy khác theo nước đến")}</ul>
-      <p class="small muted">Chỉ hiện giấy tờ mà nước đến yêu cầu. Rê chuột (hoặc chạm trên điện thoại) vào biểu tượng để xem chi tiết.</p>
+      <ul class="pvr-owner">${row("receipt", "Báo giá")}${row("wallet", "Thanh toán (cam: đã cọc, xanh: đã đủ)")}${OWNER_GROUPS.map(([ic, lab]) => row(ic, lab)).join("")}${row("seat", "Chỗ cho bé trên chuyến bay")}</ul>
+      <h4>Của từng bé (cạnh tên bé)</h4>
+      <ul>${PET_GROUPS.map(([ic, lab]) => row(ic, lab)).join("")}${row("doc", "Giấy khác (rê chuột xem tên)")}</ul>
+      <p class="small muted">Chỉ hiện giấy tờ mà nước đến yêu cầu. Bấm vào bé hoặc tên chủ để xem tên từng giấy tờ, đổi trạng thái và tải tệp lên.</p>
     </div>`;
   }
   root.pvReqLegendHtml = pvReqLegendHtml;
-  /* v1.59: dùng cho bảng xem nhanh / trang bé */
-  function groupOfKey(k) {
-    if (OWNER_KEYS[k]) return { ic: OWNER_KEYS[k][0], label: OWNER_KEYS[k][1], owner: true };
-    const g = PET_GROUPS.find((x) => x[2].includes(k));
-    return g ? { ic: g[0], label: g[1], owner: false } : { ic: "doc", label: "Giấy khác", owner: false };
-  }
-  root.pvReqGroupOf = groupOfKey;
+  /* dùng cho bảng xem nhanh / trang bé */
+  root.pvReqGroupOf = (k, l) => { const [g, owner] = classify({ k, l: l || "" }); return { ic: g[0], label: g[1], owner }; };
   root.pvReqIcon = (ic, st, label, extra) => icon(ic, st || "todo", label || "", extra || "");
   root.pvReqItemState = (x, travel) => stateOf([x], travel) || "todo";
-  root.pvReqPetItems = (r, pet) => {
-    const all = Array.isArray(r.req_items) ? r.req_items : [];
-    const pets = Array.isArray(r.pets) ? r.pets : [];
-    const isPrimary = pet && (pet.role === "primary" || pets.length <= 1);
-    return all.filter((x) => (x.p ? x.p === pet.id : isPrimary) && !OWNER_KEYS[x.k]);
-  };
-  root.pvReqOwnerItems = (r) => (Array.isArray(r.req_items) ? r.req_items : []).filter((x) => OWNER_KEYS[x.k])
-    .filter((x, i, arr) => arr.findIndex((y) => y.k === x.k) === i || x.s !== "not_applicable");
+  root.pvReqPetItems = petItems;
+  root.pvReqOwnerItems = (r) => (Array.isArray(r.req_items) ? r.req_items : []).filter(isOwnerItem);
   root.pvReqOwnerHtml = pvReqOwnerHtml;
   root.pvReqPetHtml = pvReqPetHtml;
 })(typeof window !== "undefined" ? window : this);

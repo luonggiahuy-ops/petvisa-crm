@@ -231,3 +231,12 @@
 .pv-tree-pet .pvr { margin-left: 6px; vertical-align: middle; }
 .pv-tree-pet .pvr-i { width: 19px; height: 19px; }
 .pv-tree-pet .pvr-i svg { width: 12px; height: 12px; }
+.pvq-up { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 9px; cursor: pointer; font-size: 12.5px; font-weight: 700; flex: none; border: 1px solid rgba(45, 95, 138, .35); background: #eef4fa; color: #2d5f8a; margin: 0; }
+.pvq-up.is-busy { opacity: .6; pointer-events: none; }
+.pvq-files { font-size: 12px; color: #2d5f8a; font-weight: 700; white-space: nowrap; }
+/* v1.61: Admin giao ca */
+.pva-give { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pva-give-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; box-shadow: none; text-align: left; cursor: pointer; }
+.pva-give-btn:hover { background: #fff1e6; border-color: rgba(194, 65, 12, .35); }
+.pva-give-btn b { color: var(--heading); }
+.pva-give-btn small { color: #8a6f5a; }

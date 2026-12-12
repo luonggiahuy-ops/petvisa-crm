@@ -7,7 +7,7 @@
   "use strict";
   const POLL_OPEN_MS = 3000;
   const POLL_BG_MS = 8000;
-  const CASE_RE = /\b(HS\d{6}-\d{2,3}\d[A-Z]{3}|PV-\d{4}-\d{4})\b/g;
+  const CASE_RE = /\b((?:HS|BG)\d{6}-\d{2,4}(?:\d(?:CHO|MEO|MIX))?|PV-\d{4}-\d{4})\b/g;
   const KIND_ICON = { company: "🏢", group: "👥", case: "✈️" };
 
   const back = (iso, ms) => new Date(new Date(iso).getTime() - ms).toISOString();
@@ -190,7 +190,7 @@
       <div class="pvc-body pvc-msgs" id="pvcMsgs"><p class="pvc-empty">Đang tải…</p></div>
       <form class="pvc-compose" id="pvcForm">
         <label class="pvc-ib pvc-attach" title="Gửi ảnh / tệp" aria-label="Gửi ảnh / tệp">📎<input type="file" id="pvcFile" hidden accept="image/*,.pdf,.doc,.docx,.heic" /></label>
-        <textarea id="pvcText" rows="1" placeholder="Nhắn tin… (gõ mã ca HS… để gắn ca)" aria-label="Nội dung tin nhắn"></textarea>
+        <textarea id="pvcText" rows="1" placeholder="Nhắn tin… (gõ mã ca HS… / BG… để gắn ca)" aria-label="Nội dung tin nhắn"></textarea>
         <button type="submit" class="primary pvc-send" aria-label="Gửi">➤</button>
       </form>`;
     const form = $("pvcForm");

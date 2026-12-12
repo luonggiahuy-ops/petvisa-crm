@@ -22,7 +22,35 @@ function pvCanClaimCase(c) {
   if (c.primary_owner_id) return false;
   return ["admin", "sales", "document_staff"].includes(role());
 }
+/* v1.61: Admin không "nhận ca" cho mình mà "giao ca" cho nhân viên; người khác vẫn tự nhận ca */
+function pvClaimLabel() { return pvIsAdmin() ? "Giao ca" : "Nhận ca"; }
+/** Giao khách (lead chưa có ca) cho nhân viên: đặt nhân viên phụ trách khách. */
+function pvGiveCustomer(id) {
+  return pvGivePick("Giao khách cho nhân viên", async (uid) => {
+    const r = await post("/api/customers/bulk-assign", { ids: [id], owner_user_id: uid });
+    if (r.data && r.data.skipped && r.data.skipped.length) throw new Error(r.data.skipped[0].error || "Không giao được");
+    return r;
+  });
+}
+function pvGivePick(title, doAssign) {
+  return new Promise((resolve) => {
+    const staff = (state.staff || []).filter((u) => u.is_active !== 0 && (u.user_kind || "internal") === "internal" && u.role !== "viewer" && (u.signup_status || "approved") === "approved");
+    const order = { sales: 0, document_staff: 1, operation: 2, admin: 3, accountant: 4 };
+    staff.sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || String(a.name).localeCompare(String(b.name), "vi"));
+    openModal(title, `<p class="small muted">Chọn nhân viên. Người được giao nhận thông báo ngay.</p>
+      <div class="pva-give">${staff.map((u) => `<button type="button" class="pva-give-btn" data-uid="${esc(u.id)}"><b>${esc(u.name)}</b><small>${esc(pvRoleName(u.role))}</small></button>`).join("") || `<p class="empty">Chưa có nhân viên.</p>`}</div>`);
+    $("modalBody").querySelectorAll("[data-uid]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { const r = await doAssign(b.dataset.uid); closeModal(); toast(`Đã giao cho ${b.querySelector("b").textContent}`); resolve(r); }
+      catch (err) { b.disabled = false; modalError(err); }
+    }));
+  });
+}
+function pvGiveCase(id) {
+  return pvGivePick("Giao ca cho nhân viên", (uid) => patch(`/api/cases/${id}/primary-owner`, { user_id: uid }));
+}
 async function pvClaimCase(id) {
+  if (pvIsAdmin()) return pvGiveCase(id);
   const r = await post(`/api/cases/${id}/claim`);
   toast(r.data && r.data.already ? "Bạn đã là phụ trách chính của ca này" : "Đã nhận ca");
   return r;
@@ -79,7 +107,7 @@ function pvRenderCaseOwners(c) {
     ? pvPerson(c.primary_owner_id, c.primary_owner_name)
     : `<span class="pva-none">Chưa nhận</span>`;
   box.innerHTML = `<div class="pva-head">${ico("user", 15)} <strong>Phụ trách</strong>
-      <span class="pva-head-acts">${claim ? `<button type="button" class="primary small" id="pvaCaseClaim">Nhận ca</button>` : ""}${can ? `<button type="button" class="secondary small pva-edit" id="pvaCaseEdit">Đổi phụ trách</button>` : ""}</span></div>
+      <span class="pva-head-acts">${claim ? `<button type="button" class="primary small" id="pvaCaseClaim">${pvClaimLabel()}</button>` : ""}${can ? `<button type="button" class="secondary small pva-edit" id="pvaCaseEdit">Đổi phụ trách</button>` : ""}</span></div>
     <div class="pva-people">
       <span class="pva-p pva-primary"><small>Phụ trách chính</small>${prim}</span>
       <span class="pva-p"><small>Sales</small>${pvPerson(c.owner_sales_id, c.owner_sales_name)}</span>
@@ -220,3 +248,6 @@ function pvBulkAssign(kind, ids, done) {
 
 window.pvCanClaimCase = pvCanClaimCase;
 window.pvClaimCase = pvClaimCase;
+window.pvClaimLabel = pvClaimLabel;
+window.pvGiveCase = pvGiveCase;
+window.pvGiveCustomer = pvGiveCustomer;

@@ -142,7 +142,7 @@
       : esc(r.customer_name || "");
     const sub = r.kind === "case" ? [r.case_number, r.customer_name].filter(Boolean).map(esc).join(" · ") : esc(pvSourceShort(r) || "Khách mới");
     const acts = [
-      canClaim ? `<button type="button" class="pvt-btn claim" data-claim="${esc(r.kind)}:${esc(r.id)}" title="Nhận lead này" aria-label="Nhận lead ${esc(r.customer_name || r.case_number || "")}">${ico("hand", 15)}<span>Nhận</span></button>` : "",
+      canClaim ? `<button type="button" class="pvt-btn claim" data-claim="${esc(r.kind)}:${esc(r.id)}" title="${typeof pvIsAdmin === "function" && pvIsAdmin() ? "Giao lead này cho nhân viên" : "Nhận lead này"}" aria-label="${typeof pvIsAdmin === "function" && pvIsAdmin() ? "Giao" : "Nhận"} lead ${esc(r.customer_name || r.case_number || "")}">${ico("hand", 15)}<span>${typeof pvIsAdmin === "function" && pvIsAdmin() ? "Giao" : "Nhận"}</span></button>` : "",
       callBtn(r),
       zaloBtn(r),
     ].join("");
@@ -364,8 +364,13 @@
       const [kind, id] = b.dataset.claim.split(":");
       b.disabled = true;
       try {
-        await post("/api/today/claim", kind === "case" ? { case_id: id } : { customer_id: id });
-        toast("Đã nhận lead");
+        if (typeof pvIsAdmin === "function" && pvIsAdmin()) { /* v1.61: Admin giao lead cho nhân viên */
+          b.disabled = false;
+          await (kind === "case" ? pvGiveCase(id) : pvGiveCustomer(id));
+        } else {
+          await post("/api/today/claim", kind === "case" ? { case_id: id } : { customer_id: id });
+          toast("Đã nhận lead");
+        }
       } catch (err) {
         toast(err.message);
       }

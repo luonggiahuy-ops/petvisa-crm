@@ -196,7 +196,7 @@
       return `<button type="button" class="pvl-ownerbtn" data-ownerpick="${esc(r.id)}" aria-haspopup="listbox" title="Bấm để đổi người phụ trách">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa giao")}</span><span class="pvl-stage-chev">${ico("chevron-down", 12)}</span></button>`;
     }
     if (typeof pvCanClaimCase === "function" && pvCanClaimCase(r)) {
-      return `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} Nhận ca</button>`;
+      return `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} ${typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca"}</button>`;
     }
     return `<span class="pvl-ownertxt">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
   }
@@ -350,7 +350,7 @@
       btn(ico("folder", 17), "Chi tiết", `<button type="button" class="pv18-act" data-act="open" data-id="${esc(r.id)}" %L>`, false) + "</button>",
     ];
     if (typeof pvCanClaimCase === "function" && pvCanClaimCase(r)) {
-      parts.push(btn(ico("user", 17), "Nhận ca", `<button type="button" class="pv18-act claim" data-act="claim" data-id="${esc(r.id)}" %L>`, false) + "</button>");
+      parts.push(btn(ico("user", 17), typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca", `<button type="button" class="pv18-act claim" data-act="claim" data-id="${esc(r.id)}" %L>`, false) + "</button>");
     }
     if (canStage()) {
       /* v1.47: nút ghi tên bước tiếp theo; danh sách đủ các bước vẫn ở menu "..." (Chuyển giai đoạn). */
@@ -440,7 +440,7 @@
     const canClaim = typeof pvCanClaimCase === "function" && pvCanClaimCase(r);
     const stageOk = canStage() && r.stage !== "complete" && !Number(r.is_cancelled || 0) && suggestStages(r.stage).length;
     if (canClaim) {
-      return `<button type="button" class="pv18-act claim primary-act" data-act="claim" data-id="${esc(r.id)}" aria-label="Nhận ca ${who}" title="Nhận ca">${ico("user", 17)}<span>Nhận ca</span></button>`;
+      return `<button type="button" class="pv18-act claim primary-act" data-act="claim" data-id="${esc(r.id)}" aria-label="${typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca"} ${who}" title="${typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca"}">${ico("user", 17)}<span>${typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca"}</span></button>`;
     }
     if (stageOk) {
       const nx = nextStageText(r);
@@ -1066,7 +1066,7 @@
     const items = [
       { label: "Gọi", act: "call", href: tel || "", disabled: !tel, icon: "phone" },
       { label: "Zalo", act: "zalo", href: z || "", disabled: !z, icon: "message" },
-      { label: "Nhận ca", act: "claim", disabled: !canClaim, icon: "user" },
+      { label: typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca", act: "claim", disabled: !canClaim, icon: "user" },
       { label: "Chuyển giai đoạn", act: "stage", disabled: !stageOk, icon: "arrow" },
       { label: "Thêm ghi chú", act: "note", disabled: !canWrite() || Boolean(r.archived_at), icon: "note" },
       { label: "Mở checklist", act: "check", icon: "checklist" },

@@ -1,16 +1,16 @@
 /**
- * v1.52: mã ca HSYYMMDD-XXYZZZ
- *   HS      = hồ sơ
+ * Mã ca (v1.61): HSYYMMDD-XX hoặc BGYYMMDD-XX
+ *   HS      = hồ sơ (chưa có báo giá)
+ *   BG      = đã có báo giá (đã phát hành báo giá hoặc đã có số tiền / ngày báo giá)
  *   YYMMDD  = ngày tạo ca (giờ Việt Nam)
- *   XX      = số thứ tự hồ sơ trong tháng (01, 02, ...; quá 99 thì thành 3 chữ số)
- *   Y       = số bé trong ca (tối đa hiển thị 9)
- *   ZZZ     = CHO (toàn chó), MEO (toàn mèo), MIX (lẫn loài hoặc có loài khác)
- * Phần HSYYMMDD-XX cố định từ lúc tạo; Y và ZZZ tự đổi khi thêm / bớt bé.
+ *   XX      = số thứ tự hồ sơ trong tháng (01, 02, ...; quá 99 thành 3 chữ số), dùng chung cho HS và BG
+ * Bỏ hậu tố số bé + loài (1CHO / 2MIX...) của bản v1.52; mã cũ có hậu tố vẫn đọc được và tự chuẩn hoá.
  */
 import { all, first, run } from "./db";
 import { newId, nowIso } from "./ids";
 
-export const CASE_NUMBER_RE = /^HS(\d{6})-(\d{2,})(\d)(CHO|MEO|MIX)$/;
+/** nhóm: 1 = HS|BG, 2 = YYMMDD, 3 = XX, 4 = hậu tố cũ (nếu có) */
+export const CASE_NUMBER_RE = /^(HS|BG)(\d{6})-(\d{2,}?)(\d(?:CHO|MEO|MIX))?$/;
 
 /** yyMMdd theo giờ Việt Nam. */
 export function vnYmd(iso?: string | null): string {
@@ -32,37 +32,46 @@ export function petCountDigit(n: number): string {
   return String(Math.max(1, Math.min(9, Math.round(n) || 1)));
 }
 
-/** Phần cố định "HSYYMMDD-XX" của một mã mới, hoặc null nếu là mã kiểu cũ. */
-export function caseNumberBase(num: string | null | undefined): string | null {
+/** Phần "YYMMDD-XX" của mã kiểu mới (HS hoặc BG, có hay không hậu tố cũ), hoặc null nếu là mã PV-... */
+export function caseNumberCore(num: string | null | undefined): string | null {
   const m = CASE_NUMBER_RE.exec(String(num || ""));
-  return m ? `HS${m[1]}-${m[2]}` : null;
+  return m ? `${m[2]}-${m[3]}` : null;
+}
+/** Giữ tên cũ cho chỗ khác đang dùng: trả "HSYYMMDD-XX". */
+export function caseNumberBase(num: string | null | undefined): string | null {
+  const core = caseNumberCore(num);
+  return core ? `HS${core}` : null;
 }
 
-export function buildCaseNumber(base: string, petCount: number, species: (string | null | undefined)[]): string {
-  return `${base}${petCountDigit(petCount)}${speciesCode(species)}`;
+export function buildCaseNumber(prefix: "HS" | "BG", core: string): string {
+  return `${prefix}${core}`;
 }
 
-/** Số thứ tự tiếp theo trong tháng (yyMM) của mã HS. */
+/** Số thứ tự tiếp theo trong tháng (yyMM), đếm chung HS và BG. */
 export async function nextMonthSeq(db: D1Database, yymm: string): Promise<number> {
   const rows = await all<{ case_number: string }>(
     db,
-    "SELECT case_number FROM cases WHERE case_number LIKE ?",
-    `HS${yymm}%`,
+    "SELECT case_number FROM cases WHERE case_number LIKE ? OR case_number LIKE ?",
+    `HS${yymm}%`, `BG${yymm}%`,
   );
   let max = 0;
   for (const r of rows) {
     const m = CASE_NUMBER_RE.exec(r.case_number);
-    if (m && m[1].slice(0, 4) === yymm) max = Math.max(max, Number(m[2]));
+    if (m && m[2].slice(0, 4) === yymm) max = Math.max(max, Number(m[3]));
   }
   return max + 1;
 }
 
-/** Mã cho ca mới tạo (thường 1 bé lúc tạo; bé thêm sau sẽ đổi Y / ZZZ). */
-export async function newCaseNumber(db: D1Database, petCount: number, species: (string | null | undefined)[], createdAt?: string): Promise<string> {
+/** Mã cho ca mới tạo: luôn HS (chưa có báo giá). Tham số số bé / loài giữ cho tương thích, không còn dùng. */
+export async function newCaseNumber(db: D1Database, _petCount?: number, _species?: (string | null | undefined)[], createdAt?: string): Promise<string> {
   const ymd = vnYmd(createdAt);
   const seq = await nextMonthSeq(db, ymd.slice(0, 4));
-  return buildCaseNumber(`HS${ymd}-${String(seq).padStart(2, "0")}`, petCount, species);
+  return buildCaseNumber("HS", `${ymd}-${String(seq).padStart(2, "0")}`);
 }
+
+/** Ca đã có báo giá chưa: có số tiền / ngày báo giá, hoặc có báo giá đã phát hành / khách đồng ý. */
+export const HAS_QUOTE_SQL = `(IFNULL(cs.quote_amount, 0) > 0 OR IFNULL(cs.quote_date, '') <> ''
+  OR EXISTS (SELECT 1 FROM case_quotes q WHERE q.case_id = cs.id AND q.status IN ('issued', 'accepted')))`;
 
 /** Loài của các bé đang trong ca (bé chính + bé phụ chưa bỏ); ca chưa có case_pets thì lấy bé chính. */
 export async function casePetSpecies(db: D1Database, caseId: string): Promise<string[]> {
@@ -85,28 +94,55 @@ async function writeHistory(db: D1Database, caseId: string, oldNumber: string, n
   ).catch(() => {});
 }
 
-/**
- * Cập nhật Y / ZZZ theo các bé hiện có. Chỉ áp dụng cho mã kiểu HS (mã kiểu cũ PV-... giữ nguyên
- * cho tới khi Admin đổi mã hàng loạt). Trả về mã mới nếu có đổi.
- */
+/** Chuẩn hoá mã 1 ca: HS ↔ BG theo báo giá, bỏ hậu tố cũ. Mã PV-... giữ nguyên. Trả về mã mới nếu có đổi. */
 export async function refreshCaseNumber(db: D1Database, caseId: string, by: string | null = null): Promise<string | null> {
-  const cs = await first<{ case_number: string }>(db, "SELECT case_number FROM cases WHERE id = ?", caseId);
+  const cs = await first<{ case_number: string; has_quote: number }>(
+    db,
+    `SELECT cs.case_number, CASE WHEN ${HAS_QUOTE_SQL} THEN 1 ELSE 0 END AS has_quote FROM cases cs WHERE cs.id = ?`,
+    caseId,
+  ).catch(() => first<{ case_number: string; has_quote: number }>(db,
+    "SELECT case_number, CASE WHEN IFNULL(quote_amount, 0) > 0 OR IFNULL(quote_date, '') <> '' THEN 1 ELSE 0 END AS has_quote FROM cases WHERE id = ?", caseId));
   if (!cs) return null;
-  const base = caseNumberBase(cs.case_number);
-  if (!base) return null;
-  const species = await casePetSpecies(db, caseId);
-  const next = buildCaseNumber(base, species.length || 1, species);
+  const core = caseNumberCore(cs.case_number);
+  if (!core) return null;
+  const next = buildCaseNumber(Number(cs.has_quote) ? "BG" : "HS", core);
   if (next === cs.case_number) return null;
   await run(db, "UPDATE cases SET case_number = ?, updated_at = ? WHERE id = ?", next, nowIso(), caseId);
-  await writeHistory(db, caseId, cs.case_number, next, "Số bé / loài thay đổi", by);
+  const reason = next.startsWith("BG") && !cs.case_number.startsWith("BG") ? "Đã có báo giá: HS → BG" : "Chuẩn hoá mã (bỏ hậu tố số bé / loài)";
+  await writeHistory(db, caseId, cs.case_number, next, reason, by);
   return next;
 }
 
-/** Đổi mã kiểu cũ của mọi ca sang HS... Ngày và thứ tự theo ngày tạo ca. dry=true chỉ trả danh sách. */
-export async function renumberLegacyCases(db: D1Database, by: string | null, dry: boolean) {
-  const rows = await all<{ id: string; case_number: string; created_at: string }>(
+/** Chuẩn hoá mã mọi ca kiểu HS/BG (chạy 1 lần mỗi lần máy chủ khởi động, rồi chỉ khi có thay đổi). */
+let normalizedOnce = false;
+export async function normalizeAllCaseNumbers(db: D1Database): Promise<number> {
+  if (normalizedOnce) return 0;
+  const rows = await all<{ id: string; case_number: string; has_quote: number }>(
     db,
-    "SELECT id, case_number, created_at FROM cases WHERE case_number NOT LIKE 'HS%' ORDER BY created_at, case_number",
+    `SELECT cs.id, cs.case_number, CASE WHEN ${HAS_QUOTE_SQL} THEN 1 ELSE 0 END AS has_quote
+       FROM cases cs WHERE cs.case_number LIKE 'HS%' OR cs.case_number LIKE 'BG%'`,
+  ).catch(() => null);
+  if (!rows) return 0;
+  let n = 0;
+  for (const r of rows) {
+    const core = caseNumberCore(r.case_number);
+    if (!core) continue;
+    const next = buildCaseNumber(Number(r.has_quote) ? "BG" : "HS", core);
+    if (next === r.case_number) continue;
+    try { await run(db, "UPDATE cases SET case_number = ? WHERE id = ?", next, r.id); } catch { continue; } // trùng mã (hiếm): giữ nguyên
+    await writeHistory(db, r.id, r.case_number, next, next.startsWith("BG") ? "Đã có báo giá: HS → BG" : "Chuẩn hoá mã (bỏ hậu tố số bé / loài)", null);
+    n++;
+  }
+  normalizedOnce = true;
+  return n;
+}
+
+/** Đổi mã kiểu cũ PV-... của mọi ca sang HS/BG. Ngày và thứ tự theo ngày tạo ca. dry=true chỉ trả danh sách. */
+export async function renumberLegacyCases(db: D1Database, by: string | null, dry: boolean) {
+  const rows = await all<{ id: string; case_number: string; created_at: string; has_quote: number }>(
+    db,
+    `SELECT cs.id, cs.case_number, cs.created_at, CASE WHEN ${HAS_QUOTE_SQL} THEN 1 ELSE 0 END AS has_quote
+       FROM cases cs WHERE cs.case_number NOT LIKE 'HS%' AND cs.case_number NOT LIKE 'BG%' ORDER BY cs.created_at, cs.case_number`,
   );
   const seqByMonth = new Map<string, number>();
   const out: { id: string; old_number: string; new_number: string }[] = [];
@@ -116,14 +152,13 @@ export async function renumberLegacyCases(db: D1Database, by: string | null, dry
     let seq = seqByMonth.get(yymm);
     if (seq == null) seq = await nextMonthSeq(db, yymm);
     seqByMonth.set(yymm, seq + 1);
-    const species = await casePetSpecies(db, r.id);
-    const num = buildCaseNumber(`HS${ymd}-${String(seq).padStart(2, "0")}`, species.length || 1, species);
+    const num = buildCaseNumber(Number(r.has_quote) ? "BG" : "HS", `${ymd}-${String(seq).padStart(2, "0")}`);
     out.push({ id: r.id, old_number: r.case_number, new_number: num });
   }
   if (!dry) {
     for (const x of out) {
       await run(db, "UPDATE cases SET case_number = ? WHERE id = ?", x.new_number, x.id);
-      await writeHistory(db, x.id, x.old_number, x.new_number, "Đổi sang mã HSYYMMDD-XXYZZZ", by);
+      await writeHistory(db, x.id, x.old_number, x.new_number, "Đổi sang mã HS/BG YYMMDD-XX", by);
     }
   }
   return out;

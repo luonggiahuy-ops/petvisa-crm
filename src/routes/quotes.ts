@@ -1,3 +1,4 @@
+import { refreshCaseNumber } from "../lib/case-number";
 import { Hono } from "hono";
 import { writeAudit } from "../lib/audit";
 import { all, first, run } from "../lib/db";
@@ -238,6 +239,7 @@ caseQuotes.post("/:id/quotes/:qid/issue", async (c) => {
   const before = { quote_amount: cs.quote_amount, currency: cs.currency, quote_date: cs.quote_date };
   const after = { quote_amount: Number(q.total), currency, quote_date: issueDate };
   await run(c.env.DB, "UPDATE cases SET quote_amount = ?, currency = ?, quote_date = ?, updated_at = ? WHERE id = ?", after.quote_amount, currency, issueDate, now, id);
+  await refreshCaseNumber(c.env.DB, id, c.get("user").id).catch(() => null); // v1.61: phát hành báo giá → mã HS đổi thành BG
   await logTracking(c.env.DB, id, before, after, user, `Phát hành báo giá ${q.quote_number} v${q.version}`);
   await refreshQuoteVnd(c.env.DB, id, true);
   await writeAudit(c.env.DB, {

@@ -275,14 +275,15 @@ customers.get("/:id", async (c) => {
   if (caseIds.length) {
     const items = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }>(
       c.env.DB,
-      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight FROM case_checklist_items
+      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight,
+         (SELECT COUNT(*) FROM attachments a WHERE a.checklist_item_id = case_checklist_items.id AND a.deleted_at IS NULL) AS f FROM case_checklist_items
        WHERE case_id IN (${caseIds.map(() => "?").join(",")}) AND IFNULL(pet_hidden, 0) = 0 AND IFNULL(kind_hidden, 0) = 0
          AND IFNULL(tpl_hidden, 0) = 0 AND IFNULL(species_hidden, 0) = 0 AND IFNULL(rule_hidden, 0) = 0
        ORDER BY sort_order`,
       ...caseIds,
     ).catch(() => []);
     for (const cs of cases as Record<string, unknown>[]) {
-      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null }));
+      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null, f: Number((x as { f?: number }).f || 0) }));
     }
   }
   return c.json({ ok: true, data: redactForViewer({ ...presentCustomer(row as Record<string, unknown>), pets, cases, passports, flights, next_flight_date: flightDate }, user) });

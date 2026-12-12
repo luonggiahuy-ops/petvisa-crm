@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.61: Admin giao ca, mã HS/BG, biểu tượng đúng mục, tải tệp từ bảng xem nhanh
+
+- Admin: nút "Nhận ca" thành **Giao ca** (chọn nhân viên làm phụ trách chính); lead ở Hôm nay: nút **Giao** (ca → phụ trách chính, khách → nhân viên phụ trách khách).
+- Mã hồ sơ: **HSYYMMDD-XX** (chưa có báo giá) → **BGYYMMDD-XX** khi đã phát hành báo giá hoặc đã có số tiền / ngày báo giá; bỏ hậu tố 1CHO / 2MIX… Ca cũ tự đổi lần đầu mở danh sách, lịch sử mã cũ vẫn tìm được.
+- Biểu tượng giấy tờ nhận theo mã và theo tên giấy tờ (cả mục ca nhập imp_* và mục tự thêm): thêm biểu tượng giấy phép, CDC, dịch thuật, hãng bay, chứng minh tuổi; hộ chiếu / vé / tờ khai luôn thuộc phần khách.
+- Bảng xem nhanh: mục đã nhận / đã kiểm tra có nút **Tải lên** (gắn tệp vào đúng mục checklist), hiện 📎 số tệp.
+- Không migration. Sw cache v25-47.
+
 ## v1.60: chat nội bộ + BUZZ
 
 - Nút 💬 cạnh chuông (máy tính và điện thoại), số tin chưa đọc trên nút. Chỉ nhân viên Petvisa (đối tác không thấy).

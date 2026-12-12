@@ -93,7 +93,7 @@ async function renderMyWork() {
   if (ub) ub.addEventListener("click", () => { if (typeof pvCasesFilter === "function") pvCasesFilter("sales", "none"); location.hash = "#cases"; });
   el.querySelectorAll(".pvw-claim").forEach((b) => b.addEventListener("click", async (e) => {
     e.stopPropagation();
-    try { if (typeof pvClaimCase === "function") await pvClaimCase(b.dataset.claim); toast("Đã nhận ca"); renderMyWork().catch(showError); openCase(b.dataset.claim).catch(showError); }
+    try { if (typeof pvClaimCase === "function") await pvClaimCase(b.dataset.claim); if (!(typeof pvIsAdmin === "function" && pvIsAdmin())) toast("Đã nhận ca"); renderMyWork().catch(showError); openCase(b.dataset.claim).catch(showError); }
     catch (err) { toast(err.message || err); }
   }));
   el.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => { localStorage.setItem(MW_KEY, b.dataset.scope); renderMyWork().catch(showError); }));

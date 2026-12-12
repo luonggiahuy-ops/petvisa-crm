@@ -188,7 +188,8 @@ pets.get("/:id", async (c) => {
     const cids = caseList.map((x) => String(x.id)).slice(0, 40);
     const items = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null; primary_pet: string | null }>(
       c.env.DB,
-      `SELECT ci.id, ci.case_id, ci.pet_id, ci.item_key, ci.status, ci.label, ci.due_days_before_flight, cs.pet_id AS primary_pet
+      `SELECT ci.id, ci.case_id, ci.pet_id, ci.item_key, ci.status, ci.label, ci.due_days_before_flight, cs.pet_id AS primary_pet,
+              (SELECT COUNT(*) FROM attachments a WHERE a.checklist_item_id = ci.id AND a.deleted_at IS NULL) AS f
        FROM case_checklist_items ci JOIN cases cs ON cs.id = ci.case_id
        WHERE ci.case_id IN (${cids.map(() => "?").join(",")}) AND (ci.pet_id = ? OR (ci.pet_id IS NULL AND cs.pet_id = ?))
          AND IFNULL(ci.pet_hidden, 0) = 0 AND IFNULL(ci.kind_hidden, 0) = 0 AND IFNULL(ci.tpl_hidden, 0) = 0
@@ -197,7 +198,7 @@ pets.get("/:id", async (c) => {
       ...cids, id, id,
     ).catch(() => []);
     for (const cs of caseList) {
-      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || id, s: x.status, l: x.label, d: x.due_days_before_flight ?? null }));
+      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || id, s: x.status, l: x.label, d: x.due_days_before_flight ?? null, f: Number((x as { f?: number }).f || 0) }));
     }
   }
   return c.json({ ok: true, data: redactForViewer({ ...row, owners, cases, tickets, attachments }, user) });
