@@ -30,6 +30,17 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.80 — Chỉnh nhẹ giao diện sau rà soát toàn bộ tab (`web/v48-polish.js/.css`)
+
+- Nút nổi 💬 và + tự ẩn khi cuộn xuống, hiện lại khi cuộn lên hoặc dừng cuộn → không che nội dung thẻ.
+- Nút + thêm ở đầu mục (Hộ chiếu, Chặng bay, việc…) thống nhất: tròn, viền cam, cạnh tiêu đề.
+- Danh sách tệp gọn: bấm dòng để xem; Tải về / Xoá gom vào nút ⋯.
+- Tên bé đã bắt đầu bằng "Bé" (ví dụ "Bé Na") không còn bị lặp thành "Bé Bé Na" (hàm `pvBe` / `pvbe`).
+- Hôm nay: "Ca đang mở của tôi" bằng 0 thu thành 1 dòng.
+- Việc: ẩn các ô số 0; menu nhảy mục nằm cùng hàng tiêu đề; khung "ca chưa có người nhận" gọn hơn.
+- Phản ánh (điện thoại): chip lọc nhanh Đang mở · Khẩn · Giao cho tôi · Quá hạn, bộ lọc đầy đủ trong "Lọc thêm"; thẻ phản ánh gọn.
+- Lịch (điện thoại): thêm dạng **Danh sách** theo ngày (mặc định, từ hôm nay đến cuối tháng; ngày đã qua gom lại), vẫn chuyển về dạng Tháng được.
+
 ## v1.79 — Việc cần làm hiện trong trang khách; ngày bay dưới máy bay
 
 - Trang khách có mục **Việc cần làm** (đầu trang, gập / mở, tuỳ chỉnh được): việc đang mở xếp theo hạn, tô đỏ khi trễ; vòng tròn bên trái để đánh dấu xong; bấm vào việc để sửa (nội dung, ghi chú, hạn, người làm), mở lại hoặc huỷ việc. Việc đã xong gom trong "Đã xong (n)".

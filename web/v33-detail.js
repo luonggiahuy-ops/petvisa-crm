@@ -139,7 +139,7 @@
       if (dest) tags.push(chip(dest, "info"));
       tags.push(stageChip(live.stage));
     }
-    const head = makeHead(`Bé ${e(p.name)}`, tags.join(""), [edit, owner, tick]);
+    const head = makeHead(`${e(pvBe(p.name))}`, tags.join(""), [edit, owner, tick]);
     const main = mainFromKv(card && card.querySelector(".kv"), ["Loài / giống", "Giới tính"]);
 
     const groups = groupByH3(rest, [[/^Chủ của bé/, "owners"], [/^Hồ sơ của bé/, "cases"], [/^Phản ánh/, "tickets"], [/^Tệp và link/, "files"]]);

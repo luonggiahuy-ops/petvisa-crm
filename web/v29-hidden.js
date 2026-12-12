@@ -27,7 +27,7 @@
   };
 
   window.openHideOverdueDialog = function (obj, after) {
-    const label = `${obj.case_number || ""}${obj.pet_name ? ` · bé ${obj.pet_name}` : ""}`;
+    const label = `${obj.case_number || ""}${obj.pet_name ? ` · ${pvbe(obj.pet_name)}` : ""}`;
     openModal(`Xoá ca quá hạn · ${label}`, `
       <form id="fHideOverdue" class="form-grid">
         <div class="full arch-explain">${ico("trash", 16)} <span>Ca sẽ ẩn khỏi danh sách, việc của tôi, nhắc việc và thông báo. Không xóa dữ liệu; tệp trên OneDrive giữ nguyên. Admin khôi phục được ở mục "Ca đã xoá".</span></div>

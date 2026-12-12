@@ -37,7 +37,7 @@
     try {
       if (type === "case") {
         const r = await api("/api/cases?sort=updated_at&dir=desc&picker=1");
-        return (r.data || []).slice(0, 8).map((x) => ({ id: x.id, kind: "case", title: `${x.case_number} · bé ${x.pet_name}`, subtitle: [x.customer_name, x.destination_name].filter(Boolean).join(" · ") }));
+        return (r.data || []).slice(0, 8).map((x) => ({ id: x.id, kind: "case", title: `${x.case_number} · ${pvbe(x.pet_name)}`, subtitle: [x.customer_name, x.destination_name].filter(Boolean).join(" · ") }));
       }
       if (type === "customer") {
         const r = await api("/api/customers?picker=1");

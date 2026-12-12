@@ -783,7 +783,7 @@
 
   function casePetLine(r) {
     if (typeof petLineText === "function") { try { const t = petLineText(r); if (t) return t; } catch { /* */ } }
-    return r.pet_name ? `Bé ${r.pet_name}` : "";
+    return r.pet_name ? pvBe(r.pet_name) : "";
   }
 
   function caseHaystack(r) {

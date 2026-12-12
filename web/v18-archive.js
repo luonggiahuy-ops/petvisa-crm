@@ -42,14 +42,14 @@
   };
 
   window.openArchiveDialog = async function (kind, obj, after) {
-    const label = kind === "case" ? `${obj.case_number || ""}${obj.pet_name ? ` · bé ${obj.pet_name}` : ""}` : (obj.full_name || "");
+    const label = kind === "case" ? `${obj.case_number || ""}${obj.pet_name ? ` · ${pvbe(obj.pet_name)}` : ""}` : (obj.full_name || "");
     let preview = null;
     if (kind === "customer") {
       try { preview = (await api(`/api/customers/${obj.id}/archive-preview`)).data; } catch (err) { toast(err.message); return; }
     }
     const open = preview ? preview.open_cases : [];
     const done = preview ? preview.done_cases : [];
-    const caseList = (list) => list.slice(0, 6).map((x) => `${esc(x.case_number)} (bé ${esc(x.pet_name)})`).join(", ") + (list.length > 6 ? `, +${list.length - 6}` : "");
+    const caseList = (list) => list.slice(0, 6).map((x) => `${esc(x.case_number)} (${esc(pvbe(x.pet_name))})`).join(", ") + (list.length > 6 ? `, +${list.length - 6}` : "");
     const cascade = kind === "customer" && (open.length || done.length) ? `
       <fieldset class="full arch-cascade"><legend>Ca của khách này *</legend>
         <label class="arch-opt"><input type="radio" name="cases" value="none" /> <span><strong>Chỉ ẩn khách</strong><span class="small muted">Các ca vẫn hiện như bình thường.</span></span></label>

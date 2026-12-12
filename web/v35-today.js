@@ -52,7 +52,7 @@
     return { text: `chờ ${Math.floor(h / 24)} ngày`, cls };
   }
   function petCaseLine(r) {
-    return [r.case_number, r.pet_name ? `Bé ${r.pet_name}` : "", r.customer_name, r.destination_name ? shortDest(r.destination_name) : ""]
+    return [r.case_number, r.pet_name ? pvBe(r.pet_name) : "", r.customer_name, r.destination_name ? shortDest(r.destination_name) : ""]
       .filter(Boolean).map(esc).join(" · ");
   }
   const KIND_LABEL = { todo: "Việc", milestone: "Mốc", task: "Việc ca", ticket: "Phản ánh" };
@@ -112,7 +112,7 @@
       return `<li class="pvt-group">
         <div class="pvt-ghead">
           <button type="button" class="pvt-gmain" data-gcase="${esc(h.case_id || "")}" data-gcust="${esc(h.customer_id || "")}" aria-label="Mở ${esc(h.case_number || h.customer_name || "")}">
-            <strong class="pvt-gtitle">${esc([h.pet_name ? `Bé ${h.pet_name}` : "", h.customer_name].filter(Boolean).join(" · ") || h.case_number || "")}</strong>
+            <strong class="pvt-gtitle">${esc([h.pet_name ? pvBe(h.pet_name) : "", h.customer_name].filter(Boolean).join(" · ") || h.case_number || "")}</strong>
             <span class="pvt-sub">${esc([h.case_number, h.destination_name ? shortDest(h.destination_name) : ""].filter(Boolean).join(" · "))} · <b>${g.items.length} việc</b></span>
           </button>
           ${acts ? `<div class="pvt-acts">${acts}</div>` : ""}
@@ -128,7 +128,7 @@
     return `<li class="pvt-row is-flight" data-open="case:${esc(r.case_id)}:${esc(r.case_id)}:${esc(r.customer_id || "")}">
       <button type="button" class="pvt-main" aria-label="Mở ca ${esc(r.case_number || "")}">
         <span class="pvt-kind">${esc((L.stage && L.stage[r.stage]) || r.stage || "")}</span>
-        <strong class="pvt-title">${r.pet_name ? `Bé ${esc(r.pet_name)}` : esc(r.case_number || "")}${r.destination_name ? ` → ${esc(shortDest(r.destination_name))}` : ""}</strong>
+        <strong class="pvt-title">${r.pet_name ? `${esc(pvBe(r.pet_name))}` : esc(r.case_number || "")}${r.destination_name ? ` → ${esc(shortDest(r.destination_name))}` : ""}</strong>
         <span class="pvt-sub">${[r.case_number, r.customer_name].filter(Boolean).map(esc).join(" · ")}</span>
         <span class="pvt-when ${n <= 3 ? "soon" : ""}">${ico("plane", 12)} ${esc(when)}</span>
       </button>
@@ -138,7 +138,7 @@
   function leadRow(r, canClaim) {
     const w = waitText(r.wait_hours);
     const title = r.kind === "case"
-      ? `${r.pet_name ? `Bé ${esc(r.pet_name)}` : esc(r.case_number || "")}${r.destination_name ? ` → ${esc(shortDest(r.destination_name))}` : ""}`
+      ? `${r.pet_name ? `${esc(pvBe(r.pet_name))}` : esc(r.case_number || "")}${r.destination_name ? ` → ${esc(shortDest(r.destination_name))}` : ""}`
       : esc(r.customer_name || "");
     const sub = r.kind === "case" ? [r.case_number, r.customer_name].filter(Boolean).map(esc).join(" · ") : esc(pvSourceShort(r) || "Khách mới");
     const acts = [
@@ -200,7 +200,7 @@
   }
   function agendaRow(it) {
     const isFlight = it.kind === "flight";
-    const line = [it.pet_name ? `Bé ${it.pet_name}` : "", it.customer_name, it.case_number].filter(Boolean).map(esc).join(" · ");
+    const line = [it.pet_name ? pvBe(it.pet_name) : "", it.customer_name, it.case_number].filter(Boolean).map(esc).join(" · ");
     const icon = isFlight ? "plane" : (KIND_ICON[it.kind] || "file");
     const done = !isFlight && it.can_done
       ? `<button type="button" class="pvt-btn done is-icon" data-done="${esc(it.kind)}:${esc(it.id)}" title="Đánh dấu xong" aria-label="Xong: ${esc(it.title)}">${ico("check", 17)}<span class="sr-only">Xong</span></button>` : "";
