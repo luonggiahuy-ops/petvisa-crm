@@ -142,3 +142,50 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pv-tip-hint .is-part { color: #c27c00 !important; }
 .pv-tip-hint .is-none { color: #a49c94 !important; }
 .pv-tip-hint .is-alert { color: #dc2626 !important; }
+
+/* v1.86: hộp xác nhận trong app */
+.pv-cf { position: fixed; inset: 0; z-index: 5000; background: rgba(40, 20, 8, .42); display: flex; align-items: center; justify-content: center; padding: 20px; animation: pvCfIn .14s ease-out; }
+@keyframes pvCfIn { from { opacity: 0; } to { opacity: 1; } }
+.pv-cf-box { width: min(380px, 100%); background: var(--card-strong, #fff); border-radius: 18px; padding: 18px 18px 14px; box-shadow: 0 18px 48px rgba(40, 20, 8, .3); }
+.pv-cf-msg { margin: 0 0 16px; font-size: 15px; line-height: 1.5; white-space: pre-line; color: var(--ink, #3b2516); }
+.pv-cf-acts { display: flex; gap: 10px; justify-content: flex-end; }
+.pv-cf-acts button { min-width: 96px; min-height: 44px; border-radius: 12px; font-weight: 700; }
+.pv-cf-danger { background: #dc2626 !important; border: 0 !important; color: #fff !important; }
+.pv-cf-danger:hover { background: #b91c1c !important; }
+@media (max-width: 600px) { .pv-cf { align-items: flex-end; padding: 12px; } .pv-cf-box { border-radius: 18px; } .pv-cf-acts button { flex: 1; } }
+
+/* v1.86: icon giấy tờ dưới tên bé: nới vùng chạm (giữ ngón tay xem giải thích) mà không đổi hình */
+.pvr-i { position: relative; }
+.pvr-i::after { content: ""; position: absolute; inset: -5px -3px; }
+
+/* ======================================================================
+   v1.86: hàng tab kiểu Google Chrome (trang khách + trang ca)
+   - thanh nền đậm hơn, tab bo 2 góc trên; tab đang chọn cùng màu nền trang và "loe" 2 góc dưới,
+     nối liền với nội dung bên dưới; tab khác chìm xuống, có vạch ngăn mảnh giữa các tab.
+   - màu trạng thái nằm ở icon + chữ + số đếm (xanh = đủ · vàng = thiếu một phần · đỏ = cần xử lý · xám = chưa có).
+   ====================================================================== */
+.pvd-tabbar { --pv-tabpage: #fffbf6; --pv-tabstrip: #eee2d6; background: transparent !important; padding: 6px 0 0 !important; align-items: flex-end !important; gap: 4px !important; border-bottom: 0 !important; }
+.pvd-tabbar .pvd-tabs { background: var(--pv-tabstrip); border-radius: 14px 14px 0 0; padding: 6px 10px 0 !important; gap: 0 !important; overflow-y: hidden; align-items: flex-end; }
+.pvd-tabbar .pvd-tab { position: relative; border: 0 !important; border-radius: 11px 11px 0 0 !important; box-shadow: none !important; background: transparent !important; padding: 7px 2px 7px !important; margin: 0 !important; transition: background .12s; }
+.pvd-tabbar .pvd-tab:hover:not(.is-active) { background: rgba(255, 255, 255, .45) !important; }
+/* vạch ngăn giữa các tab (ẩn quanh tab đang chọn) */
+.pvd-tabbar .pvd-tab + .pvd-tab:not(.is-active) { background-image: linear-gradient(#d3c1af, #d3c1af) !important; background-size: 1px 46% !important; background-repeat: no-repeat !important; background-position: left center !important; }
+.pvd-tabbar .pvd-tab.is-active + .pvd-tab { background-image: none !important; }
+.pvd-tabbar .pvd-tab.is-active { background: var(--pv-tabpage) !important; box-shadow: none !important; z-index: 1; }
+.pvd-tabbar .pvd-tab.is-active::before, .pvd-tabbar .pvd-tab.is-active::after { content: ""; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; }
+.pvd-tabbar .pvd-tab.is-active::before { left: -10px; background: radial-gradient(circle at 0 0, transparent 9.5px, var(--pv-tabpage) 10px); }
+.pvd-tabbar .pvd-tab.is-active::after { right: -10px; background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--pv-tabpage) 10px); }
+.pvd-tabbar .pvd-tab.is-active .pvd-tab-l { color: #3b2516 !important; font-weight: 800; }
+/* màu trạng thái: icon + chữ (bỏ nền tô của bản v1.85) */
+.pvd-tabbar .pvd-tab.is-full { color: #15803d !important; }
+.pvd-tabbar .pvd-tab.is-part { color: #c27c00 !important; }
+.pvd-tabbar .pvd-tab.is-alert { color: #dc2626 !important; }
+.pvd-tabbar .pvd-tab.is-none { color: #b3aaa1 !important; }
+.pvd-tabbar .pvd-tab.is-none .pvd-tab-l { color: #9c9289 !important; }
+.pvd-tabbar .pvd-tab-dot { box-shadow: 0 0 0 2px var(--pv-tabstrip) !important; }
+.pvd-tabbar .pvd-tab.is-active .pvd-tab-dot { box-shadow: 0 0 0 2px var(--pv-tabpage) !important; }
+.pvd-tabbar .pvd-tune { align-self: center; margin-bottom: 4px; }
+/* nội dung ngay dưới hàng tab: liền mạch */
+.pvd-tabbar > .pv-tip-hint { background: var(--pv-tabpage); margin: 0 !important; padding: 6px 8px 2px; }
+/* v1.86: nút + đầu mục luôn vuông (đè quy tắc cũ làm nút rộng 44px) */
+#drawerBody :is(.pv-topic-head, .pvc-sec-head, .travel-head, .pvk-slim-acts, .pvd-head) .crm-icon-btn[title^="Thêm"] { width: 30px !important; min-width: 30px !important; max-width: 30px !important; height: 30px !important; min-height: 30px !important; padding: 0 !important; aspect-ratio: 1; }

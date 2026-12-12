@@ -57,3 +57,19 @@
   #pvk-ms .ms-table td:nth-child(4):not(:has(.chip:not(.grey))) { display: none !important; }
   #pvk-ms .ms-table tr { grid-template-columns: minmax(0, 1fr) 112px auto; }
 }
+
+/* v1.86: bảng giấy tờ trên điện thoại không tràn ngang (trước rộng ~610px trong khung 390px) */
+@media (max-width: 1023.98px) {
+  #pvkDocs .ck-table, #pvkDocs .ck-table tbody, #pvkDocs .ck-table tr { display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+  #pvkDocs .ck-table thead { display: none !important; }
+  #pvkDocs .ck-table td { display: block !important; width: auto !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; white-space: normal !important; }
+  #pvkDocs .ck-table td:first-child { display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  #pvkDocs .ck-table a { overflow-wrap: anywhere; }
+  #pvkDocs { max-width: 100%; overflow-x: hidden; }
+}
+
+/* v1.86: tab chỉ có 1 mục thì bỏ tiêu đề mục (trùng tên tab); tab nhiều mục giữ tiêu đề nhỏ làm đề mục phụ */
+.pvk-tabbed > .pvk-sec:is([data-acc="ms"], [data-acc="info"], [data-acc="docs"], [data-acc="flight"], [data-acc="tickets"]) > .pv-acc-head { display: none !important; }
+.pvk-tabbed > .pvk-sec:is([data-acc="money"], [data-acc="history"], [data-acc="team"], [data-acc="portal"], [data-acc="files"]) > .pv-acc-head { min-height: 0 !important; padding: 10px 2px 4px !important; border: 0 !important; background: none !important; }
+.pvk-tabbed > .pvk-sec:is([data-acc="money"], [data-acc="history"], [data-acc="team"], [data-acc="portal"], [data-acc="files"]) > .pv-acc-head .pv-acc-title { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #8f7f70; }
+.pvk-tabbed > .pvk-sec { margin-top: 0 !important; }

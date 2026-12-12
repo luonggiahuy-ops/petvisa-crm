@@ -98,7 +98,7 @@ async function pvPostCase(body) {
   } catch (err) {
     if (!(err.status === 409 && err.data && err.data.code === "open_case_exists")) throw err;
     const list = (err.data.cases || []).map((c) => `• ${c.case_number} (${(L.stage && L.stage[c.current_stage]) || c.current_stage})`).join("\n");
-    if (window.confirm(`${err.message}\n${list}\n\nCó thể đây là ca trùng. Vẫn tạo ca mới?`)) {
+    if ((await pvConfirm(`${err.message}\n${list}\n\nCó thể đây là ca trùng. Vẫn tạo ca mới?`))) {
       return post("/api/cases", { ...body, confirm_duplicate: true });
     }
     const e = new Error("Chưa tạo ca mới vì bé đã có ca đang mở.");
@@ -817,7 +817,7 @@ async function openPet(id) {
     try { await patch(`/api/pets/${p.id}/owners/${b.dataset.primary}`, { relation: "primary" }); toast("Đã đổi ba mẹ chính"); openPet(p.id); } catch (err) { showError(err); }
   }));
   $("drawerBody").querySelectorAll("[data-unlink]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Gỡ khách này khỏi danh sách ba mẹ của bé?")) return;
+    if (!(await pvConfirm("Gỡ khách này khỏi danh sách ba mẹ của bé?"))) return;
     try { await api(`/api/pets/${p.id}/owners/${b.dataset.unlink}`, { method: "DELETE" }); toast("Đã gỡ ba mẹ"); openPet(p.id); } catch (err) { showError(err); toast(err.message); }
   }));
 }
@@ -2075,7 +2075,7 @@ async function adminPerms(box) {
   $("pmSave").addEventListener("click", async () => {
     const ch = changes();
     const sensitive = ch.filter((c) => c.allowed && /^(money|users|settings|audit|commissions\.view_all)/.test(c.permission));
-    if (sensitive.length && !confirm(`Bạn đang mở ${sensitive.length} quyền nhạy cảm (tiền / người dùng / cài đặt). Tiếp tục?`)) return;
+    if (sensitive.length && !(await pvConfirm(`Bạn đang mở ${sensitive.length} quyền nhạy cảm (tiền / người dùng / cài đặt). Tiếp tục?`))) return;
     try { const r = await api("/api/admin/permissions", { method: "PUT", body: JSON.stringify({ changes: ch }) }); toast(`Đã lưu ${r.data.changed} thay đổi (ghi vào nhật ký)`); adminPerms(box).catch(showError); } catch (err) { toast(err.message); }
   });
 }

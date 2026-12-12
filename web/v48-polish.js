@@ -11,6 +11,41 @@
   const icon = (n, s) => (typeof ico === "function" ? ico(n, s || 16) : "");
   const e = (s) => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s));
 
+  /* ---------- v1.86: hộp xác nhận trong app (thay hộp confirm của trình duyệt) ----------
+     pvConfirm(câu hỏi) → Promise<boolean>. Nút nguy hiểm (xoá / huỷ / gỡ / thu hồi / rời / từ chối) tô đỏ. */
+  window.pvConfirm = function pvConfirm(message, opts) {
+    opts = opts || {};
+    return new Promise((resolve) => {
+      const msg = String(message == null ? "" : message);
+      const danger = opts.danger != null ? opts.danger : /x[oó][aá]|h[ủu]y|g[ỡo]\b|thu h[ồo]i|r[ờo]i nh[óo]m|t[ừu] ch[ốo]i|b[ỏo] l[ầa]n/i.test(msg);
+      const okLabel = opts.ok || (/x[oó][aá]/i.test(msg) ? "Xoá" : /thu h[ồo]i/i.test(msg) ? "Thu hồi" : /r[ờo]i nh[óo]m/i.test(msg) ? "Rời nhóm" : "Đồng ý");
+      const prevFocus = document.activeElement;
+      const wrap = document.createElement("div");
+      wrap.className = "pv-cf"; wrap.setAttribute("role", "alertdialog"); wrap.setAttribute("aria-modal", "true");
+      wrap.innerHTML = `<div class="pv-cf-box"><p class="pv-cf-msg"></p><div class="pv-cf-acts"><button type="button" class="secondary" data-cf="0">Huỷ</button><button type="button" class="${danger ? "pv-cf-danger" : "primary"}" data-cf="1"></button></div></div>`;
+      wrap.querySelector(".pv-cf-msg").textContent = msg;
+      wrap.querySelector('[data-cf="1"]').textContent = okLabel;
+      const done = (v) => {
+        document.removeEventListener("keydown", onKey, true);
+        wrap.remove();
+        try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch { /* */ }
+        resolve(v);
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); done(false); }
+        else if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); done(true); }
+      };
+      wrap.addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-cf]");
+        if (b) { ev.stopPropagation(); done(b.dataset.cf === "1"); }
+        else if (ev.target === wrap) done(false);
+      });
+      document.addEventListener("keydown", onKey, true);
+      document.body.appendChild(wrap);
+      setTimeout(() => { const f = wrap.querySelector('[data-cf="1"]'); if (f) f.focus(); }, 30);
+    });
+  };
+
   /* ---------- nút nổi ẩn khi cuộn xuống ---------- */
   const lastTop = new WeakMap();
   let hideT = null;
@@ -56,7 +91,7 @@
         const lab = x.getAttribute("title") || x.getAttribute("aria-label") || x.textContent.trim();
         const b = document.createElement("button");
         b.type = "button"; b.setAttribute("role", "menuitem");
-        if (/xo[áa]/i.test(lab)) b.classList.add("is-danger");
+        if (/x[oó][aá]/i.test(lab)) b.classList.add("is-danger");
         b.innerHTML = `${x.querySelector("svg") ? x.querySelector("svg").outerHTML : ""}<span>${e(lab)}</span>`;
         b.addEventListener("click", (ev2) => { ev2.stopPropagation(); closeMenu(); x.click(); });
         m.appendChild(b);

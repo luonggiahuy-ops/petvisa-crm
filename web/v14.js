@@ -334,7 +334,7 @@ function bindCaseV14(c, body, reopen) {
     openQuoteEditor(c, r.data.find((q) => q.id === b.dataset.qedit), reopen);
   }));
   const qact = (sel, path, okMsg, confirmMsg) => body.querySelectorAll(sel).forEach((b) => b.addEventListener("click", async () => {
-    if (confirmMsg && !confirm(confirmMsg)) return;
+    if (confirmMsg && !(await pvConfirm(confirmMsg))) return;
     b.disabled = true;
     try { await post(`/api/cases/${id}/quotes/${b.getAttribute(sel.slice(1, -1))}/${path}`, {}); toast(okMsg); reopen(); refresh(); } catch (err) { toast(err.message); b.disabled = false; }
   }));
@@ -344,7 +344,7 @@ function bindCaseV14(c, body, reopen) {
   qact("[data-qcancel]", "cancel", "Đã hủy báo giá", "Hủy báo giá này?");
   on("btnPortalNew", async () => {
     const existing = (c.portal_tokens || []).find((t) => !t.revoked_at);
-    if (existing && !confirm("Tạo link mới sẽ thu hồi link cũ. Ba mẹ cần nhận link mới. Tiếp tục?")) return;
+    if (existing && !(await pvConfirm("Tạo link mới sẽ thu hồi link cũ. Ba mẹ cần nhận link mới. Tiếp tục?"))) return;
     try {
       const r = await post(`/api/cases/${id}/portal`, {
         show_money: $("ptMoneyNew") ? $("ptMoneyNew").checked : existing ? Boolean(existing.show_money) : false,
@@ -359,7 +359,7 @@ function bindCaseV14(c, body, reopen) {
     } catch (err) { toast(err.message); }
   });
   on("btnPortalRevoke", async (e) => {
-    if (!confirm("Thu hồi link? Ba mẹ sẽ không mở được link này nữa.")) return;
+    if (!(await pvConfirm("Thu hồi link? Ba mẹ sẽ không mở được link này nữa."))) return;
     try { await api(`/api/cases/${id}/portal/${e.target.dataset.tid}`, { method: "DELETE" }); toast("Đã thu hồi link"); reopen(); } catch (err) { toast(err.message); }
   });
   const pm = $("ptMoney");
@@ -449,7 +449,7 @@ function openSegmentForm(c, s, reopen) {
   });
   const del = $("btnSegDel");
   if (del) del.addEventListener("click", async () => {
-    if (!confirm("Xóa chặng bay này?")) return;
+    if (!(await pvConfirm("Xóa chặng bay này?"))) return;
     try { await api(`/api/cases/${c.id}/flights/${s.id}`, { method: "DELETE" }); closeModal(); reopen(); } catch (err) { modalError(err); }
   });
 }

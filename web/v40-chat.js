@@ -578,7 +578,7 @@
       try {
         if (act === "mute") { await post(`/api/chat/rooms/${S.room.id}/mute`, { muted: !S.room.muted }); S.room.muted = !S.room.muted; toast(S.room.muted ? "Đã tắt thông báo" : "Đã bật thông báo"); }
         if (act === "rename") { const n = prompt("Tên nhóm mới", S.room.name); if (n && n.trim()) { await patch(`/api/chat/rooms/${S.room.id}`, { name: n.trim() }); S.room.name = n.trim(); paintTitle(); } }
-        if (act === "leave") { if (!confirm(`Rời nhóm "${S.room.name}"?`)) return; await patch(`/api/chat/rooms/${S.room.id}`, { leave: true }); S.view = "list"; await loadRooms(); paintList(); }
+        if (act === "leave") { if (!(await pvConfirm(`Rời nhóm "${S.room.name}"?`))) return; await patch(`/api/chat/rooms/${S.room.id}`, { leave: true }); S.view = "list"; await loadRooms(); paintList(); }
         if (act === "case") { closeIfMobile(); openCase(S.room.case_id).catch(showError); }
         if (act === "add") {
           const staff = await ensureStaff();

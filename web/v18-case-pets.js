@@ -266,7 +266,7 @@ function pvcpBind(c, wrap, pack) {
     catch (err) { toast(err.message); }
   }));
   wrap.querySelectorAll("[data-pxp-del]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Bỏ lần trả này? Số còn lại sẽ được cộng lại.")) return;
+    if (!(await pvConfirm("Bỏ lần trả này? Số còn lại sẽ được cộng lại."))) return;
     try { await post(`/api/cases/${c.id}/extra-costs/${b.dataset.cost}/payments/${b.dataset.pxpDel}/delete`, {}); toast("Đã bỏ lần trả"); reopen(); }
     catch (err) { toast(err.message); }
   }));

@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.86 — Tab kiểu Chrome; hộp xác nhận trong app; đầu trang ca gọn
+
+- **Hàng tab kiểu Google Chrome** (trang khách + trang ca): thanh nền đậm hơn, tab bo 2 góc trên; tab đang chọn cùng màu nền trang, loe 2 góc dưới và nối liền với nội dung; tab khác chìm xuống, có vạch ngăn mảnh. Màu trạng thái nằm ở icon + chữ + số đếm (xanh / vàng / đỏ / xám). Có bản cho chế độ tối.
+- **Hộp xác nhận trong app** (`pvConfirm`) thay 24 hộp `confirm()` của trình duyệt: cùng phong cách app, nút nguy hiểm (xoá / huỷ / gỡ / thu hồi / rời nhóm) tô đỏ, Esc = huỷ, Enter = đồng ý; trên điện thoại hiện từ dưới lên. Giữ hộp của trình duyệt cho cảnh báo rời trang khi chưa lưu (cần trả lời ngay).
+- **Đầu trang ca gọn**: "Chat về ca này" và "+ Việc" thành nút icon trong cùng hàng nút (ghi chú · gọi · Zalo · thêm việc · chat). Tab chỉ có 1 mục bỏ tiêu đề mục trùng tên tab; tab nhiều mục (Tiền, Khác) giữ tiêu đề nhỏ làm đề mục phụ.
+- **Sửa lỗi**: bảng giấy tờ của ca trên điện thoại bị tràn ngang (~610px trong khung 390px).
+- Icon giấy tờ dưới tên bé: nới vùng chạm (giữ ngón tay xem giải thích dễ trúng hơn).
+
 ## v1.85 — Màu trạng thái của hàng tab icon dễ phân biệt
 
 - 4 tông tách hẳn nhau (khớp icon giấy tờ của bé): **xanh lá** = đã đủ · **vàng** = còn thiếu một phần / còn việc chưa xong · **đỏ + chấm** = cần xử lý (trễ, hết hạn, phản ánh mở) · **xám** = chưa có. Mỗi tab có nền nhạt cùng tông. Tab đang chọn: viền nâu đậm (không trùng màu trạng thái). Có bản riêng cho chế độ tối.
