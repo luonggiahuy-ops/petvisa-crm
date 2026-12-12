@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.75 — Giấy tờ tuỳ thân lưu trong dữ liệu khách
+
+- Tải tệp vào mục giấy tờ tuỳ thân của ba mẹ trong ca (hộ chiếu, CCCD / căn cước, CMND, giấy tờ tuỳ thân — theo mã mục owner_passport, imp_parent_id… hoặc tên mục) thì máy chủ lưu vào **Tệp của khách** (customer_attachments, nhãn "<tên mục> · <mã ca>"), không lưu vào tệp của ca; mục checklist của ca vẫn tự chuyển "Đã nhận". Áp dụng cho mọi đường tải: viên thuốc ⬆, chia sẻ từ app khác, xếp từ chat, trang ca.
+- Xem tệp (👁) của mục hộ chiếu / CCCD lấy thêm tệp của khách và ảnh hộ chiếu đã lưu trong hồ sơ hộ chiếu, nên ca sau của cùng khách cũng thấy.
+- Tệp tuỳ thân đã lưu vào ca trước bản này chưa được chuyển (chờ anh Huy đồng ý mới chuyển dữ liệu cũ).
+
 ## v1.74 — Logo Petvisa cho chế độ tối
 
 - Chế độ tối: góc trên bên trái (thanh đầu điện thoại + thanh bên máy tính) hiện logo Petvisa màu trắng kèm nhãn "CRM" thay cho chữ "Petvisa CRM". Ảnh ở web/brand/petvisa-logo-white.png (anh Huy cung cấp, đã cắt viền, cao 96 px). Chế độ sáng giữ nguyên.
