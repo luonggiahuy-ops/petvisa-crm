@@ -89,3 +89,11 @@ html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-none { color: #6f665f !important
 html[data-theme="dark"] .pv-cd.is-far { background: #2c2622 !important; color: #b3a89d !important; }
 html[data-theme="dark"] .pv-cd.is-amber, html[data-theme="dark"] .pvd-fdate.is-amber { background: #3a2f12 !important; color: #fcd34d !important; }
 html[data-theme="dark"] .pv-cd.is-red, html[data-theme="dark"] .pvd-fdate.is-red { background: #3b1717 !important; color: #fca5a5 !important; }
+/* v1.89: thẻ vé máy bay trên nền tối */
+html[data-theme="dark"] .pvt-row.pv-pass { background: #231c18 !important; border-color: #3a302a !important; }
+html[data-theme="dark"] .pv-pass-ap b { color: #f3e6d8; }
+html[data-theme="dark"] .pv-pass-foot { color: #f3e6d8; }
+html[data-theme="dark"] .pv-pass-cut { border-top-color: #4a3d34; }
+html[data-theme="dark"] .pv-pass-cut::before, html[data-theme="dark"] .pv-pass-cut::after { background: #14100e; border-color: #3a302a; }
+html[data-theme="dark"] .pv-pass-bar { background: #3a302a; }
+html[data-theme="dark"] .pv-pass-stage { background: #3a2716; color: #f5b98a; }

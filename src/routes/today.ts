@@ -191,7 +191,13 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string, hor
   const caseScope = team ? "" : `AND ${OWNS}`;
   const flights = await all<Record<string, unknown>>(
     db,
-    `SELECT ${CASE_COLS}, CAST(julianday(substr(cs.travel_date, 1, 10)) - julianday(?) AS INTEGER) AS days_left
+    `SELECT ${CASE_COLS}, CAST(julianday(substr(cs.travel_date, 1, 10)) - julianday(?) AS INTEGER) AS days_left,
+       /* v1.89: cho thẻ vé máy bay: mã sân bay (ca hoặc chặng đầu / cuối) + tiến độ giấy tờ */
+       COALESCE(NULLIF(cs.origin_airport, ''), (SELECT f.origin FROM flight_segments f WHERE f.case_id = cs.id ORDER BY f.seq, f.depart_date LIMIT 1)) AS route_from_iata,
+       COALESCE(NULLIF(cs.destination_airport, ''), (SELECT f.destination FROM flight_segments f WHERE f.case_id = cs.id ORDER BY f.seq DESC, f.depart_date DESC LIMIT 1)) AS route_to_iata,
+       (SELECT COUNT(*) FROM case_checklist_items k WHERE k.case_id = cs.id AND IFNULL(k.pet_hidden, 0) = 0 AND IFNULL(k.kind_hidden, 0) = 0 AND IFNULL(k.tpl_hidden, 0) = 0) AS docs_total,
+       (SELECT COUNT(*) FROM case_checklist_items k WHERE k.case_id = cs.id AND IFNULL(k.pet_hidden, 0) = 0 AND IFNULL(k.kind_hidden, 0) = 0 AND IFNULL(k.tpl_hidden, 0) = 0
+          AND k.status IN ('received', 'verified', 'not_applicable')) AS docs_done
      FROM cases cs ${CASE_JOINS}
      WHERE ${LIVE} AND cs.current_stage <> 'flight' AND IFNULL(cs.travel_date, '') <> ''
        AND substr(cs.travel_date, 1, 10) BETWEEN ? AND ? ${caseScope}

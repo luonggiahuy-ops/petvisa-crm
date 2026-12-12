@@ -1325,6 +1325,22 @@ html[data-theme="dark"] .pv-cd.is-amber { background: #2b2617; color: #dbcdb4; }
 html[data-theme="dark"] .pv-cd.is-red { background: #241313; color: #e34545; }
 html[data-theme="dark"] .pvd-fdate.is-amber { background: #2b2617 !important; color: #dbcdb4 !important; }
 html[data-theme="dark"] .pvd-fdate.is-red { background: #241313 !important; color: #e34545 !important; }
+html[data-theme="dark"] .pvt-row.pv-pass { border: 1px solid var(--line, #30251a) !important; background: var(--card-strong, #17130f) !important; }
+html[data-theme="dark"] .pv-pass-main { background: none !important; border: 0 !important; color: inherit; }
+html[data-theme="dark"] .pv-pass-no { color: #bdb3ab; }
+html[data-theme="dark"] .pv-pass-stage { background: #221912; color: #e28146; }
+html[data-theme="dark"] .pv-pass-ap b { color: #e5d4c9; }
+html[data-theme="dark"] .pv-pass-ap b.is-empty { color: #beaa97; }
+html[data-theme="dark"] .pv-pass-ap small { color: #bdb3ab; }
+html[data-theme="dark"] .pv-pass-mid { color: #ef6e39; }
+html[data-theme="dark"] .pv-pass-mid::before, html[data-theme="dark"] .pv-pass-mid::after { border-top: 1.5px dotted #433324; }
+html[data-theme="dark"] .pv-pass-cut { border-top: 1.5px dashed #382b1e; }
+html[data-theme="dark"] .pv-pass-cut::before, html[data-theme="dark"] .pv-pass-cut::after { background: var(--bg, #1f1811); border: 1px solid var(--line, #30251a); }
+html[data-theme="dark"] .pv-pass-foot { color: #e5d4c9; }
+html[data-theme="dark"] .pv-pass-foot small { color: #bdb3ab; }
+html[data-theme="dark"] .pv-pass-bar { background: #2a2017; }
+html[data-theme="dark"] .pv-pass-bar i { background: #16a34a; }
+html[data-theme="dark"] .pv-pass-docs { color: #bdb3ab; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }
