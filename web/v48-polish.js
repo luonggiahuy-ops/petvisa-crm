@@ -17,8 +17,8 @@
     opts = opts || {};
     return new Promise((resolve) => {
       const msg = String(message == null ? "" : message);
-      const danger = opts.danger != null ? opts.danger : /x[óo]a|h[ủu]y|g[ỡo]\b|thu h[ồo]i|r[ờo]i nh[óo]m|t[ừu] ch[ốo]i|b[ỏo] l[ầa]n/i.test(msg);
-      const okLabel = opts.ok || (/x[óo]a/i.test(msg) ? "Xoá" : /thu h[ồo]i/i.test(msg) ? "Thu hồi" : /r[ờo]i nh[óo]m/i.test(msg) ? "Rời nhóm" : "Đồng ý");
+      const danger = opts.danger != null ? opts.danger : /x[oó][aá]|h[ủu]y|g[ỡo]\b|thu h[ồo]i|r[ờo]i nh[óo]m|t[ừu] ch[ốo]i|b[ỏo] l[ầa]n/i.test(msg);
+      const okLabel = opts.ok || (/x[oó][aá]/i.test(msg) ? "Xoá" : /thu h[ồo]i/i.test(msg) ? "Thu hồi" : /r[ờo]i nh[óo]m/i.test(msg) ? "Rời nhóm" : "Đồng ý");
       const prevFocus = document.activeElement;
       const wrap = document.createElement("div");
       wrap.className = "pv-cf"; wrap.setAttribute("role", "alertdialog"); wrap.setAttribute("aria-modal", "true");
@@ -91,7 +91,7 @@
         const lab = x.getAttribute("title") || x.getAttribute("aria-label") || x.textContent.trim();
         const b = document.createElement("button");
         b.type = "button"; b.setAttribute("role", "menuitem");
-        if (/xo[áa]/i.test(lab)) b.classList.add("is-danger");
+        if (/x[oó][aá]/i.test(lab)) b.classList.add("is-danger");
         b.innerHTML = `${x.querySelector("svg") ? x.querySelector("svg").outerHTML : ""}<span>${e(lab)}</span>`;
         b.addEventListener("click", (ev2) => { ev2.stopPropagation(); closeMenu(); x.click(); });
         m.appendChild(b);

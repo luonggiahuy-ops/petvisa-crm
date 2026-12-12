@@ -187,3 +187,5 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pvd-tabbar .pvd-tune { align-self: center; margin-bottom: 4px; }
 /* nội dung ngay dưới hàng tab: liền mạch */
 .pvd-tabbar > .pv-tip-hint { background: var(--pv-tabpage); margin: 0 !important; padding: 6px 8px 2px; }
+/* v1.86: nút + đầu mục luôn vuông (đè quy tắc cũ làm nút rộng 44px) */
+#drawerBody :is(.pv-topic-head, .pvc-sec-head, .travel-head, .pvk-slim-acts, .pvd-head) .crm-icon-btn[title^="Thêm"] { width: 30px !important; min-width: 30px !important; max-width: 30px !important; height: 30px !important; min-height: 30px !important; padding: 0 !important; aspect-ratio: 1; }
