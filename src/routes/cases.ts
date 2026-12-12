@@ -664,19 +664,22 @@ cases.get("/:id", async (c) => {
     referredCustomerIds(c.env.DB, user),
   ]);
   if (!row) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
-  await attachPrimaryOwners(c.env.DB, [row as Record<string, unknown>]);
-  await attachCasePets(c.env.DB, [row as Record<string, unknown>]);
   try {
     assertViewerCanAccess(row.customer_id, allowed);
   } catch (err) {
     const status = (err as Error & { status?: number }).status || 404;
     return c.json({ ok: false, error: (err as Error).message }, status as 404);
   }
-  const hid = await getHidden(c.env.DB, id);
+  /* v1.88: các truy vấn độc lập chạy song song (trước chạy nối tiếp, mở 1 ca mất ~1,5 giây) */
+  const [, , hid, overdue] = await Promise.all([
+    attachPrimaryOwners(c.env.DB, [row as Record<string, unknown>]),
+    attachCasePets(c.env.DB, [row as Record<string, unknown>]),
+    getHidden(c.env.DB, id),
+    isCaseOverdue(c.env.DB, id, todayVN()),
+  ]);
   if (hid && (!isAdminUser(user) || isExternalViewer(user))) {
     return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   }
-  const overdue = await isCaseOverdue(c.env.DB, id, todayVN());
   const rec = row as Record<string, unknown>;
   rec.hidden_at = hid?.hidden_at ?? null;
   rec.hidden_by = hid?.hidden_by ?? null;
@@ -828,25 +831,36 @@ cases.get("/:id", async (c) => {
     extras.rules = rulesPack.rules;
     extras.rules_disclaimer = rulesPack.rules_disclaimer;
   }
-  if (await casePetsReady(c.env.DB)) {
+  /* v1.88: phần còn lại cũng chạy song song */
+  const petsPart = (async () => {
+    if (!(await casePetsReady(c.env.DB))) return;
     // v1.18: bé chính + bé phụ; cảnh báo 2 bé cùng PETC. Bỏ qua nếu chưa chạy migration 0020.
-    const [cpets, cpCfg] = await Promise.all([listCasePets(c.env.DB, id), casePetSettings(c.env.DB)]);
+    const [cpets, cpCfg, costs] = await Promise.all([
+      listCasePets(c.env.DB, id), casePetSettings(c.env.DB),
+      hasPerm(user, "money.view") ? costsPayload(c.env.DB, id) : Promise.resolve(undefined),
+    ]);
     extras.case_pets = cpets;
     extras.pet_warning = petcWarning(cpets, cpCfg);
     extras.can_edit_pets = !partner && canEditCasePets(user, row as Record<string, unknown>);
     extras.case_pets_max = MAX_CASE_PETS; // v1.52
-    if (hasPerm(user, "money.view")) extras.pet_extra_costs = await costsPayload(c.env.DB, id);
-  }
+    if (costs !== undefined) extras.pet_extra_costs = costs;
+  })();
+  const [, species, stageFlow, transit] = await Promise.all([
+    petsPart,
+    checklist !== undefined ? speciesMismatch(c.env.DB, id) : Promise.resolve(undefined),
+    stageFlowForCase(c.env.DB, user, row as Record<string, unknown>),
+    first<{ transit_airport: string | null }>(c.env.DB, "SELECT transit_airport FROM case_transit WHERE case_id = ?", id).catch(() => null),
+  ]);
   if (checklist !== undefined) {
     extras.checklist = checklist;
-    extras.checklist_species = await speciesMismatch(c.env.DB, id);
+    extras.checklist_species = species;
   }
   if (flightPack !== undefined) extras.flight_segments = flightPack.map((s) => hideOwnerTicketSecrets(s as Record<string, unknown>, user));
   if (quotes !== undefined) extras.quotes = quotes;
   if (portal_tokens !== undefined) extras.portal_tokens = portal_tokens;
 
-  extras.stage_flow = await stageFlowForCase(c.env.DB, user, row as Record<string, unknown>);
-  extras.transit_airport = (await first<{ transit_airport: string | null }>(c.env.DB, "SELECT transit_airport FROM case_transit WHERE case_id = ?", id).catch(() => null))?.transit_airport ?? null;
+  extras.stage_flow = stageFlow;
+  extras.transit_airport = transit?.transit_airport ?? null;
 
   return c.json({
     ok: true,
