@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.65 — Trang Khách gọn trên điện thoại + nhập nhanh cọc / vé / hộ chiếu
+
+- Trang Khách theo kiểu trang Ca: đầu trang "Khách N" + Sắp xếp / Lọc / Chọn nhiều; tab xem nhanh Khách mới · Đang làm · Của tôi · Chưa giao · Tất cả; bộ lọc gom vào tấm Lọc.
+- Thẻ khách gọn: chấm màu người phụ trách cạnh tên, cây bé, một dòng trạng thái (trạng thái · số ca · nước đến · SĐT), nút Gọi / Zalo / Tạo ca.
+- Bảng "Việc của khách" (bấm tên khách trên thẻ ca): bấm Thanh toán → ghi cọc / phần còn lại + ảnh chụp chuyển khoản; bấm Vé máy bay → mã vé, đã xuất vé + ảnh vé; bấm Hộ chiếu → họ tên, số, ngày sinh, ngày hết hạn + ảnh trang hộ chiếu. Có tệp thì mục giấy tờ tự chuyển "Đã nhận".
+
 ## v1.64: nút chat nổi
 
 - Nút 💬 chuyển từ thanh đầu xuống góc dưới bên phải (điện thoại: ngay trên nút +, cỡ 44px; máy tính: 52px), số tin chưa đọc màu đỏ.
