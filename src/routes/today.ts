@@ -216,7 +216,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string, hor
   };
 }
 
-/** Lead chờ nhận: ca đang mở chưa có phụ trách chính, và khách chưa có phụ trách mà chưa có ca đang mở. */
+/** Khách mới chờ nhận: ca đang mở chưa có phụ trách chính, và khách chưa có phụ trách mà chưa có ca đang mở. */
 async function leads(db: D1Database, user: AppUser) {
   if (!staffOnly(user) || !CLAIM_LEAD_ROLES.includes(user.role)) return { rows: [] as Record<string, unknown>[], count: 0 };
   const rows: Record<string, unknown>[] = [];
@@ -377,7 +377,7 @@ today.post("/claim", async (c) => {
       const st = (err as Error & { status?: number }).status || 500;
       if (st === 409) {
         const o = await first<{ full_name: string | null }>(db, "SELECT u.full_name FROM cases cs LEFT JOIN users u ON u.id = cs.primary_owner_id WHERE cs.id = ?", caseId);
-        return c.json({ ok: false, error: o?.full_name ? `Lead này vừa được ${o.full_name} nhận` : (err as Error).message, code: "claimed" }, 409);
+        return c.json({ ok: false, error: o?.full_name ? `Khách này vừa được ${o.full_name} nhận` : (err as Error).message, code: "claimed" }, 409);
       }
       return c.json({ ok: false, error: (err as Error).message }, st as 400 | 403 | 404 | 503);
     }
@@ -394,7 +394,7 @@ today.post("/claim", async (c) => {
     );
     if ((res.meta?.changes ?? 0) === 0) {
       const o = await first<{ full_name: string | null }>(db, "SELECT u.full_name FROM customers c LEFT JOIN users u ON u.id = c.owner_user_id WHERE c.id = ?", id);
-      return c.json({ ok: false, error: o?.full_name ? `Lead này vừa được ${o.full_name} nhận` : "Không nhận được lead này", code: "claimed" }, 409);
+      return c.json({ ok: false, error: o?.full_name ? `Khách này vừa được ${o.full_name} nhận` : "Không nhận được lead này", code: "claimed" }, 409);
     }
     await writeAudit(db, {
       user, action: "claim_lead", entityType: "customer", entityId: id,

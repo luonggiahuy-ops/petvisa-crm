@@ -1210,6 +1210,7 @@ html[data-theme="dark"] .pvd-tab.is-active .pvd-tab-l { color: #dac4b3; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tune { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #bcad9f; }
 html[data-theme="dark"] #secPassports .travel-kv { color: #bdb3ab; }
 html[data-theme="dark"] #secPassports .travel-kv dd.pvd-k-num { color: #decaba; }
+html[data-theme="dark"] .pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head { border: 0 !important; }
 /* ---- v45-partners.css ---- */
 html[data-theme="dark"] .pvb-card { background: var(--card-strong, #17130f); border: 1px solid var(--line, #30251a); }
 html[data-theme="dark"] .pvb-card:hover { border-color: rgba(191, 66, 15, 0.35); }

@@ -21,7 +21,7 @@ export const REMINDER_KINDS: Record<string, string> = {
   review_to_verify: "Đánh giá Google chờ xác minh",
   payment_requests: "Đề nghị thanh toán chờ duyệt / chờ chi",
   tally_new_customer: "Khách mới từ Tally",
-  lead_waiting: "Lead chờ nhận quá 24 giờ",
+  lead_waiting: "Khách mới chờ nhận quá 24 giờ",
 };
 
 export type ReminderItem = {
@@ -243,8 +243,8 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
     const h = Math.floor((Date.now() - Date.parse(w.created_at)) / 3600e3);
     add(leadPickers, {
       kind: "lead_waiting", severity: h >= 48 ? "danger" : "warn", case_id: w.id, ticket_id: null, dedupe_key: `lead:${w.id}`,
-      title: `Lead chờ nhận ${h >= 48 ? Math.floor(h / 24) + " ngày" : h + " giờ"}: ${w.case_number}`,
-      body: `bé ${w.pet_name} (${w.customer_name}) · mở Hôm nay > Lead chờ nhận để nhận ca`, due_date: null,
+      title: `Khách mới chờ nhận ${h >= 48 ? Math.floor(h / 24) + " ngày" : h + " giờ"}: ${w.case_number}`,
+      body: `bé ${w.pet_name} (${w.customer_name}) · mở Hôm nay > Khách mới chờ nhận để nhận ca`, due_date: null,
     });
   }
 

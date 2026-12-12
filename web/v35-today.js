@@ -1,4 +1,4 @@
-/* Petvisa CRM v1.47 · "Hôm nay của tôi" (màn hình mặc định), Lead chờ nhận, nhãn nguồn ngắn,
+/* Petvisa CRM v1.47 · "Hôm nay của tôi" (màn hình mặc định), Khách mới chờ nhận, nhãn nguồn ngắn,
    nút giai đoạn ghi tên bước tiếp theo, pháo giấy khi bé đã bay. */
 (function () {
   "use strict";
@@ -168,7 +168,7 @@
     const nCase = rows.filter((r) => r.kind === "case").length;
     const nCust = rows.length - nCase;
     const split = [nCust ? `${nCust} khách mới` : "", nCase ? `${nCase} ca` : ""].filter(Boolean).join(", ");
-    const title = `Lead chờ nhận${split && nCust && nCase ? ` <span class="pvt-split">(${split})</span>` : ""}`;
+    const title = `Khách mới chờ nhận${split && nCust && nCase ? ` <span class="pvt-split">(${split})</span>` : ""}`;
     return block("leads", title, rows.length, `<ul class="pvt-list">${rows.map((r) => leadRow(r, canClaim)).join("")}</ul>`, `pvt-leads${compact ? " is-compact" : ""}`);
   }
 
@@ -424,7 +424,7 @@
     try { const r = await api("/api/today/badge"); setLeadCount(r.data.leads); } catch { /* */ }
   }
 
-  /* ---------- Lead chờ nhận trên tab Khách ---------- */
+  /* ---------- Khách mới chờ nhận trên tab Khách ---------- */
   async function paintCustomerLeads() {
     const view = $("view-customers");
     if (!view || !staff()) return;
@@ -729,7 +729,7 @@
     let mode = r.data.mode;
     const opts = [
       ["single", "Cho Sales duy nhất", "Khi chỉ có một Sales đang hoạt động, ca mới tự giao cho người đó. Đây là cách làm hiện tại (mặc định)."],
-      ["off", "Tắt", "Ca mới không tự giao cho ai. Ca nằm trong Lead chờ nhận, ai nhận trước thì làm. Ca có chọn người phụ trách lúc tạo vẫn giao cho người đó."],
+      ["off", "Tắt", "Ca mới không tự giao cho ai. Ca nằm trong Khách mới chờ nhận, ai nhận trước thì làm. Ca có chọn người phụ trách lúc tạo vẫn giao cho người đó."],
     ];
     const paint = () => {
       box.innerHTML = `<div class="card pvt-assign">

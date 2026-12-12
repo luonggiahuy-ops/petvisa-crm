@@ -189,3 +189,22 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pvd-tabbar > .pv-tip-hint { background: var(--pv-tabpage); margin: 0 !important; padding: 6px 8px 2px; }
 /* v1.86: nút + đầu mục luôn vuông (đè quy tắc cũ làm nút rộng 44px) */
 #drawerBody :is(.pv-topic-head, .pvc-sec-head, .travel-head, .pvk-slim-acts, .pvd-head) .crm-icon-btn[title^="Thêm"] { width: 30px !important; min-width: 30px !important; max-width: 30px !important; height: 30px !important; min-height: 30px !important; padding: 0 !important; aspect-ratio: 1; }
+
+/* v1.87: hàng tab trên máy tính: icon + chữ nằm ngang, chữ 13px, tab rộng vừa phải (giống tab Chrome) */
+@media (min-width: 1024px) {
+  .pvd-tabbar .pvd-tabs { padding: 7px 12px 0 !important; }
+  .pvd-tabbar .pvd-tab { flex: 0 1 150px !important; max-width: 160px !important; min-width: 0 !important; flex-direction: row !important; justify-content: center; gap: 8px !important; padding: 9px 12px 9px !important; }
+  .pvd-tabbar .pvd-tab-l { font-size: 13px !important; }
+  .pvd-tabbar .pvd-tab-ico svg { width: 19px; height: 19px; }
+  .pvd-tabbar .pvd-tab-n { top: -7px; right: -11px; }
+}
+/* trang ca: bớt khoảng trống phía trên hàng tab */
+.pvk-tabbed > .pv-acc-prefix { margin-bottom: 4px !important; padding-bottom: 0 !important; }
+.pvk-tabbed > .pvk-tabbar { margin-top: 6px !important; }
+.pvk-tabbed > .pv-acc-prefix .pvn-box { margin-bottom: 0 !important; }
+.pvk-tabbed > .pv-acc-prefix > :last-child { margin-bottom: 0 !important; }
+@media (min-width: 1024px) {
+  /* số đếm không đè lên chữ tab */
+  .pvd-tabbar .pvd-tab { gap: 14px !important; }
+  .pvd-tabbar .pvd-tab-n { top: -8px; right: -13px; transform: scale(.9); }
+}

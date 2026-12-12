@@ -354,7 +354,7 @@ async function renderCustomers() {
         <div class="card-head"><h2>Khách hàng và lead</h2>${canWrite() ? '<button class="primary" id="btnNewCustomer2" type="button">Thêm khách mới</button>' : ""}</div>
         <div class="toolbar">
           <input class="grow" id="customerQuery" placeholder="Tìm tên, SĐT, email" />
-          <select id="customerKind"><option value="">Tất cả</option><option value="lead">Lead</option><option value="customer">Khách hàng</option></select>
+          <select id="customerKind"><option value="">Tất cả</option><option value="lead">Khách mới</option><option value="customer">Khách hàng</option></select>
         </div>
         <div class="table-wrap" id="customerTable"></div>
       </div>`;
@@ -2185,7 +2185,7 @@ async function adminTally(box) {
     </div>
     <div class="card" style="margin-top:16px">
       <div class="card-head"><h2>Mapping trường (JSON)</h2><span class="row-actions" style="margin:0"><button class="ghost small" id="tlDefault" type="button">Nạp mặc định</button><button class="primary small" id="tlSaveMap" type="button">Lưu mapping</button></span></div>
-      <p class="small muted" style="margin-top:0">Mỗi trường là danh sách nhãn câu hỏi (hoặc key) trong form Tally, không phân biệt hoa thường / dấu. Ví dụ <code>"phone": ["Số điện thoại", "Zalo"]</code>. <code>file_fields</code>: "all" hoặc danh sách nhãn câu hỏi upload. <code>create_case</code>: tự mở ca ở giai đoạn Lead. <code>default_assignee_id</code>: mã nhân viên nhận bài nộp mới. <code>customer_source</code>: zalo_oa, facebook, website, referral, other.</p>
+      <p class="small muted" style="margin-top:0">Mỗi trường là danh sách nhãn câu hỏi (hoặc key) trong form Tally, không phân biệt hoa thường / dấu. Ví dụ <code>"phone": ["Số điện thoại", "Zalo"]</code>. <code>file_fields</code>: "all" hoặc danh sách nhãn câu hỏi upload. <code>create_case</code>: tự mở ca ở giai đoạn Tiếp nhận. <code>default_assignee_id</code>: mã nhân viên nhận bài nộp mới. <code>customer_source</code>: zalo_oa, facebook, website, referral, other.</p>
       <textarea id="tlMap" rows="22" class="mono">${esc(JSON.stringify(x.mapping, null, 2))}</textarea>
     </div>`;
   $("tlCopy").addEventListener("click", () => { navigator.clipboard.writeText(x.webhook_url).then(() => toast("Đã sao chép")).catch(() => toast(x.webhook_url)); });

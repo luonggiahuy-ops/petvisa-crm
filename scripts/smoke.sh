@@ -2506,7 +2506,7 @@ check "T166: có v34-call.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
 expect_json "T166: SW v25-32 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
 
-# ---------------------------------------------------------------- T170: Hôm nay của tôi, Lead chờ nhận, Xong / Dời
+# ---------------------------------------------------------------- T170: Hôm nay của tôi, Khách mới chờ nhận, Xong / Dời
 code=$(req GET "/api/today" "$SALES")
 check "T170: Sales xem Hôm nay" "200" "$code"
 expect_json "T170: Hôm nay có đủ khối và tiến độ" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if all(k in d for k in ('overdue','due_today','flights','leads','progress','counts')) and d['scope']=='me' and d['can_team'] is False else 1)"
@@ -2574,7 +2574,7 @@ T170_CUS=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id']
 code=$(req PATCH "/api/customers/$T170_CUS/assign" "$ADMIN" '{"owner_user_id":null}')
 check "T170: bỏ phụ trách để thành lead chờ nhận" "200" "$code"
 code=$(req GET "/api/today" "$SALES")
-expect_json "T170: khách chưa có phụ trách nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='customer' and x['id']=='$T170_CUS' and x['wait_hours'] is not None for x in L) else 1)"
+expect_json "T170: khách chưa có phụ trách nằm trong Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='customer' and x['id']=='$T170_CUS' and x['wait_hours'] is not None for x in L) else 1)"
 code=$(req POST "/api/today/claim" "$OPS" "{\"customer_id\":\"$T170_CUS\"}")
 check "T170: Vận hành không nhận lead" "403" "$code"
 code=$(req POST "/api/today/claim" "$SALES" "{\"customer_id\":\"$T170_CUS\"}")
@@ -2593,7 +2593,7 @@ if [[ -n "$T170_LEADCASE" ]]; then
   code=$(req POST "/api/today/claim" "$SALES" "{\"case_id\":\"$T170_LEADCASE\"}")
   check "T170: nhận ca đã có người nhận bị 409" "409" "$code"
   code=$(req GET "/api/today" "$ADMIN")
-  expect_json "T170: ca đã nhận rời khỏi Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if not any(x['id']=='$T170_LEADCASE' for x in L) else 1)"
+  expect_json "T170: ca đã nhận rời khỏi Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if not any(x['id']=='$T170_LEADCASE' for x in L) else 1)"
 else
   echo "SKIP  T170: không còn ca chưa nhận để thử nhận ca"
 fi
@@ -2638,7 +2638,7 @@ K171B=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171B" "$ADMIN")
 expect_json "T171: off: ca tay không có Sales và không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
 code=$(req GET "/api/today" "$SALES")
-expect_json "T171: off: ca tay nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171B' for x in L) else 1)"
+expect_json "T171: off: ca tay nằm trong Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171B' for x in L) else 1)"
 RID171="smk171$RANDOM$RANDOM"
 TP171="0913$(printf '%06d' $(( (RANDOM * 32768 + RANDOM) % 1000000 )))"
 tally_payload "$RID171" "Tally T171 Off" "$TP171" "t171.$TP171@example.com" "Mướp171" "Nhật Bản" > /tmp/petvisa-tally-t171.json
@@ -2648,13 +2648,13 @@ K171T=$(python3 -c "import json; print(json.load(open('$BODY')).get('result',{})
 code=$(req GET "/api/cases/$K171T" "$ADMIN")
 expect_json "T171: off: ca Tally không có Sales, không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
 code=$(req GET "/api/today" "$DOCS")
-expect_json "T171: off: ca Tally nằm trong Lead chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171T' for x in L) else 1)"
+expect_json "T171: off: ca Tally nằm trong Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171T' for x in L) else 1)"
 code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\"}")
 K171E=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171E" "$ADMIN")
 expect_json "T171: off: chọn người phụ trách lúc tạo vẫn giao đúng người" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
 code=$(req POST "/api/today/claim" "$SALES" "{\"case_id\":\"$K171B\"}")
-check "T171: off: Sales nhận ca từ Lead chờ nhận" "200" "$code"
+check "T171: off: Sales nhận ca từ Khách mới chờ nhận" "200" "$code"
 # Bật lại
 code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
 check "T171: Admin bật lại Cho Sales duy nhất" "200" "$code"

@@ -334,6 +334,19 @@
     });
   }
 
+  /* ---------- v1.87: hàng tab dùng được bằng bàn phím (← → Home End), đúng chuẩn tablist ---------- */
+  document.addEventListener("keydown", (ev) => {
+    const tab = ev.target.closest && ev.target.closest('.pvd-tabs [role="tab"]');
+    if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(ev.key)) return;
+    const all = [...tab.parentElement.querySelectorAll('[role="tab"]')];
+    let i = all.indexOf(tab);
+    i = ev.key === "Home" ? 0 : ev.key === "End" ? all.length - 1 : (i + (ev.key === "ArrowRight" ? 1 : -1) + all.length) % all.length;
+    ev.preventDefault();
+    const key = all[i].dataset.pvdTab || all[i].dataset.pvkTab;
+    all[i].click();
+    setTimeout(() => { const n = document.querySelector(`[data-pvd-tab="${key}"], [data-pvk-tab="${key}"]`); if (n) n.focus(); }, 30);
+  });
+
   /* ---------- chạy ---------- */
   let t = null;
   function run() {

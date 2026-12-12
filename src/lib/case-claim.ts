@@ -207,7 +207,7 @@ export async function autoAssignNewCase(
     return { mode: "explicit", primary_owner_id: explicit, notified: 1 };
   }
 
-  // v1.47: Admin tắt tự giao ca thì ca mới không có chủ, nằm trong "Lead chờ nhận".
+  // v1.47: Admin tắt tự giao ca thì ca mới không có chủ, nằm trong "Khách mới chờ nhận".
   if ((await getAutoAssignMode(db)) === "off") {
     await writeAudit(db, {
       user: actor,
@@ -215,7 +215,7 @@ export async function autoAssignNewCase(
       entityType: "case",
       entityId: caseRow.id,
       caseId: caseRow.id,
-      summary: `Mở ca ${caseRow.case_number} chưa giao (tự giao ca đang tắt), chờ nhận trong Lead chờ nhận`,
+      summary: `Mở ca ${caseRow.case_number} chưa giao (tự giao ca đang tắt), chờ nhận trong Khách mới chờ nhận`,
       request,
     }).catch(() => undefined);
     return { mode: "none", primary_owner_id: null, notified: 0 };
