@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.62: xếp ảnh chia sẻ vào hồ sơ, tên phụ trách trên thẻ ca
+
+- App đã cài trên Android: trong Thư viện ảnh / Zalo bấm Chia sẻ (Mở bằng) → chọn Petvisa → màn "Xếp tệp vào hồ sơ" (manifest share_target, service worker cất tạm tệp).
+- iPhone / máy tính: menu + → "Tải giấy tờ / ảnh vào hồ sơ" (cùng màn xếp tệp).
+- Chọn ca (gợi ý ca của tôi, tìm theo mã ca / bé / khách / SĐT); mỗi tệp tự gợi ý mục giấy tờ (theo tên tệp; lời nhắn kèm nếu chia sẻ 1 tệp; còn lại mục còn thiếu, ưu tiên giấy của bé, không trùng nhau), có thể đổi mục, ảnh đại diện bé hoặc tệp chung của ca; tự đánh dấu "Đã nhận".
+- Thẻ ca hiện tên người phụ trách (Admin bấm để giao / đổi).
+- Không migration. Sw cache v25-48.
+
 ## v1.61: Admin giao ca, mã HS/BG, biểu tượng đúng mục, tải tệp từ bảng xem nhanh
 
 - Admin: nút "Nhận ca" thành **Giao ca** (chọn nhân viên làm phụ trách chính); lead ở Hôm nay: nút **Giao** (ca → phụ trách chính, khách → nhân viên phụ trách khách).

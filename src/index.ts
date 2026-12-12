@@ -83,6 +83,9 @@ app.route("/tra-cuu", publicPortal);
 // Khảo sát công khai cho ba mẹ (cần Access Bypass cho /khao-sat/*).
 app.route("/khao-sat", publicSurvey);
 
+// v1.62: khi service worker chưa chạy, POST chia sẻ tệp vẫn quay về app (tệp không giữ được, nhân viên chia sẻ lại)
+app.post("/share-target", (c) => c.redirect("/#share-again", 303));
+
 app.use("/api/*", accessAuth);
 
 app.get("/api/me", (c) => {
