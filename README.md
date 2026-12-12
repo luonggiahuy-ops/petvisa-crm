@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.69 — Trang chi tiết khách gọn, tuỳ chỉnh được
+
+- Thẻ đầu giống thẻ ngoài tab Khách: cờ + chiều bay, tên (MR/MS), phụ trách + nút ↻ đổi người, người đi cùng / uỷ quyền, SĐT · nguồn, nhãn trạng thái · số ca mở · số bé · ngày bay gần nhất; hàng nút Sửa / +Pet / +Việc / Gọi / Zalo / ⋯ một hàng; nút chính 📂 mã ca đang mở (hoặc Tạo ca).
+- Các mục (Chuyến & bé, Hộ chiếu, Ghi chú, Phụ trách, Tệp, Cuộc gọi, Thông tin khác) là thẻ gập / mở, có số tóm tắt trên tiêu đề; trạng thái gập / mở nhớ trên máy.
+- Nút "Tuỳ chỉnh": bật / tắt mục và sắp xếp thứ tự (lưu trên máy, áp dụng mọi khách).
+- Hộ chiếu dạng thẻ gọn: tên + vai trò, số / hạn, nút nhỏ bên phải.
+- File mới: web/v43-custdetail.js, web/v43-custdetail.css.
+
 ## v1.68 — Sân bay quá cảnh, bảng Việc của khách bấm được tên / phụ trách, báo giá nhanh
 
 - Tuyến bay của ca (bấm cột cờ trên thẻ ca): thêm ô "Sân bay quá cảnh"; mã quá cảnh hiện cạnh máy bay trên thẻ. Lưu ở bảng riêng case_transit (migration 0038) vì bảng cases đã gần giới hạn 100 cột kết quả của D1. Tab Khách giữ nguyên.
