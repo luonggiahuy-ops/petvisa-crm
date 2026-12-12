@@ -304,4 +304,17 @@ button.pvx-staff:hover .pvx-sdot { transform: translateY(-1px); }
 .pvq-up.is-need { background: var(--primary, #c2410c); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
 .pvq-up.is-busy { opacity: .55; pointer-events: none; }
 .pvq-ck-form .pvq-up { margin-left: 4px; }
-@media (max-width: 767px) { .pvq-ck:has(.pvq-up), .pvq-ck:has(.pvq-seg) { flex-wrap: wrap; } .pvq-ck:has(.pvq-up) .pvq-ck-l { flex: 1 1 60%; } }
+@media (max-width: 767px) { .pvq-ck:has(.pvq-seg) { flex-wrap: wrap; } }
+
+/* v1.65b: biểu tượng tải lên nhỏ cạnh trạng thái, không thêm nút */
+.pvq-upi { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; cursor: pointer; color: #8f7f70; border: 1px solid #eadfd4; background: #fff; margin: 0 0 0 4px; }
+.pvq-upi.is-need { color: var(--primary, #c2410c); border-color: rgba(194, 65, 12, .45); background: #fff3ea; }
+.pvq-upi.is-busy { opacity: .5; pointer-events: none; }
+.pvq-ck-form .pvq-go { font-size: 18px; padding-left: 2px; color: #b8a796; }
+/* v1.65c: viên thuốc 2 nửa — [trạng thái | tải lên] */
+.pvq-pill2 { display: inline-flex; align-items: stretch; flex: none; border-radius: 999px; overflow: hidden; border: 1px solid #eadfd4; background: #fff; }
+.pvq-pill2 > .pvq-st { border-radius: 0; border: 0; margin: 0; display: inline-flex; align-items: center; }
+.pvq-pill2 > .pvq-upi, .pvq-seg > .pvq-upi { width: 36px; height: auto; min-height: 30px; border-radius: 0; border: 0; border-left: 1px solid #eadfd4; margin: 0; background: #fff; }
+.pvq-pill2 > .pvq-upi.is-need, .pvq-seg > .pvq-upi.is-need { background: #fff3ea; color: var(--primary, #c2410c); border-left-color: rgba(194, 65, 12, .3); }
+.pvq-seg { align-items: stretch; }
+.pvq-upi.is-need svg { color: #c2410c; stroke: #c2410c; }

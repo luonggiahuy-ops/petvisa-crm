@@ -35,7 +35,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - Trang Khách theo kiểu trang Ca: đầu trang "Khách N" + Sắp xếp / Lọc / Chọn nhiều; tab xem nhanh Khách mới · Đang làm · Của tôi · Chưa giao · Tất cả; bộ lọc gom vào tấm Lọc.
 - Thẻ khách gọn: chấm màu người phụ trách cạnh tên, cây bé, một dòng trạng thái (trạng thái · số ca · nước đến · SĐT), nút Gọi / Zalo / Tạo ca.
 - Bảng "Việc của khách" (bấm tên khách trên thẻ ca): bấm Thanh toán → ghi cọc / phần còn lại + ảnh chụp chuyển khoản; bấm Vé máy bay → mã vé, đã xuất vé + ảnh vé; bấm Hộ chiếu → họ tên, số, ngày sinh, ngày hết hạn + ảnh trang hộ chiếu. Có tệp thì mục giấy tờ tự chuyển "Đã nhận".
-- Mục giấy tờ còn thiếu (hộ chiếu, vé, tờ khai…) có nút "Tải lên" nổi bật; chưa cọc có nút "Ghi cọc".
+- Trạng thái giấy tờ là viên thuốc 2 nửa [Thiếu | ⬆ tải lên]; bấm nửa phải để chụp / chọn ảnh, tải xong tự "Đã nhận". Thanh toán: [Chưa cọc | ＋].
 
 ## v1.64: nút chat nổi
 
