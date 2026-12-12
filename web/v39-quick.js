@@ -195,7 +195,7 @@
     return `<button type="button" class="pvo-thumb" data-prev="${esc(a.id)}" data-kind="${kind}" data-name="${nm}">${inner}<span>${nm}</span></button>`;
   }
   function bindTiles(box) {
-    box.querySelectorAll("[data-prev]").forEach((b) => b.addEventListener("click", () => pvPreviewFile({ id: b.dataset.prev, file_name: b.dataset.name }, b.dataset.kind)));
+    box.querySelectorAll("[data-prev]").forEach((b) => b.addEventListener("click", () => (window.pvViewerOpen ? window.pvPreviewFile : pvPreviewFile)({ id: b.dataset.prev, file_name: b.dataset.name }, b.dataset.kind)));
   }
   function pvPreviewFile(a, kind) {
     const old = document.getElementById("pvPrev"); if (old) old.remove();

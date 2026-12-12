@@ -30,6 +30,11 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.76 — Trình xem tệp: phóng to và In
+
+- Mọi chỗ xem ảnh / PDF trong app (👁 ở Việc của khách, tệp của ca / khách / bé, ảnh hộ chiếu, vé máy bay…) dùng chung trình xem mới (web/v47-viewer.js): nút − / % / +, chụm 2 ngón, chạm 2 lần (100% ↔ 250%), Ctrl + lăn chuột, kéo để di chuyển; PDF vẽ lại nét khi phóng to.
+- Nút In: dựng trang in riêng từ ảnh hoặc các trang PDF (chạy cả trên iPhone / Android / máy tính). Nút Tải về giữ nguyên.
+
 ## v1.75 — Giấy tờ tuỳ thân lưu trong dữ liệu khách
 
 - Tải tệp vào mục giấy tờ tuỳ thân của ba mẹ trong ca (hộ chiếu, CCCD / căn cước, CMND, giấy tờ tuỳ thân — theo mã mục owner_passport, imp_parent_id… hoặc tên mục) thì máy chủ lưu vào **Tệp của khách** (customer_attachments, nhãn "<tên mục> · <mã ca>"), không lưu vào tệp của ca; mục checklist của ca vẫn tự chuyển "Đã nhận". Áp dụng cho mọi đường tải: viên thuốc ⬆, chia sẻ từ app khác, xếp từ chat, trang ca.

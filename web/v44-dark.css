@@ -1194,3 +1194,14 @@ html[data-theme="dark"] .pvt-del-zone { border-top: 1px dashed var(--line, #3025
 html[data-theme="dark"] .pvt-del-zone .danger { color: #e64e42; border-color: rgba(180, 35, 24, 0.35); }
 html[data-theme="dark"] .pv-pushbar { background: var(--card-strong, #17130f); border: 1px solid rgba(191, 66, 15, 0.3); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.396); }
 html[data-theme="dark"] .pv-pushbar p { color: var(--ink, #e8dbd0); }
+/* ---- v47-viewer.css ---- */
+html[data-theme="dark"] .pvv { background: rgba(239, 229, 222, 0.94); }
+html[data-theme="dark"] .pvv-bar { color: #ffffff; }
+html[data-theme="dark"] .pvv-zoom { background: rgba(23, 19, 15, 0.12); }
+html[data-theme="dark"] .pvv-btn, html[data-theme="dark"] .pvv-pct { color: #ffffff; }
+html[data-theme="dark"] .pvv-btn:hover, html[data-theme="dark"] .pvv-pct:hover { background: rgba(23, 19, 15, 0.14); }
+html[data-theme="dark"] .pvv > .pvv-bar > .pvv-btn { background: rgba(23, 19, 15, 0.12); }
+html[data-theme="dark"] .pvv-img { background: #17130f; }
+html[data-theme="dark"] .pvv-page { background: #17130f; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.88); }
+html[data-theme="dark"] .pvv-frame { border: 0; background: #17130f; }
+html[data-theme="dark"] .pvv-msg { color: #bfa288; }
