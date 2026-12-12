@@ -386,7 +386,7 @@
         </optgroup>
         ${petItems.length ? `<optgroup label="Giấy tờ của bé">${petItems.map(ckOpt).join("")}</optgroup>` : ""}
         <optgroup label="Khác">
-          ${img ? pets.filter((q) => q.id).map((q) => `<option value="photo:${esc(q.id)}">📷 Ảnh đại diện bé ${esc(q.name || "")}</option>`).join("") : ""}
+          ${img ? pets.filter((q) => q.id).map((q) => `<option value="photo:${esc(q.id)}">📷 Ảnh đại diện ${esc(pvbe(q.name || ""))}</option>`).join("") : ""}
           <option value="case" ${!guess ? "selected" : ""}>📁 Tệp chung của ca</option>
         </optgroup>`;
     } else if (SORT.tab === "pet") {

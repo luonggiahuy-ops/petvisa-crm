@@ -154,7 +154,7 @@ function pvcpTuneHeader(c, body) {
   if (who && names.length > 1) {
     const have = [...who.querySelectorAll("a[data-pet]")];
     if (have.length !== pets.length) {
-      const links = pets.map((x) => `<a href="#" data-pet="${esc(x.pet_id)}">bé ${esc(x.name)}</a>`).join('<span class="pv-case-dot"> và </span>');
+      const links = pets.map((x) => `<a href="#" data-pet="${esc(x.pet_id)}">${esc(pvbe(x.name))}</a>`).join('<span class="pv-case-dot"> và </span>');
       const first = who.querySelector("a[data-pet]");
       if (first) {
         have.forEach((a) => a.remove());
@@ -211,8 +211,8 @@ function pvcpBind(c, wrap, pack) {
   }));
   wrap.querySelectorAll("[data-pvcp-remove]").forEach((b) => b.addEventListener("click", () => {
     const p = pvcpPets(c).find((x) => x.id === b.dataset.pvcpRemove);
-    openModal(`Bỏ bé ${esc(p ? p.name : "")}`, `<form id="fPvcpRm" class="form-grid">
-      <p class="full">Bé ${esc(p ? p.name : "")} sẽ được bỏ khỏi ca (không xóa hồ sơ bé). Giấy tờ của bé được ẩn và giữ trạng thái cũ. Cần xóa hết chi phí phụ của bé trước.</p>
+    openModal(`Bỏ ${esc(pvbe(p ? p.name : ""))}`, `<form id="fPvcpRm" class="form-grid">
+      <p class="full">${esc(pvBe(p ? p.name : ""))} sẽ được bỏ khỏi ca (không xóa hồ sơ bé). Giấy tờ của bé được ẩn và giữ trạng thái cũ. Cần xóa hết chi phí phụ của bé trước.</p>
       <label class="full">Lý do (không bắt buộc)<input name="reason" maxlength="300" /></label>
       <div class="full row-actions"><button class="primary" type="submit">Lưu</button></div></form>`);
     $("fPvcpRm").addEventListener("submit", async (e) => {
@@ -277,7 +277,7 @@ function pvcpBind(c, wrap, pack) {
   }));
 }
 
-async function pvcpOpenAdd(c) {
+async function pvcpOpenAdd(c, after) {
   let pets = [];
   try {
     const r = await api(`/api/customers/${c.customer_id}`);
@@ -322,7 +322,7 @@ async function pvcpOpenAdd(c) {
       const sec = r.data && r.data.pets ? r.data.pets.filter((p) => p.role === "secondary") : [];
       const added = sec.length ? sec[sec.length - 1] : null;
       state.casePetTab = added ? added.pet_id : state.casePetTab;
-      openCase(c.id).catch(showError);
+      if (typeof after === "function") after(r); else openCase(c.id).catch(showError);
     } catch (err) { modalError(err); }
   });
 }

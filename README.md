@@ -30,6 +30,41 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.81 — Trang khách và trang ca dạng hàng tab icon; nút + vuông đồng nhất
+
+- **Trang khách** (`v43-custdetail.js/.css`): dưới thẻ đầu là hàng icon Việc · Chuyến · Hộ chiếu · Vé ba mẹ · Ghi chú · Tệp · Gọi · Khác. Icon **đậm** = đã có / đủ, **cam nhạt** = có một phần (ví dụ hộ chiếu mới có ảnh, chưa có số + hạn), **nhạt** = chưa có, **đỏ + chấm** = cần chú ý (việc trễ, hộ chiếu sắp / đã hết hạn). Số nhỏ trên icon = số mục. Bấm icon hiện nội dung mục đó. Có việc trễ hạn thì tự mở tab Việc; còn lại nhớ tab chọn gần nhất. Nút ⚙ để ẩn / xếp thứ tự icon. Mục "Phụ trách" bỏ khỏi hàng icon (đã có trên thẻ đầu).
+- **Thẻ hộ chiếu gọn**: tên + vai trò, số hộ chiếu · hết hạn trên 1 dòng; bấm thẻ để sửa; Sửa / Xoá trong ⋯.
+- **Trang ca** (`v49-casetabs.js/.css`): đầu ca, tiến độ, "Bước tiếp theo" giữ nguyên; bên dưới là hàng icon Mốc · Bé · Giấy tờ · Bay · Tiền · Phản ánh · Khác cùng quy tắc đậm / nhạt / đỏ (mốc trễ, giấy tờ thiếu, phản ánh mở…). Mặc định mở tab Giấy tờ, nhớ tab chọn gần nhất.
+- **Mốc thời gian** (điện thoại): mỗi mốc 1 dòng: tên · ngày dự kiến; bấm tên mốc để hiện ngày thực tế và thao tác.
+- **Thanh toán** (điện thoại): mỗi khoản 1 dòng: ngày · loại · số tiền VND (ngoại tệ ghi nhỏ bên dưới), ghi chú dòng phụ.
+- Mọi nút **+** cạnh tiêu đề mục đổi sang **vuông bo góc** cho đồng nhất.
+
+## v1.80 — Chỉnh nhẹ giao diện sau rà soát toàn bộ tab (`web/v48-polish.js/.css`)
+
+- Nút nổi 💬 và + tự ẩn khi cuộn xuống, hiện lại khi cuộn lên hoặc dừng cuộn → không che nội dung thẻ.
+- Nút + thêm ở đầu mục (Hộ chiếu, Chặng bay, việc…) thống nhất: tròn, viền cam, cạnh tiêu đề.
+- Danh sách tệp gọn: bấm dòng để xem; Tải về / Xoá gom vào nút ⋯.
+- Tên bé đã bắt đầu bằng "Bé" (ví dụ "Bé Na") không còn bị lặp thành "Bé Bé Na" (hàm `pvBe` / `pvbe`).
+- Hôm nay: "Ca đang mở của tôi" bằng 0 thu thành 1 dòng.
+- Việc: ẩn các ô số 0; menu nhảy mục nằm cùng hàng tiêu đề; khung "ca chưa có người nhận" gọn hơn.
+- Phản ánh (điện thoại): chip lọc nhanh Đang mở · Khẩn · Giao cho tôi · Quá hạn, bộ lọc đầy đủ trong "Lọc thêm"; thẻ phản ánh gọn.
+- Lịch (điện thoại): thêm dạng **Danh sách** theo ngày (mặc định, từ hôm nay đến cuối tháng; ngày đã qua gom lại), vẫn chuyển về dạng Tháng được.
+
+## v1.79 — Việc cần làm hiện trong trang khách; ngày bay dưới máy bay
+
+- Trang khách có mục **Việc cần làm** (đầu trang, gập / mở, tuỳ chỉnh được): việc đang mở xếp theo hạn, tô đỏ khi trễ; vòng tròn bên trái để đánh dấu xong; bấm vào việc để sửa (nội dung, ghi chú, hạn, người làm), mở lại hoặc huỷ việc. Việc đã xong gom trong "Đã xong (n)".
+- Nút "+ Việc" ở thẻ đầu chuyển thành nút **+** tròn cạnh tiêu đề "Việc cần làm"; thêm xong danh sách tự cập nhật. Form thêm việc luôn chọn sẵn đúng khách đang mở (trước đây khách cũ ngoài 120 khách gần nhất bị báo "Chọn ba mẹ").
+- Chi tiết việc (Hôm nay, Lịch, phản ánh) có thêm nút **Sửa**.
+- Ngày bay chuyển từ hàng nhãn xuống ngay dưới cờ + máy bay ở cột trái thẻ đầu.
+
+## v1.78 — Ảnh hộ chiếu ở tab Ca thông sang mục Hộ chiếu của khách
+
+- Tải ảnh hộ chiếu ba mẹ ở tab Ca: ngoài "Tệp của khách", ảnh được gắn luôn vào mục "Hộ chiếu" của khách (hộ chiếu ba mẹ chưa có ảnh thì gắn; chưa có hộ chiếu thì tạo mới với tên khách không dấu, ghi chú "bổ sung số hộ chiếu, ngày hết hạn"). Dùng chung tệp trên R2, không chép.
+- Xoá / thay ảnh hộ chiếu chỉ xoá tệp trên R2 khi không còn nơi nào khác dùng (deleteKeyIfUnused).
+- Migration 0043: gắn ảnh hộ chiếu đã có trong "Tệp của khách" vào mục "Hộ chiếu" cho các khách chưa có ảnh hộ chiếu.
+- Trang khách: bỏ hết nút "+ Pet" (thẻ đầu + tiêu đề Chuyến & bé) và "+ Ca"; mỗi ca đang mở trong cây Chuyến & bé có nút + tròn cạnh mã ca / nước đến để thêm bé vào đúng ca đó (xong quay lại trang khách). Tạo ca mới dùng nút chính "Tạo ca" trên thẻ đầu.
+- Cây bút sửa thông tin khách đặt ngay cạnh tên khách.
+
 ## v1.77 — Chó đi Mỹ: thêm ảnh toàn thân, răng cửa, răng nanh (CDC)
 
 - Migration 0041: mẫu giấy tờ nước Mỹ (destination_checklist_items dst_us + mẫu "Ca xuất · Hoa Kỳ" trong ck_template_items) thêm 3 mục cho CHÓ, ba mẹ cung cấp, bắt buộc: "Ảnh toàn thân của bé (CDC)", "Ảnh răng cửa của bé (CDC)", "Ảnh răng nanh của bé (CDC)" — kèm hướng dẫn chụp; dùng để xin biên nhận CDC Dog Import Form. Áp dụng cho ca tạo mới; migration 0042 (anh Huy đồng ý 12/12/2026) thêm 3 mục "Thiếu" vào các ca chó đi Mỹ đang làm (chưa hoàn tất, không huỷ / ẩn, đã có danh sách giấy tờ), mỗi bé chó 1 bộ.

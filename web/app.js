@@ -239,6 +239,12 @@ const VIEWS = {
   finance: () => renderFinance(),
 };
 
+/* v1.80: "Bé" + tên, không lặp khi tên bé đã bắt đầu bằng "Bé" (ví dụ "Bé Na") */
+function pvBe(name) {
+  const n = String(name == null ? "" : name).trim();
+  return /^bé\s/i.test(n) ? n : `Bé ${n}`;
+}
+function pvbe(name) { const t = pvBe(name); return "b" + t.slice(1); }
 function hashView() {
   const raw = (location.hash || "").slice(1);
   const qi = raw.indexOf("?");
@@ -547,6 +553,7 @@ async function openCustomer(id) {
       <button type="button" class="pv-tree-head clickable" data-case="${esc(cs.id)}">
         <span class="pv-tree-title">✈ ${esc(cs.case_number)}</span>
         <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}</span>
+        ${!closed && canWrite() ? `<span class="pv-tree-addpet" role="button" tabindex="0" data-addpet-case="${esc(cs.id)}" title="Thêm bé vào ca ${esc(cs.case_number)}" aria-label="Thêm bé vào ca ${esc(cs.case_number)}">+</span>` : ""}
         <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
       </button>
       ${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(pets, { clickable: true, caseRow: { ...cs, pets: pets.map((p) => ({ ...p, role: p.id === cs.pet_id ? "primary" : "extra" })) } }) : ""}
@@ -576,7 +583,7 @@ async function openCustomer(id) {
   const acts = `
     <div class="pvc-acts">
       <div class="pvc-act-btns">
-        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}<button class="secondary small" type="button" id="btnAddPet">+ Pet</button>${isPartner() ? "" : `<button class="secondary small" type="button" id="btnAddTodoCust" title="Thêm việc cần làm cho ba mẹ này">+ Việc</button>`}` : ""}
+        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}${isPartner() ? "" : `<button class="secondary small" type="button" id="btnAddTodoCust" title="Thêm việc cần làm cho ba mẹ này">+ Việc</button>`}` : ""}
         ${tel ? pvcIcoLink(tel, "phone", "Gọi", "") : ""}
         ${zalo ? pvcIcoLink(zalo, "message", "Mở Zalo", "is-zalo") : ""}
         ${showKebab ? pvcIcoBtn("btnCustMore", "more", "Thao tác khác", "pvc-more crm-kebab-btn") : ""}
@@ -603,10 +610,7 @@ async function openCustomer(id) {
     <section class="pvc-sec" id="pvcPets" hidden>${petsHtml ? `<div class="pvc-list">${petsHtml}</div>` : ""}</section>
     <section class="pvc-sec" id="pvcCases">
       <h3 class="pvc-sec-head">Chuyến &amp; bé
-        <span class="pv-tree-acts">
-          ${canWrite() ? `<button type="button" class="ghost small" id="btnAddPetSec">+ Pet</button>` : ""}
-          ${canOpenCase() && !archivedCu ? `<button type="button" class="ghost small" id="btnOpenCaseSec">+ Ca</button>` : ""}
-        </span>
+
       </h3>
       ${treeHtml || (casesHtml ? `<div class="pvc-list">${casesHtml}</div>` : `<p class="small muted">Chưa có bé và ca.</p>`)}
     </section>
@@ -622,6 +626,19 @@ async function openCustomer(id) {
   on("btnAddPetSec", () => openAddPetChoice(c));
   on("btnOpenCase", () => openCaseForm(c));
   on("btnOpenCaseSec", () => openCaseForm(c));
+  /* v1.78: nút + cạnh mã ca / nước đến: thêm bé vào đúng ca đó, xong quay lại trang khách */
+  $("drawerBody").querySelectorAll("[data-addpet-case]").forEach((b) => {
+    const go = async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try {
+        const cs = (await api(`/api/cases/${encodeURIComponent(b.dataset.addpetCase)}`)).data;
+        const caseObj = cs && cs.case ? { ...cs.case, ...cs } : cs;
+        if (typeof pvcpOpenAdd === "function") pvcpOpenAdd(caseObj, () => openCustomer(c.id).catch(showError));
+      } catch (err) { toast(err.message); }
+    };
+    b.addEventListener("click", go);
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(e); });
+  });
   on("btnCustCasesMore", () => {
     const el = $("pvcCases");
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -714,7 +731,7 @@ function openAddPetChoice(c) {
 
 function openPetForm(p) {
   const editing = Boolean(p.id);
-  openModal(editing ? `Sửa thông tin bé ${p.name}` : "+ Pet", `
+  openModal(editing ? `Sửa thông tin ${pvbe(p.name)}` : "+ Pet", `
     <form id="fPet" class="form-grid">
       ${petFields(p)}
       <label>Ngày cấy chip<input type="date" name="microchip_date" value="${esc(p.microchip_date || "")}" /></label>
@@ -769,7 +786,7 @@ async function openPet(id) {
   state.currentPet = p;
   const ownersHtml = p.owners.map((o) =>
     `<tr><td><a href="#" data-customer="${esc(o.customer_id)}">${esc(o.full_name)}</a></td><td>${chip(L.relation[o.relation] || o.relation, o.is_primary ? "" : "info")}</td><td class="small">${esc(o.phone || "")} ${esc(o.email || "")}</td><td>${canWrite() && !o.is_primary ? `<button class="small secondary" data-primary="${esc(o.customer_id)}">Đặt làm chủ chính</button> <button class="small danger" data-unlink="${esc(o.customer_id)}">Gỡ</button>` : ""}</td></tr>`).join("");
-  openDrawer(`Bé ${p.name}`, `
+  openDrawer(pvBe(p.name), `
     <div class="row-actions" style="margin-top:0">
       ${canWrite() ? `<button class="secondary small" id="btnEditPet">Sửa thông tin bé</button><button class="secondary small" id="btnAddOwner">Thêm chủ</button>` : ""}
       ${canTicket() ? `<button class="secondary small" id="btnPetTicket">Tạo phản ánh cho bé</button>` : ""}
@@ -795,7 +812,7 @@ async function openPet(id) {
   const on = (bid, fn) => { const b = $(bid); if (b) b.addEventListener("click", fn); };
   on("btnEditPet", () => openPetForm(p));
   on("btnAddOwner", () => openAddOwner(p));
-  on("btnPetTicket", () => openTicketForm({ pet_id: p.id, label: `bé ${p.name}` }));
+  on("btnPetTicket", () => openTicketForm({ pet_id: p.id, label: `${pvbe(p.name)}` }));
   $("drawerBody").querySelectorAll("[data-primary]").forEach((b) => b.addEventListener("click", async () => {
     try { await patch(`/api/pets/${p.id}/owners/${b.dataset.primary}`, { relation: "primary" }); toast("Đã đổi chủ chính"); openPet(p.id); } catch (err) { showError(err); }
   }));
@@ -806,7 +823,7 @@ async function openPet(id) {
 }
 
 function openAddOwner(p) {
-  openModal(`Thêm chủ cho bé ${p.name}`, `
+  openModal(`Thêm chủ cho ${pvbe(p.name)}`, `
     <div class="toolbar"><input class="grow" id="ownSearch" placeholder="Tìm khách theo tên, SĐT, email" /><button class="secondary" id="ownSearchBtn" type="button">Tìm</button></div>
     <div class="form-grid"><label>Vai trò<select id="ownRelation">${opt({ co_owner: L.relation.co_owner, receiver: L.relation.receiver, other: L.relation.other, primary: "Chủ chính" }, "co_owner")}</select></label></div>
     <div id="ownResults" style="margin-top:8px"></div>
@@ -1256,7 +1273,7 @@ async function openCase(id) {
     ? c.case_pets
     : (c.pet_id ? [{ pet_id: c.pet_id, name: c.pet_name, role: "primary" }] : []);
   const canAddPet = w && !partner && !archived && !c.is_cancelled && c.stage !== "complete" && petsList.length < 2;
-  const petBits = petsList.map((p) => `<a href="#" data-pet="${esc(p.pet_id)}">bé ${esc(p.name)}</a>`).join('<span class="pv-case-dot"> và </span>');
+  const petBits = petsList.map((p) => `<a href="#" data-pet="${esc(p.pet_id)}">${esc(pvbe(p.name))}</a>`).join('<span class="pv-case-dot"> và </span>');
   const plusBtn = canAddPet ? `<button type="button" class="pv-case-plus pvcp-add-btn" id="pvcpAdd" title="Thêm bé phụ" aria-label="Thêm bé phụ">+</button>` : "";
   const swapBtn = w && !partner && c.stage !== "complete" && !c.is_cancelled ? `<button type="button" class="ghost small pv-case-swap" id="btnCasePet" title="Đổi sang bé khác hoặc gắn bé có sẵn vào ca này">Đổi</button>` : "";
   const destLab = esc(c.destination_name || c.destination_country_code || "Chưa có điểm đến");
@@ -1981,7 +1998,7 @@ async function openTallySubmission(id) {
       const rr = await api(`/api/cases?q=${encodeURIComponent(q)}`);
       const list = (rr.data || []).slice(0, 8);
       $("tlCaseResults").innerHTML = list.length
-        ? `<ul class="list">${list.map((cs) => `<li><span><strong>${esc(cs.case_number)}</strong> · ${esc(cs.customer_name || "")} · bé ${esc(cs.pet_name || "")} · ${esc(cs.destination_name || "")}</span><button class="small secondary" data-linkcase="${esc(cs.id)}">Gắn vào hồ sơ này</button></li>`).join("")}</ul>`
+        ? `<ul class="list">${list.map((cs) => `<li><span><strong>${esc(cs.case_number)}</strong> · ${esc(cs.customer_name || "")} · ${esc(pvbe(cs.pet_name || ""))} · ${esc(cs.destination_name || "")}</span><button class="small secondary" data-linkcase="${esc(cs.id)}">Gắn vào hồ sơ này</button></li>`).join("")}</ul>`
         : `<p class="empty">Không tìm thấy hồ sơ.</p>`;
       $("tlCaseResults").querySelectorAll("[data-linkcase]").forEach((b) => b.addEventListener("click", async () => {
         try { await post(`/api/tally/submissions/${id}/link-case`, { case_id: b.dataset.linkcase }); toast("Đã gắn vào hồ sơ"); reopen(); } catch (err) { toast(err.message); }

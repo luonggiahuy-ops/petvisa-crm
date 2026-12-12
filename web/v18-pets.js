@@ -35,12 +35,12 @@
         if (act === "open") { closeModal(); openPet(p.id).catch(showError); }
         if (act === "attach") {
           await post(`/api/pets/${p.id}/owners`, { customer_id: opts.customerId, relation: "co_owner" });
-          closeModal(); toast(`Đã gắn bé ${p.name} cho khách`); refresh();
+          closeModal(); toast(`Đã gắn ${pvbe(p.name)} cho khách`); refresh();
           openCustomer(opts.customerId).catch(showError);
         }
         if (act === "case") {
           const r = await (typeof pvPostCase === "function" ? pvPostCase : (b) => post("/api/cases", b))({ customer_id: opts.customerId, pet_id: p.id, destination_id: opts.destinationId });
-          closeModal(); toast(`Đã mở hồ sơ ${r.data.case_number} cho bé ${p.name}`); refresh();
+          closeModal(); toast(`Đã mở hồ sơ ${r.data.case_number} cho ${pvbe(p.name)}`); refresh();
           openCase(r.data.id).catch(showError);
         }
         if (act === "force" && opts.onForce) opts.onForce();
@@ -63,7 +63,7 @@
   /* ---------- Thêm / sửa bé: kiểm trùng ---------- */
   openPetForm = function (p) {
     const editing = Boolean(p.id);
-    openModal(editing ? `Sửa thông tin bé ${p.name}` : "+ Pet", `
+    openModal(editing ? `Sửa thông tin ${pvbe(p.name)}` : "+ Pet", `
       <form id="fPet" class="form-grid">
         <div class="full" id="petDupSlot"></div>
         ${petFields(p)}

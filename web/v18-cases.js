@@ -528,7 +528,7 @@
         ? `<img class="pvl-petpic" src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" loading="lazy" width="20" height="20" />`
         : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
       const req = Array.isArray(r.req_items) && typeof pvReqPetHtml === "function" ? pvReqPetHtml(r, p) : "";
-      return `<li><button type="button" class="pvx-pet${req ? " has-req" : ""}" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Xem bé ${esc(p.name)}">
+      return `<li><button type="button" class="pvx-pet${req ? " has-req" : ""}" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Xem ${esc(pvbe(p.name))}">
         ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${req ? `<span class="pvx-pet-req">${req}</span>` : ""}${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
       </button></li>`;
     }).join("")}</ul>`;

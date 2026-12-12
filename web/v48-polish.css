@@ -1,0 +1,109 @@
+/* Petvisa CRM v1.80 · chỉnh nhẹ sau rà soát */
+
+/* nút nổi ẩn khi cuộn xuống */
+.crm-fab, .pvc-fab { transition: transform .22s ease, opacity .22s ease; }
+body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170px); opacity: 0; pointer-events: none; }
+
+/* nút + thêm cạnh tiêu đề mục: tròn, viền cam, thống nhất toàn app */
+.pv-topic-head .crm-icon-btn[title^="Thêm"],
+.pvc-sec-head .crm-icon-btn[title^="Thêm"],
+.travel-head .crm-icon-btn[title^="Thêm"],
+.pvk-slim-acts .crm-icon-btn[title^="Thêm"] {
+  width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important;
+  padding: 0 !important; border-radius: 9px !important;
+  border: 1.5px solid rgba(194, 65, 12, .45) !important; background: var(--card-strong, #fff) !important;
+  color: var(--orange, #c2410c) !important; box-shadow: none !important;
+  display: inline-grid !important; place-items: center;
+}
+.pv-topic-head .crm-icon-btn[title^="Thêm"]:hover,
+.pvc-sec-head .crm-icon-btn[title^="Thêm"]:hover,
+.travel-head .crm-icon-btn[title^="Thêm"]:hover,
+.pvk-slim-acts .crm-icon-btn[title^="Thêm"]:hover { background: var(--orange-soft, #fff1e6) !important; }
+.pv-topic-head .crm-icon-btn[title^="Thêm"] svg,
+.pvc-sec-head .crm-icon-btn[title^="Thêm"] svg,
+.travel-head .crm-icon-btn[title^="Thêm"] svg,
+.pvk-slim-acts .crm-icon-btn[title^="Thêm"] svg { width: 16px; height: 16px; stroke-width: 2.4; }
+
+/* tệp: 1 dòng gọn, bấm dòng để xem, thao tác khác trong ⋯ */
+.att-list > li.pv-att-row { display: flex !important; align-items: center; gap: 8px; cursor: pointer; padding-top: 8px; padding-bottom: 8px; }
+.att-list > li.pv-att-row > span:first-child { flex: 1 1 auto; min-width: 0; }
+.att-list > li.pv-att-row .att-actions { display: inline-flex !important; flex-direction: row !important; gap: 6px; flex: 0 0 auto; }
+.att-list > li.pv-att-row .att-actions .crm-icon-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
+.att-list > li.pv-att-row .pv-att-hid { display: none !important; }
+.att-list > li.pv-att-row strong { overflow-wrap: anywhere; }
+.pv-att-menu { position: fixed; z-index: 3000; width: 170px; background: var(--card-strong, #fff); border: 1px solid var(--line, #eadfd4); border-radius: 12px; box-shadow: 0 10px 28px rgba(60, 30, 10, .18); padding: 4px; display: flex; flex-direction: column; }
+.pv-att-menu button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 10px; border-radius: 8px; font: inherit; font-size: 14px; color: inherit; text-align: left; cursor: pointer; min-height: 0; }
+.pv-att-menu button:hover { background: var(--orange-soft, #fff1e6); }
+.pv-att-menu button.is-danger { color: #c62828; }
+.pv-att-menu svg { width: 16px; height: 16px; }
+
+/* Hôm nay: ca đang mở = 0 → 1 dòng */
+.pvt-pipe.is-empty .pvt-pipe-row { display: none; }
+.pvt-pipe.is-empty { padding-top: 10px; padding-bottom: 10px; }
+.pvt-pipe.is-empty .pvt-pipe-head b { opacity: .55; }
+
+/* Việc: bỏ ô số 0, menu nhảy mục cùng hàng tiêu đề */
+@media (max-width: 1023.98px) {
+  .pvw-stats .pvw-stat.zero { display: none; }
+  .pvw-stats.is-all-zero { display: none; }
+  #view-mywork { position: relative; }
+  #view-mywork > .pv-jump { position: absolute !important; top: 4px; right: 0; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; z-index: 5; min-height: 0 !important; height: auto !important; }
+  .pvw-head h2, .pvw-head > div > p { padding-right: 52px; }
+  .pvw-unassigned { display: flex !important; flex-wrap: wrap; padding: 8px 12px; gap: 6px 8px; font-size: 13.5px; align-items: center; }
+  .pvw-unassigned > span { flex: 1 1 200px; min-width: 0; }
+  .pvw-unassigned > svg { flex: 0 0 auto; }
+  .pvw-unassigned .secondary.small { white-space: nowrap; }
+}
+
+/* Phản ánh: chip lọc nhanh trên điện thoại */
+.pv-tk-chips { display: none; }
+@media (max-width: 1023.98px) {
+  .pv-tk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .pv-tk-toolbar > select, .pv-tk-toolbar > label { display: none; }
+  .pv-tk-toolbar.is-open > select, .pv-tk-toolbar.is-open > label { display: revert; }
+  .pv-tk-toolbar.is-open { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pv-tk-toolbar.is-open > input.grow { grid-column: 1 / -1; }
+  .pv-tk-toolbar > input.grow { width: 100%; }
+  #view-tickets .card-head .small.muted { display: none; }
+  /* thẻ phản ánh gọn */
+  #tkTable table, #tkTable tbody { display: block; }
+  #tkTable thead { display: none; }
+  #tkTable tr.clickable { display: flex !important; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 12px 14px; margin: 0 0 8px; border: 1px solid var(--line, #eadfd4); border-radius: 14px; background: var(--card-strong, #fff); }
+  #tkTable tr.clickable td { display: inline-flex !important; align-items: center; padding: 0 !important; border: 0 !important; width: auto !important; font-size: 12.5px; }
+  #tkTable tr.clickable td::before { display: none !important; content: none !important; }
+  #tkTable tr.clickable td[data-label="Phản ánh"] { display: block !important; flex: 1 0 100%; font-size: 14px; }
+  #tkTable tr.clickable td[data-label="Hồ sơ / bé"] { flex: 1 0 100%; display: block !important; color: var(--muted, #8f7f70); }
+  #tkTable tr.clickable td[data-label="Hồ sơ / bé"] br { display: none; }
+  #tkTable tr.clickable td[data-label="Hồ sơ / bé"] .small::before { content: " · "; }
+  #tkTable tr.clickable td[data-label="Loại"] { color: var(--muted, #8f7f70); }
+  #tkTable tr.clickable td[data-label="Phụ trách"]::after { content: ""; }
+  #tkTable tr.clickable td[data-label="Hạn"] { margin-left: auto; }
+}
+
+/* Lịch: dạng danh sách */
+.pv-cal-sw, .pv-agenda { display: none; }
+@media (max-width: 1023.98px) {
+  .pv-cal-sw { display: flex; gap: 6px; margin: 4px 0 10px; }
+  .pv-cal-listmode .pv-agenda { display: block; }
+  .pv-cal-listmode .cal, .pv-cal-listmode .legend { display: none !important; }
+  .pv-ag-day { margin: 0 0 12px; }
+  .pv-ag-day h4 { margin: 0 0 6px; font-size: 14px; display: flex; align-items: baseline; gap: 6px; color: var(--ink-soft, #6b4a2e); }
+  .pv-ag-day.is-today h4 { color: var(--orange, #c2410c); }
+  .pv-ag-d { font-weight: 800; font-size: 15px; }
+  .pv-ag-day ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .pv-ag-it { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line, #eadfd4); border-radius: 12px; background: var(--card-strong, #fff); cursor: pointer; }
+  .pv-ag-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .pv-ag-main b { font-size: 14px; overflow-wrap: anywhere; }
+  .pv-ag-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #f2b48a; }
+  .pv-ag-it.is-flight .pv-ag-dot { background: var(--orange, #c2410c); }
+  .pv-ag-it.is-deadline .pv-ag-dot { background: #e0a100; }
+  .pv-ag-it.is-ticket .pv-ag-dot { background: #3d7fc4; }
+  .pv-ag-it.is-todo .pv-ag-dot { background: #8b5cf6; }
+  .pv-ag-it.is-done .pv-ag-dot { background: #16a34a; }
+  .pv-ag-it.is-done .pv-ag-main b { color: var(--muted, #8f7f70); }
+  .pv-ag-it.is-over { border-color: #f3b4b4; background: #fff6f6; }
+  .pv-ag-it.is-over .pv-ag-dot { background: #c62828; }
+  .pv-ag-past summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted, #8f7f70); margin: 4px 0 10px; }
+  #view-calendar .card-head h2 { font-size: 18px; }
+  #view-calendar .card-head .row-actions .secondary.small { padding-left: 10px; padding-right: 10px; }
+}

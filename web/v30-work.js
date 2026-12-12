@@ -52,10 +52,12 @@
           ${t.ticket_number ? `<span class="k">Phản ánh</span><span>${t.ticket_id ? `<a href="#" data-ticket="${esc(t.ticket_id)}">${esc(t.ticket_number)}</a>` : esc(t.ticket_number)}</span>` : ""}
         </div>
         <div class="row-actions">
+          <button type="button" class="secondary small" id="pvTodoEdit">Sửa</button>
           <button type="button" class="primary small" id="pvTodoToggle">${t.status === "done" ? "Mở lại" : "Đánh dấu xong"}</button>
         </div>
       </div>`);
     bindRowLinks($("modalBody"));
+    $("pvTodoEdit").addEventListener("click", () => openTodoEdit(t));
     $("pvTodoToggle").addEventListener("click", async () => {
       try {
         await patch(`/api/todos/${id}`, { status: t.status === "done" ? "open" : "done" });
@@ -71,14 +73,22 @@
     if (state.view === "calendar" && typeof renderCalendar === "function") renderCalendar().catch(showError);
     const ticketBox = document.querySelector("[data-ticket-todos]");
     if (ticketBox) loadTicketTodos(ticketBox.dataset.ticketTodos);
+    try { document.dispatchEvent(new CustomEvent("pv:todos-changed")); } catch { /* */ }
   }
 
   async function openTodoForm(preset) {
     preset = preset || {};
+    const ed = preset.todo || null; /* v1.79: sửa việc đã tạo */
     let customers = [];
-    try {
+    if (!ed) try {
       customers = (await api("/api/customers?picker=1&sort=updated_at&dir=desc")).data || [];
     } catch { customers = []; }
+    if (ed) return openTodoEdit(ed);
+    /* v1.79: khách đang mở luôn có trong danh sách chọn (kể cả khi không nằm trong 120 khách gần nhất) */
+    if (preset.customer_id && !customers.slice(0, 120).some((c) => c.id === preset.customer_id)) {
+      const cur = (state.currentCustomer && state.currentCustomer.id === preset.customer_id) ? state.currentCustomer : { id: preset.customer_id, full_name: preset.customer_name || "Ba mẹ đang mở" };
+      customers.unshift(cur);
+    }
     const custOpts = customers.slice(0, 120).map((c) =>
       `<option value="${esc(c.id)}" ${preset.customer_id === c.id ? "selected" : ""}>${esc(c.full_name)}${c.phone ? ` · ${esc(c.phone)}` : ""}</option>`
     ).join("");
@@ -116,7 +126,7 @@
       if (preset.ticket_id) body.ticket_id = preset.ticket_id;
       if (preset.case_id) body.case_id = preset.case_id; /* v1.48: "+ Việc" trên trang ca */
       if (form.link && form.link.value === "customer") {
-        body.customer_id = form.customer_id.value || null;
+        body.customer_id = form.customer_id.value || (form.link.value === "customer" && preset.customer_id && !preset.ticket_id ? preset.customer_id : null);
         if (!body.customer_id) { modalError(new Error("Chọn ba mẹ")); return; }
       }
       try {
@@ -128,6 +138,50 @@
     });
   }
   window.openTodoForm = openTodoForm;
+
+  /* v1.79: form sửa việc (nội dung, ghi chú, hạn, người làm) + đánh dấu xong / huỷ việc */
+  function openTodoEdit(t) {
+    const ids = (t.assignees || []).map((a) => a.id || a.user_id).filter(Boolean);
+    const done = t.status === "done";
+    openModal("Sửa việc", `
+      <form id="fTodoEd" class="form-grid">
+        <label class="full">Nội dung *<input name="title" required value="${esc(t.title || "")}" /></label>
+        <label class="full">Ghi chú<textarea name="description" rows="2">${esc(t.description || "")}</textarea></label>
+        <label>Hạn<input type="date" name="due_date" value="${esc(String(t.due_date || "").slice(0, 10))}" /></label>
+        <div class="full">
+          <span class="pv-todo-lab">Người làm</span>
+          <div class="pv-todo-assignees">${staffOpts(ids)}</div>
+        </div>
+        <div class="full row-actions">
+          <button class="secondary" type="button" id="pvTodoCancel">Huỷ việc</button>
+          <button class="secondary" type="button" id="pvTodoDoneBtn">${done ? "Mở lại" : "✓ Xong"}</button>
+          <button class="primary" type="submit">Lưu việc</button>
+        </div>
+      </form>`);
+    const form = $("fTodoEd");
+    const finish = (msg) => { closeModal(); toast(msg); refreshTodosEverywhere(); };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await patch(`/api/todos/${t.id}`, {
+          title: form.title.value.trim(),
+          description: form.description.value.trim() || null,
+          due_date: form.due_date.value || null,
+          assignee_ids: pickedAssignees(form),
+        });
+        finish("Đã lưu việc");
+      } catch (err) { modalError(err); }
+    });
+    $("pvTodoDoneBtn").addEventListener("click", async () => {
+      try { await patch(`/api/todos/${t.id}`, { status: done ? "open" : "done" }); finish(done ? "Đã mở lại việc" : "Đã xong việc"); } catch (err) { modalError(err); }
+    });
+    const cb = $("pvTodoCancel");
+    cb.addEventListener("click", async () => {
+      if (!cb.dataset.sure) { cb.dataset.sure = "1"; cb.textContent = "Bấm lần nữa để huỷ"; cb.classList.add("danger"); return; }
+      try { await patch(`/api/todos/${t.id}`, { status: "cancelled" }); finish("Đã huỷ việc"); } catch (err) { modalError(err); }
+    });
+  }
+  window.pvEditTodo = async (id) => { const r = await api(`/api/todos/${id}`); openTodoEdit(r.data); };
 
   async function loadTicketTodos(ticketId) {
     const box = document.querySelector(`[data-ticket-todos="${CSS.escape(ticketId)}"]`);
@@ -729,7 +783,7 @@
 
   function casePetLine(r) {
     if (typeof petLineText === "function") { try { const t = petLineText(r); if (t) return t; } catch { /* */ } }
-    return r.pet_name ? `Bé ${r.pet_name}` : "";
+    return r.pet_name ? pvBe(r.pet_name) : "";
   }
 
   function caseHaystack(r) {

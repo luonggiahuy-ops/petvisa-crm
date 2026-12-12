@@ -196,6 +196,16 @@ customerPassports.patch("/:id/passports/:pid", requireWrite, async (c) => {
   return c.json({ ok: true, data: presentPassport(row as Record<string, unknown>, user, flight) });
 });
 
+/** v1.78: ảnh hộ chiếu có thể dùng chung khoá R2 với "Tệp của khách" → chỉ xoá trên R2 khi không còn nơi nào dùng. */
+async function deleteKeyIfUnused(env: Env, key: string, exceptPassportId: string) {
+  const used = await first<{ x: number }>(env.DB,
+    `SELECT 1 AS x FROM customer_attachments WHERE r2_key = ?
+     UNION ALL SELECT 1 FROM attachments WHERE r2_key = ?
+     UNION ALL SELECT 1 FROM customer_passports WHERE photo_r2_key = ? AND id <> ? LIMIT 1`, key, key, key, exceptPassportId);
+  if (used) return;
+  try { await env.FILES.delete(key); } catch { /* */ }
+}
+
 customerPassports.delete("/:id/passports/:pid", requireWrite, async (c) => {
   const user = c.get("user");
   if (!hasPerm(user, "passports.edit")) return c.json({ ok: false, error: "Tài khoản này không có quyền sửa hộ chiếu" }, 403);
@@ -207,9 +217,7 @@ customerPassports.delete("/:id/passports/:pid", requireWrite, async (c) => {
   }
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM customer_passports WHERE id = ? AND customer_id = ?", pid, id);
   if (!existing) return c.json({ ok: false, error: "Không tìm thấy hộ chiếu" }, 404);
-  if (existing.photo_r2_key) {
-    try { await c.env.FILES.delete(String(existing.photo_r2_key)); } catch { /* vẫn xóa dòng */ }
-  }
+  if (existing.photo_r2_key) await deleteKeyIfUnused(c.env, String(existing.photo_r2_key), pid);
   await run(c.env.DB, "DELETE FROM customer_passports WHERE id = ?", pid);
   await writeAudit(c.env.DB, { user, action: "delete", entityType: "customer_passport", entityId: pid, summary: "Xóa hộ chiếu", before: existing, request: c.req.raw });
   return c.json({ ok: true });
@@ -236,9 +244,7 @@ customerPassports.post("/:id/passports/:pid/photo", requireWrite, async (c) => {
     return c.json({ ok: false, error: "Ảnh hộ chiếu cần là JPG, PNG, HEIC hoặc PDF" }, 400);
   }
   const key = `passports/${id}/${pid}/${Date.now()}-${name}`;
-  if (existing.photo_r2_key) {
-    try { await c.env.FILES.delete(String(existing.photo_r2_key)); } catch { /* */ }
-  }
+  if (existing.photo_r2_key) await deleteKeyIfUnused(c.env, String(existing.photo_r2_key), pid);
   await c.env.FILES.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: type } });
   await run(
     c.env.DB,

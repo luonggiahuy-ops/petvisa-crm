@@ -109,7 +109,7 @@
   /* ---------- bé ---------- */
   async function quickPet(r, petId) {
     const pet = (r.pets || []).find((p) => p.id === petId) || { id: petId, name: r.pet_name };
-    openModal(`Bé ${pet.name || ""}`, `<div class="pvq" id="pvqBox"><p class="small muted">Đang tải…</p></div>`);
+    openModal(pvBe(pet.name), `<div class="pvq" id="pvqBox"><p class="small muted">Đang tải…</p></div>`);
     let p = {};
     try { p = (await api(`/api/pets/${encodeURIComponent(petId)}`)).data || {}; } catch (err) { p = { ...pet }; }
     const paint = () => {
