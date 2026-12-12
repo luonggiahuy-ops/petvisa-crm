@@ -38,6 +38,7 @@
   /* ---------- âm thanh + rung cho BUZZ ---------- */
   let audio = null;
   function buzzEffect(from) {
+    wiggle();
     document.documentElement.classList.remove("pvc-shake");
     void document.documentElement.offsetWidth;
     document.documentElement.classList.add("pvc-shake");
@@ -78,15 +79,28 @@
 
   /* ---------- nút trên thanh đầu ---------- */
   function mountButton() {
+    /* v1.64: nút chat nổi ở góc dưới bên phải (điện thoại: ngay trên nút +), có tin mới thì lắc + số chưa đọc */
     if ($("btnChat") || !isStaff()) return;
-    const bell = $("btnBell");
-    if (!bell) return;
-    bell.insertAdjacentHTML("beforebegin", `<button id="btnChat" class="ghost bell" type="button" title="Chat nội bộ" aria-label="Chat nội bộ">
-      <svg class="crm-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>
-      <span class="sr-only">Chat</span> <span class="tab-badge" id="chatBadge"></span></button>`);
-    $("btnChat").addEventListener("click", () => (S.open ? close() : open()));
+    const b = document.createElement("button");
+    b.id = "btnChat";
+    b.type = "button";
+    b.className = "pvc-fab";
+    b.title = "Chat nội bộ";
+    b.setAttribute("aria-label", "Chat nội bộ");
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg><span class="pvc-fab-badge" id="chatBadge"></span>`;
+    b.addEventListener("click", () => (S.open ? close() : open()));
+    document.body.appendChild(b);
+  }
+  function wiggle() {
+    const b = $("btnChat");
+    if (!b) return;
+    b.classList.remove("is-wiggle");
+    void b.offsetWidth;
+    b.classList.add("is-wiggle");
+    setTimeout(() => b.classList.remove("is-wiggle"), 1300);
   }
   function setBadge(n) {
+    if (n > (S.unread || 0) && S.ready) wiggle();
     S.unread = n;
     const b = $("chatBadge");
     if (b) b.textContent = n ? (n > 99 ? "99+" : String(n)) : "";

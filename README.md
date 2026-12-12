@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.64: nút chat nổi
+
+- Nút 💬 chuyển từ thanh đầu xuống góc dưới bên phải (điện thoại: ngay trên nút +, cỡ 44px; máy tính: 52px), số tin chưa đọc màu đỏ.
+- Có tin mới / BUZZ: nút lắc vài giây. Ẩn khi đang mở chat, bảng hoặc trang chi tiết.
+- Không migration. Sw cache v25-50.
+
 ## v1.63: người phụ trách dạng hình tròn, sửa lỗi trang Khách
 
 - Thẻ ca: người chăm sóc ca (phụ trách chính, Sales, Hồ sơ, Vận hành) là các hình tròn nhỏ chồng nhau ngay cạnh tên khách, mỗi nhân viên 1 màu cố định; rê chuột / giữ để xem tên và vai trò; Admin bấm để giao / đổi.
