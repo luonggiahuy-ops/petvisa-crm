@@ -84,6 +84,11 @@
       customers = (await api("/api/customers?picker=1&sort=updated_at&dir=desc")).data || [];
     } catch { customers = []; }
     if (ed) return openTodoEdit(ed);
+    /* v1.79: khách đang mở luôn có trong danh sách chọn (kể cả khi không nằm trong 120 khách gần nhất) */
+    if (preset.customer_id && !customers.slice(0, 120).some((c) => c.id === preset.customer_id)) {
+      const cur = (state.currentCustomer && state.currentCustomer.id === preset.customer_id) ? state.currentCustomer : { id: preset.customer_id, full_name: preset.customer_name || "Ba mẹ đang mở" };
+      customers.unshift(cur);
+    }
     const custOpts = customers.slice(0, 120).map((c) =>
       `<option value="${esc(c.id)}" ${preset.customer_id === c.id ? "selected" : ""}>${esc(c.full_name)}${c.phone ? ` · ${esc(c.phone)}` : ""}</option>`
     ).join("");
@@ -121,7 +126,7 @@
       if (preset.ticket_id) body.ticket_id = preset.ticket_id;
       if (preset.case_id) body.case_id = preset.case_id; /* v1.48: "+ Việc" trên trang ca */
       if (form.link && form.link.value === "customer") {
-        body.customer_id = form.customer_id.value || null;
+        body.customer_id = form.customer_id.value || (form.link.value === "customer" && preset.customer_id && !preset.ticket_id ? preset.customer_id : null);
         if (!body.customer_id) { modalError(new Error("Chọn ba mẹ")); return; }
       }
       try {

@@ -1189,6 +1189,8 @@ html[data-theme="dark"] .pvd-todo-pen { color: #c2ad9c; }
 html[data-theme="dark"] .pvd-due.is-late { color: #db4d4d; }
 html[data-theme="dark"] .pvd-due.is-today { color: #ef6e39; }
 html[data-theme="dark"] .pvd-todo-done summary { color: #bdb3ab; }
+html[data-theme="dark"] .pvd-todo-add { border: 1.5px solid rgba(191, 66, 15, 0.45) !important; background: var(--card-strong, #17130f); color: var(--orange, #ef6e39); }
+html[data-theme="dark"] .pvd-todo-add:hover { background: var(--orange-soft, #221912); }
 /* ---- v45-partners.css ---- */
 html[data-theme="dark"] .pvb-card { background: var(--card-strong, #17130f); border: 1px solid var(--line, #30251a); }
 html[data-theme="dark"] .pvb-card:hover { border-color: rgba(191, 66, 15, 0.35); }

@@ -114,3 +114,6 @@
 .pvd-todo-done { margin-top: 8px; }
 .pvd-todo-done summary { cursor: pointer; font-size: 13px; color: #8f7f70; font-weight: 600; }
 .pvd-todo-empty { margin: 6px 0 0; }
+.pvd-todos > h3 { display: inline-flex; align-items: center; gap: 8px; }
+.pvd-todo-add { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 1.5px solid rgba(194, 65, 12, .45) !important; background: var(--card-strong, #fff); color: var(--orange, #c2410c); font-size: 18px; font-weight: 800; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; }
+.pvd-todo-add:hover { background: var(--orange-soft, #fff1e6); }

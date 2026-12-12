@@ -33,7 +33,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 ## v1.79 — Việc cần làm hiện trong trang khách; ngày bay dưới máy bay
 
 - Trang khách có mục **Việc cần làm** (đầu trang, gập / mở, tuỳ chỉnh được): việc đang mở xếp theo hạn, tô đỏ khi trễ; vòng tròn bên trái để đánh dấu xong; bấm vào việc để sửa (nội dung, ghi chú, hạn, người làm), mở lại hoặc huỷ việc. Việc đã xong gom trong "Đã xong (n)".
-- Thêm việc bằng "+ Việc" xong là danh sách tự cập nhật. Mục chỉ hiện khi khách có ít nhất một việc.
+- Nút "+ Việc" ở thẻ đầu chuyển thành nút **+** tròn cạnh tiêu đề "Việc cần làm"; thêm xong danh sách tự cập nhật. Form thêm việc luôn chọn sẵn đúng khách đang mở (trước đây khách cũ ngoài 120 khách gần nhất bị báo "Chọn ba mẹ").
 - Chi tiết việc (Hôm nay, Lịch, phản ánh) có thêm nút **Sửa**.
 - Ngày bay chuyển từ hàng nhãn xuống ngay dưới cờ + máy bay ở cột trái thẻ đầu.
 

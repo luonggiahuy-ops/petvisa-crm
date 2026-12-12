@@ -107,7 +107,7 @@
     if (key === "files") { const n = el.querySelectorAll(".att-list > li:not(.deleted)").length; return n ? `${n} tệp` : ""; }
     if (key === "calls") { const n = el.querySelectorAll(".pvcall-item, .pvcall-row, li").length; return n ? String(n) : ""; }
     if (key === "staff") return c.owner_name || "";
-    if (key === "todos") { const n = el.querySelectorAll(".pvd-todo:not(.is-done)").length; return n ? `${n} việc` : "Xong hết"; }
+    if (key === "todos") { const n = el.querySelectorAll(".pvd-todo:not(.is-done)").length; return n ? `${n} việc` : ""; }
     return "";
   }
   function headOf(el) { return el.querySelector(":scope > .pv-topic-head, :scope > .pvc-sec-head, :scope > .travel-head, :scope > .pva-head, :scope > h3"); }
@@ -180,6 +180,9 @@
         const pen = head.querySelector("#btnEditCustomer");
         const nameEl = head.querySelector(".pvd-name");
         if (pen && nameEl) { pen.classList.add("pvd-pen"); nameEl.insertAdjacentElement("afterend", pen); }
+        /* v1.79: "+ Việc" chuyển xuống thành nút + cạnh tiêu đề "Việc cần làm" */
+        const oldAdd = head.querySelector("#btnAddTodoCust");
+        if (oldAdd) oldAdd.classList.add("pvd-hide");
         const acts = head.querySelector(".pvc-acts");
         if (acts) {
           const chips = acts.querySelector(".pvc-case-chips, #btnOpenCase");
@@ -202,7 +205,10 @@
         const tools = body.querySelector("#pvdTools");
         const box = document.createElement("section");
         box.id = "pvdTodos"; box.className = "pvd-todos"; box.hidden = true; box.dataset.cust = c.id;
-        box.innerHTML = `<h3>Việc cần làm</h3><div class="pvd-todo-body"></div>`;
+        const canAdd = typeof canWrite !== "function" || canWrite();
+        box.innerHTML = `<h3>Việc cần làm${canAdd ? ` <button type="button" class="pvd-todo-add" id="pvdTodoAdd" title="Thêm việc cần làm" aria-label="Thêm việc cần làm">+</button>` : ""}</h3><div class="pvd-todo-body"></div>`;
+        const ad = box.querySelector("#pvdTodoAdd");
+        if (ad) ad.addEventListener("click", (ev) => { ev.stopPropagation(); if (typeof openTodoForm === "function") openTodoForm({ customer_id: c.id, due_date: new Date(Date.now() + 31 * 3600e3).toISOString().slice(0, 10) }); });
         if (tools) tools.insertAdjacentElement("afterend", box); else body.appendChild(box);
         loadTodos(box);
       }
@@ -212,7 +218,7 @@
         if (!el) return;
         el.classList.add("pvd-sec");
         el.style.order = String(10 + prefs.order.indexOf(key));
-        el.hidden = prefs.hidden.includes(key) || (key === "todos" && !el.dataset.has);
+        el.hidden = prefs.hidden.includes(key);
         const sum = ensureAcc(el, key, prefs, title);
         if (sum) { const t = sumFor(key, el, c); if (sum.textContent !== t) sum.textContent = t; }
       });
@@ -247,7 +253,7 @@
     const open = rows.filter((t) => t.status !== "done");
     const done = rows.filter((t) => t.status === "done");
     const b = box.querySelector(".pvd-todo-body");
-    b.innerHTML = `${open.length ? `<ul class="pvd-todo-list">${open.map(todoRow).join("")}</ul>` : `<p class="small muted pvd-todo-empty">Không còn việc nào đang mở.</p>`}
+    b.innerHTML = `${open.length ? `<ul class="pvd-todo-list">${open.map(todoRow).join("")}</ul>` : `<p class="small muted pvd-todo-empty">${done.length ? "Không còn việc nào đang mở." : "Chưa có việc nào. Bấm + để thêm."}</p>`}
       ${done.length ? `<details class="pvd-todo-done"><summary>Đã xong (${done.length})</summary><ul class="pvd-todo-list">${done.slice(0, 20).map(todoRow).join("")}</ul></details>` : ""}`;
     b.querySelectorAll("[data-tdone]").forEach((x) => x.addEventListener("click", async () => {
       const wasDone = x.dataset.st === "done";
@@ -263,7 +269,7 @@
     }));
     box.dataset.has = rows.length ? "1" : "";
     const prefs = loadPrefs();
-    box.hidden = prefs.hidden.includes("todos") || !rows.length;
+    box.hidden = prefs.hidden.includes("todos");
     const sum = box.querySelector(".pvd-sum");
     if (sum) sum.textContent = sumFor("todos", box, {});
   }
