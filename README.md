@@ -34,8 +34,8 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 
 - Nút chat to bằng nút + (56 px), nằm ngay trên nút +.
 - Thẻ khách: bỏ chữ viết tắt 2 chữ cái; bên trái là cờ nước ngoài + máy bay (đi: máy bay bay vào cờ; về Việt Nam: bay ra khỏi cờ). Tên có danh xưng MR / MS.
-- Khách đang có ca chưa xong: nút chính là "Xem ca <mã>"; ca đã hoàn tất / huỷ mới hiện "Tạo ca".
-- Dưới tên khách: "Đi cùng: …" và "Uỷ quyền mang hộ: …" lấy từ hộ chiếu người đi cùng. Hộ chiếu có thêm vai trò "Người được uỷ quyền mang hộ" (migration 0037: cột is_proxy).
+- Khách đang có ca chưa xong: nút chính là biểu tượng thư mục mở + mã ca; ca đã hoàn tất / huỷ mới hiện "Tạo ca".
+- Dưới tên khách: biểu tượng người+ kèm tên người đi cùng, biểu tượng bàn tay (tím) kèm tên người uỷ quyền mang hộ lấy từ hộ chiếu người đi cùng. Hộ chiếu có thêm vai trò "Người được uỷ quyền mang hộ" (migration 0037: cột is_proxy).
 - Trang chi tiết khách / bé: cuộn xuống thì tên hiện trên thanh đầu.
 - Chấm nhân viên (thẻ ca, thẻ khách, chat): viết tắt bằng phụ âm đầu của chữ cuối trong tên (Huy → H, Thảo → Th, Nghĩa → Ng).
 

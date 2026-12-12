@@ -78,7 +78,7 @@
       /* v1.67: khách đang có ca chưa xong → chỉ "Xem ca"; ca đã đóng mới được tạo ca mới */
       const oc = r.last_case && Number(r.last_case.open) === 1 ? r.last_case : null;
       const mk = oc
-        ? `<button type="button" class="pv18-act stage pvc-mk is-view" data-cact="viewcase" data-case="${esc(oc.id)}" aria-label="Xem ca ${esc(oc.no || "")} của ${who}">${ico("folder", 16)}<span>Xem ca <b class="mono">${esc(oc.no || "")}</b></span></button>`
+        ? `<button type="button" class="pv18-act stage pvc-mk is-view" data-cact="viewcase" data-case="${esc(oc.id)}" aria-label="Xem ca ${esc(oc.no || "")} của ${who}">${ico("folder-open", 18)}<b class="mono">${esc(oc.no || "")}</b></button>`
         : canCase() && !r.archived_at
           ? `<button type="button" class="pv18-act stage pvc-mk" data-cact="case" data-id="${esc(r.id)}" aria-label="Tạo ca cho ${who}">${ico("plus", 16)}<span>Tạo ca</span></button>` : "";
       return `<div class="pv18-acts pvc-card-acts">${ic(tel, "phone", "Gọi", ca)}${ic(z, "message", "Zalo", `target="_blank" rel="noopener" ${za}`)}${mk}</div>`;
@@ -126,7 +126,7 @@
     if (!t.length) return "";
     const comp = t.filter((x) => x.r !== "proxy").map((x) => x.n);
     const prox = t.filter((x) => x.r === "proxy").map((x) => x.n);
-    return `<div class="pvx-wide pvk-travel">${comp.length ? `<span>${ico("user", 12)} Đi cùng: <b>${esc(comp.join(", "))}</b></span>` : ""}${prox.length ? `<span class="is-proxy">${ico("hand", 12)} Uỷ quyền mang hộ: <b>${esc(prox.join(", "))}</b></span>` : ""}</div>`;
+    return `<div class="pvx-wide pvk-travel">${comp.map((n) => `<span title="Người đi cùng" aria-label="Người đi cùng ${esc(n)}">${ico("user-plus", 14)}<b>${esc(n)}</b></span>`).join("")}${prox.map((n) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ" aria-label="Uỷ quyền mang hộ ${esc(n)}">${ico("hand", 14)}<b>${esc(n)}</b></span>`).join("")}</div>`;
   }
   function cardHtml(r) {
     /* v1.65: thẻ khách gọn kiểu thẻ ca
