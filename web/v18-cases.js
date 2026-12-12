@@ -200,6 +200,42 @@
     }
     return `<span class="pvl-ownertxt">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
   }
+  /* v1.63: người chăm sóc ca = các hình tròn nhỏ chồng nhau cạnh tên khách, mỗi người 1 màu cố định.
+     Thứ tự: phụ trách chính, Sales, Hồ sơ, Vận hành (bỏ trùng). Admin bấm để giao / đổi phụ trách chính. */
+  function staffOf(r) {
+    const out = [];
+    const add = (id, name, role) => {
+      if (!id || !name) return;
+      const hit = out.find((x) => x.id === id);
+      if (hit) { if (!hit.roles.includes(role)) hit.roles.push(role); return; }
+      out.push({ id, name, roles: [role] });
+    };
+    add(r.primary_owner_id, r.primary_owner_name, "phụ trách chính");
+    add(r.owner_sales_id, r.owner_sales_name, "Sales");
+    add(r.owner_document_id, r.owner_document_name, "Hồ sơ");
+    add(r.owner_operation_id, r.owner_operation_name, "Vận hành");
+    return out;
+  }
+  function staffStackHtml(r) {
+    if (isPartner()) return "";
+    const list = staffOf(r);
+    const tip = list.length ? list.map((x) => `${x.name} (${x.roles.join(", ")})`).join(" · ") : "Chưa có người phụ trách";
+    const dots = list.length
+      ? list.slice(0, 4).map((x, i) => `<span class="pvx-sdot${i === 0 && r.primary_owner_id === x.id ? " is-main" : ""}" style="--av:${staffColor(x.id)}" aria-hidden="true">${esc(initials(x.name))}</span>`).join("") + (list.length > 4 ? `<span class="pvx-sdot is-more" aria-hidden="true">+${list.length - 4}</span>` : "")
+      : `<span class="pvx-sdot is-none" aria-hidden="true">?</span>`;
+    const admin = typeof pvIsAdmin === "function" && pvIsAdmin() && canWrite() && !r.archived_at;
+    return admin
+      ? `<button type="button" class="pvx-staff" data-ownerpick="${esc(r.id)}" title="${esc(tip)} · bấm để giao / đổi" aria-label="${esc(tip)}">${dots}</button>`
+      : `<span class="pvx-staff" title="${esc(tip)}" aria-label="${esc(tip)}" role="img">${dots}</span>`;
+  }
+  /* màu cố định theo nhân viên (cùng người luôn cùng màu ở mọi chỗ) */
+  const STAFF_COLORS = ["#c2410c", "#2d5f8a", "#2f7a4f", "#7c3aed", "#b45309", "#0f766e", "#be185d", "#4d7c0f", "#1d4ed8", "#9a3412"];
+  function staffColor(id) {
+    let h = 0; for (const ch of String(id || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return STAFF_COLORS[h % STAFF_COLORS.length];
+  }
+  window.pvStaffColor = staffColor;
+
   /* v1.62: tên người phụ trách trên thẻ ca (Admin bấm để giao / đổi); chưa ai nhận thì ghi rõ */
   function ownerChipHtml(r) {
     if (isPartner()) return "";
@@ -422,7 +458,7 @@
         <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}${petsListHtml(r)}</td>
         <td><div class="pvx-route-inline">${flagRouteHtml(r)}<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>${kind}</div><div class="pvl-sub">${fl.html}</div></td>
         <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${hhMiss ? `<span class="pvl-warn" title="Thiếu nguồn chia HH (cần trước khi Hoàn tất)">${ico("alert", 13)}</span>` : ""}</div></td>
-        ${isPartner() ? "" : `<td>${ownerCellHtml(r)}</td>`}
+        ${isPartner() ? "" : `<td><div class="pvx-staffcell">${staffStackHtml(r)}<span class="pvx-staffname ${r.primary_owner_name ? "" : "none"}">${esc(r.primary_owner_name || (typeof pvCanClaimCase === "function" && pvCanClaimCase(r) ? "" : "Chưa nhận"))}</span>${!(typeof pvIsAdmin === "function" && pvIsAdmin()) && typeof pvCanClaimCase === "function" && pvCanClaimCase(r) ? `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} Nhận ca</button>` : ""}</div></td>`}
         <td>${na ? `<div class="pvx-remind ${na.cls}">${ico(na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell", 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>` : `<span class="pvl-sub">—</span>`}</td>
         <td>${Number(r.checklist_total || 0) ? docsBadge(r) : `<span class="pvl-sub" title="Chưa có checklist giấy tờ">—</span>`}</td>
         <td class="pv18-td-acts pvl-td-acts">${hoverActions(r)}</td>
@@ -493,7 +529,7 @@
         : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
       const req = Array.isArray(r.req_items) && typeof pvReqPetHtml === "function" ? pvReqPetHtml(r, p) : "";
       return `<li><button type="button" class="pvx-pet${req ? " has-req" : ""}" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Xem bé ${esc(p.name)}">
-        ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${req ? `<span class="pvx-pet-req">${req}</span>` : `<span></span>`}${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
+        ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${req ? `<span class="pvx-pet-req">${req}</span>` : ""}${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
       </button></li>`;
     }).join("")}</ul>`;
   }
@@ -509,12 +545,11 @@
       <div class="pv18-swipe-front">
         <div class="pvx-grid">
           <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />${flagRouteHtml(r)}</div>
-          <button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button>
+          <span class="pvx-ownerwrap"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button>${staffStackHtml(r)}</span>
           <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
           ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
           ${petsListHtml(r)}
           <div class="pvx-row pvx-status">${archPill(r)}${stagePickHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
-          <div class="pvx-row pvx-ownerline">${ownerChipHtml(r)}</div>
           ${reminderHtml(r, today)}
           <div class="pv18-acts labeled pvx-acts">${cardPrimary(r)}</div>
         </div>
@@ -547,7 +582,7 @@
       const na = nextAction(r, today);
       return `<div class="pv18-trip-pet pvx-sub" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />
-        <div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}${ownerChipHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
+        <div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}${staffStackHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
         ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
         ${petsListHtml(r)}
         ${allOk ? "" : `<div class="pvx-subact">${cardPrimary(r)}</div>`}

@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.63: người phụ trách dạng hình tròn, sửa lỗi trang Khách
+
+- Thẻ ca: người chăm sóc ca (phụ trách chính, Sales, Hồ sơ, Vận hành) là các hình tròn nhỏ chồng nhau ngay cạnh tên khách, mỗi nhân viên 1 màu cố định; rê chuột / giữ để xem tên và vai trò; Admin bấm để giao / đổi.
+- Bảng máy tính: cột Phụ trách cũng dùng các hình tròn + tên phụ trách chính.
+- **Sửa lỗi**: CSS chat (v1.60) trùng tên lớp `.pvc`, `.pvc-head`, `.pvc-case` với trang Khách làm trang Khách bị phủ cố định, che thanh điều hướng; nay chỉ áp cho #pvChat.
+- Sửa hàng bé ở thẻ khách bị xuống dòng mã bé.
+- Không migration. Sw cache v25-49.
+
 ## v1.62: xếp ảnh chia sẻ vào hồ sơ, tên phụ trách trên thẻ ca
 
 - App đã cài trên Android: trong Thư viện ảnh / Zalo bấm Chia sẻ (Mở bằng) → chọn Petvisa → màn "Xếp tệp vào hồ sơ" (manifest share_target, service worker cất tạm tệp).
