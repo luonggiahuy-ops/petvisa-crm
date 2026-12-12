@@ -38,8 +38,13 @@ function customerKindExpr() {
 export function presentCustomer<T extends Record<string, unknown>>(row: T): T {
   const lost = Number(row.is_lost || 0) === 1;
   const pets = parsePetsJson(row.pets ?? row.pets_json);
+  const pj = (v: unknown) => { if (typeof v !== "string" || !v) return null; try { return JSON.parse(v); } catch { return null; } };
+  const travelers = (pj(row.travelers_json) || []).filter((x: { n?: string }) => x && x.n);
+  const lastCase = pj(row.last_case_json);
   return {
     ...row,
+    travelers,
+    last_case: lastCase && lastCase.id ? lastCase : null,
     stored_status: row.status,
     status: lost ? "lost" : row.status,
     kind: lost ? "lost" : row.status === "lead" ? "lead" : "customer",
@@ -138,7 +143,17 @@ customers.get("/", async (c) => {
                     WHERE po.customer_id = c.id ORDER BY p.created_at, p.name) x) AS pets_json,
             (SELECT GROUP_CONCAT(DISTINCT dt.country_name) FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
               WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0) AS destination_names,
-            CASE WHEN IFNULL(c.source_detail, '') LIKE 'Tally:%' THEN 1 ELSE 0 END AS from_tally
+            CASE WHEN IFNULL(c.source_detail, '') LIKE 'Tally:%' THEN 1 ELSE 0 END AS from_tally,
+            (SELECT json_group_array(json_object('n', cp.full_name, 'r', CASE WHEN IFNULL(cp.is_proxy, 0) = 1 THEN 'proxy' ELSE 'companion' END))
+               FROM customer_passports cp WHERE cp.customer_id = c.id AND cp.traveler_role = 'companion') AS travelers_json,
+            (SELECT json_object('id', cs.id, 'no', cs.case_number, 'kind', IFNULL(cs.case_kind, 'export'), 'stage', cs.current_stage,
+                    'open', CASE WHEN cs.current_stage <> 'complete' AND cs.archived_at IS NULL THEN 1 ELSE 0 END,
+                    'dest', dt.country_name, 'dcode', dt.country_code,
+                    'dap', (SELECT ap.country_code FROM airports ap WHERE ap.iata = cs.destination_airport),
+                    'oap', (SELECT ap.country_code FROM airports ap WHERE ap.iata = cs.origin_airport))
+               FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+              WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0 AND ${CASE_NOT_HIDDEN_SQL}
+              ORDER BY (cs.current_stage <> 'complete' AND cs.archived_at IS NULL) DESC, cs.created_at DESC LIMIT 1) AS last_case_json
      FROM customers c
      LEFT JOIN users u ON u.id = c.owner_user_id
      LEFT JOIN users r ON r.id = c.referred_by_user_id

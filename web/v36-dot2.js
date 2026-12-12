@@ -41,7 +41,7 @@
     sec.id = "pvnSec";
     sec.innerHTML = `<h3 class="pvc-sec-head">Ghi chú</h3>
       ${writable() ? `<form class="pvn-add" id="pvnForm">
-        <textarea id="pvnText" rows="2" placeholder="Thêm ghi chú mới, ví dụ: ba mẹ muốn bay trước Tết, đã gửi báo giá qua Zalo"></textarea>
+        <textarea id="pvnText" rows="2" placeholder="＋ Thêm ghi chú…"></textarea>
         <button type="submit" class="primary small">Lưu ghi chú</button>
       </form>` : ""}
       <div class="pvn-body"><p class="small muted">Đang tải...</p></div>`;

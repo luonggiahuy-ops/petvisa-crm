@@ -221,7 +221,7 @@
     const list = staffOf(r);
     const tip = list.length ? list.map((x) => `${x.name} (${x.roles.join(", ")})`).join(" · ") : "Chưa có người phụ trách";
     const dots = list.length
-      ? list.slice(0, 4).map((x, i) => `<span class="pvx-sdot${i === 0 && r.primary_owner_id === x.id ? " is-main" : ""}" style="--av:${staffColor(x.id)}" aria-hidden="true">${esc(initials(x.name))}</span>`).join("") + (list.length > 4 ? `<span class="pvx-sdot is-more" aria-hidden="true">+${list.length - 4}</span>` : "")
+      ? list.slice(0, 4).map((x, i) => `<span class="pvx-sdot${i === 0 && r.primary_owner_id === x.id ? " is-main" : ""}" style="--av:${staffColor(x.id)}" aria-hidden="true">${esc(pvStaffInitials(x.name))}</span>`).join("") + (list.length > 4 ? `<span class="pvx-sdot is-more" aria-hidden="true">+${list.length - 4}</span>` : "")
       : `<span class="pvx-sdot is-none" aria-hidden="true">?</span>`;
     const admin = typeof pvIsAdmin === "function" && pvIsAdmin() && canWrite() && !r.archived_at;
     return admin

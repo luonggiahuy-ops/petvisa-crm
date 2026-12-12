@@ -40,6 +40,19 @@ function initials(name) {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+/* v1.67: viết tắt tên nhân viên = phụ âm đầu (1–2 chữ) của chữ cuối trong tên: Huy → H, Thảo → Th, Nghĩa → Ng, Anh → A */
+function pvStaffInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const w = parts[parts.length - 1];
+  const base = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d");
+  const m = base.match(/^[^aeiouyAEIOUY]+/);
+  let n = m ? Math.min(2, m[0].length) : 1;
+  if (n === 2 && /^[Qq]$/.test(base[0]) === false && !/^(th|nh|ng|ch|tr|ph|kh|gh|gi|qu)/i.test(base)) n = 1;
+  const pick = [...w].slice(0, n).join("");
+  return pick.charAt(0).toUpperCase() + pick.slice(1).toLowerCase();
+}
+window.pvStaffInitials = pvStaffInitials;
 function avatarColor(name) {
   const s = String(name || "");
   let h = 0;
@@ -139,6 +152,7 @@ const ICO_PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M3 6h18"/><path d="M8 6V4.8A1.8 1.8 0 0 1 9.8 3h4.4A1.8 1.8 0 0 1 16 4.8V6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/>',
   inbox: '<path d="M22 12h-6l-2 3H10l-2-3H2"/><path d="M5.4 5.2h13.2A1.6 1.6 0 0 1 20.2 6.8l1.6 5.2v7.2A1.6 1.6 0 0 1 20.2 20.8H3.8A1.6 1.6 0 0 1 2.2 19.2v-7.2L3.8 6.8A1.6 1.6 0 0 1 5.4 5.2z"/>',
+  "folder-open": '<path d="M3.5 18.5V6.5A1.5 1.5 0 0 1 5 5h4l2 2h6.5A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.5 18.5 6 11.2a1.5 1.5 0 0 1 1.4-1h12.8a1 1 0 0 1 .95 1.3L19 18.5z"/>',
   folder: '<path d="M3.6 6.6A1.6 1.6 0 0 1 5.2 5h4.2l2 2.2h7.4A1.6 1.6 0 0 1 20.4 8.8v9.6a1.6 1.6 0 0 1-1.6 1.6H5.2A1.6 1.6 0 0 1 3.6 18.4z"/>',
   bell: '<path d="M6.4 8.6a5.6 5.6 0 0 1 11.2 0c0 6.4 2.4 8 2.4 8H4s2.4-1.6 2.4-8"/><path d="M10 19.6a2 2 0 0 0 4 0"/>',
   home: '<path d="m4 11 8-7 8 7"/><path d="M6.4 10.8V19a1 1 0 0 0 1 1h3.4v-5h2.4v5H16.6a1 1 0 0 0 1-1v-8.2"/>',
@@ -154,6 +168,7 @@ const ICO_PATHS = {
   pencil: '<path d="M12.6 6.6 17.4 11.4"/><path d="M4.2 19.8 5 15.4 14.9 5.5a2.1 2.1 0 0 1 3 0l.6.6a2.1 2.1 0 0 1 0 3L8.6 19l-4.4.8z"/>',
   eye: '<path d="M2.4 12s3.4-7 9.6-7 9.6 7 9.6 7-3.4 7-9.6 7-9.6-7-9.6-7z"/><circle cx="12" cy="12" r="2.8"/>',
   download: '<path d="M12 4v11"/><path d="m7.2 11.2 4.8 4.8 4.8-4.8"/><path d="M5 19.5h14"/>',
+  camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.6-2h5.8l1.6 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/>',
   upload: '<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
 };
 

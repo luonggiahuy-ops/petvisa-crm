@@ -95,7 +95,10 @@ function cleanPassport(body: Record<string, unknown>): Record<string, unknown> {
       v = name;
     }
     if (k === "traveler_role") {
-      const role = String(v || "primary");
+      let role = String(v || "primary");
+      /* v1.67: "proxy" = người được uỷ quyền mang bé hộ → lưu là companion + is_proxy */
+      out.is_proxy = role === "proxy" ? 1 : 0;
+      if (role === "proxy") role = "companion";
       if (!(TRAVELER_ROLES as readonly string[]).includes(role)) throw Object.assign(new Error("Vai trò người đi không hợp lệ"), { status: 400 });
       v = role;
     }

@@ -6,8 +6,8 @@
 .pvc-fab-badge:empty { display: none; }
 @media (max-width: 1023px) {
   /* ngay trên nút + (nút + ở bottom 80px, cao 56px) */
-  .pvc-fab { right: 22px; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
-  .pvc-fab svg { width: 20px; height: 20px; }
+  .pvc-fab { right: 16px; bottom: calc(148px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+  .pvc-fab svg { width: 24px; height: 24px; }
 }
 body.pvc-on .pvc-fab, #modal.open ~ .pvc-fab, #drawer.open ~ .pvc-fab, body:has(#modal.open) .pvc-fab, body:has(#drawer.open) .pvc-fab { display: none; }
 @keyframes pvc-wiggle {

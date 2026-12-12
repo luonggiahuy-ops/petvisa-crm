@@ -30,6 +30,22 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.67 — Thẻ khách có cờ + chiều bay, người đi cùng / uỷ quyền, Xem ca
+
+- Nút chat to bằng nút + (56 px), nằm ngay trên nút +.
+- Thẻ khách: bỏ chữ viết tắt 2 chữ cái; bên trái là cờ nước ngoài + máy bay (đi: máy bay bay vào cờ; về Việt Nam: bay ra khỏi cờ). Tên có danh xưng MR / MS.
+- Khách đang có ca chưa xong: nút chính là biểu tượng thư mục mở + mã ca; ca đã hoàn tất / huỷ mới hiện "Tạo ca".
+- Dưới tên khách: biểu tượng người+ kèm tên người đi cùng, biểu tượng bàn tay (tím) kèm tên người uỷ quyền mang hộ lấy từ hộ chiếu người đi cùng. Hộ chiếu có thêm vai trò "Người được uỷ quyền mang hộ" (migration 0037: cột is_proxy).
+- Trang chi tiết khách / bé: cuộn xuống thì tên hiện trên thanh đầu.
+- Chấm nhân viên (thẻ ca, thẻ khách, chat): viết tắt bằng phụ âm đầu của chữ cuối trong tên (Huy → H, Thảo → Th, Nghĩa → Ng).
+
+## v1.66 — Trang Bé, trang bé, trang khách gọn trên điện thoại
+
+- Thẻ bé: ảnh nhỏ, tên ♂/♀ + giống + mã/chip bên phải; dòng chủ + nút Gọi/Zalo nhỏ; một dòng giai đoạn · mã ca · nước đến · ngày bay. Không còn tràn ngang.
+- Trang bé: tên + nhãn lên đầu; khung ảnh nhỏ có nút máy ảnh, mã bé, Gọi/Zalo, nút "Mở ca" rộng; hồ sơ của bé gọn 2 dòng.
+- Trang khách: ghi chú 1 dòng (bấm mới mở rộng + nút Lưu); khung tải tệp dạng "Chụp / chọn tệp", phần thêm link thu gọn.
+- File CSS mới web/v42-mobile2.css.
+
 ## v1.65 — Trang Khách gọn trên điện thoại + nhập nhanh cọc / vé / hộ chiếu
 
 - Trang Khách theo kiểu trang Ca: đầu trang "Khách N" + Sắp xếp / Lọc / Chọn nhiều; tab xem nhanh Khách mới · Đang làm · Của tôi · Chưa giao · Tất cả; bộ lọc gom vào tấm Lọc.

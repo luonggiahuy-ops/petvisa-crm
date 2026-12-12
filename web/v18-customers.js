@@ -75,8 +75,12 @@
       const ic = (href, icon, label, extra) => href
         ? `<a class="pv18-act pvc-ic" href="${esc(href)}" ${extra} data-direct aria-label="${label} ${who}" title="${label}">${ico(icon, 18)}</a>`
         : `<span class="pv18-act pvc-ic is-off" aria-hidden="true">${ico(icon, 18)}</span>`;
-      const mk = canCase() && !r.archived_at
-        ? `<button type="button" class="pv18-act stage pvc-mk" data-cact="case" data-id="${esc(r.id)}" aria-label="Tạo ca cho ${who}">${ico("plus", 16)}<span>Tạo ca</span></button>` : "";
+      /* v1.67: khách đang có ca chưa xong → chỉ "Xem ca"; ca đã đóng mới được tạo ca mới */
+      const oc = r.last_case && Number(r.last_case.open) === 1 ? r.last_case : null;
+      const mk = oc
+        ? `<button type="button" class="pv18-act stage pvc-mk is-view" data-cact="viewcase" data-case="${esc(oc.id)}" aria-label="Xem ca ${esc(oc.no || "")} của ${who}">${ico("folder-open", 18)}<b class="mono">${esc(oc.no || "")}</b></button>`
+        : canCase() && !r.archived_at
+          ? `<button type="button" class="pv18-act stage pvc-mk" data-cact="case" data-id="${esc(r.id)}" aria-label="Tạo ca cho ${who}">${ico("plus", 16)}<span>Tạo ca</span></button>` : "";
       return `<div class="pv18-acts pvc-card-acts">${ic(tel, "phone", "Gọi", ca)}${ic(z, "message", "Zalo", `target="_blank" rel="noopener" ${za}`)}${mk}</div>`;
     }
     const parts = [
@@ -107,6 +111,23 @@
       </tr>`;
     }).join("")}</tbody></table>`;
   }
+  /* v1.67: cờ nước ngoài + máy bay: đi (xuất) máy bay bay vào cờ, về (nhập) máy bay bay ra khỏi cờ */
+  function flagDirHtml(lc) {
+    if (!lc) return `<span class="pvk-flag is-none" title="Chưa có ca" aria-label="Chưa có ca"></span>`;
+    const kind = String(lc.kind || "export");
+    const foreign = kind === "import" ? (lc.oap || lc.dcode) : kind === "domestic" ? "VN" : (lc.dap || lc.dcode);
+    const flag = typeof pvFlag === "function" ? pvFlag(foreign, kind === "import" ? "" : lc.dest) : "";
+    const out = kind === "import";
+    const plane = `<svg class="pvk-plane ${out ? "is-out" : "is-in"}" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5L12 19.5 8.5 20.5V19l2-1.5V13l-7 2v-2l7-4V3.5C10.5 2.7 11.2 2 12 2z"/></svg>`;
+    return `<span class="pvk-flag" title="${out ? "Về Việt Nam" : kind === "domestic" ? "Nội địa" : "Đi nước ngoài"}" aria-label="${out ? "Chiều về" : "Chiều đi"}">${flag}${kind === "domestic" ? "" : plane}</span>`;
+  }
+  function travelersHtml(r) {
+    const t = Array.isArray(r.travelers) ? r.travelers : [];
+    if (!t.length) return "";
+    const comp = t.filter((x) => x.r !== "proxy").map((x) => x.n);
+    const prox = t.filter((x) => x.r === "proxy").map((x) => x.n);
+    return `<div class="pvx-wide pvk-travel">${comp.map((n) => `<span title="Người đi cùng" aria-label="Người đi cùng ${esc(n)}">${ico("user-plus", 14)}<b>${esc(n)}</b></span>`).join("")}${prox.map((n) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ" aria-label="Uỷ quyền mang hộ ${esc(n)}">${ico("hand", 14)}<b>${esc(n)}</b></span>`).join("")}</div>`;
+  }
   function cardHtml(r) {
     /* v1.65: thẻ khách gọn kiểu thẻ ca
          [avatar]  MS. Tên  ● (phụ trách)            ⋯
@@ -118,16 +139,17 @@
     const pets = Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : `<div class="pvx-wide pvk-nopet">${Number(r.pet_count || 0) ? esc(r.pet_names || "") : "Chưa có bé"}</div>`;
     const col = r.owner_user_id && typeof pvStaffColor === "function" ? pvStaffColor(r.owner_user_id) : "#c2410c";
     const dot = isPartner() ? "" : r.owner_name
-      ? `<span class="pvx-staff" title="Phụ trách: ${esc(r.owner_name)}" role="img" aria-label="Phụ trách: ${esc(r.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${esc(initials(r.owner_name))}</span></span>`
+      ? `<span class="pvx-staff" title="Phụ trách: ${esc(r.owner_name)}" role="img" aria-label="Phụ trách: ${esc(r.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${esc(pvStaffInitials(r.owner_name))}</span></span>`
       : `<span class="pvx-staff" title="Chưa giao người phụ trách" role="img" aria-label="Chưa giao"><span class="pvx-sdot is-none">?</span></span>`;
     const n = Number(r.open_case_count || 0);
     return `<article class="pv18-card pvx-card pvk-card" data-cust-row="${esc(r.id)}">
       <div class="pvx-grid">
-        <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />${avatarHtml(r.full_name)}</div>
+        <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />${flagDirHtml(r.last_case)}</div>
         <span class="pvx-ownerwrap"><strong class="pvx-owner">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></strong>${dot}</span>
         <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
+        ${travelersHtml(r)}
         ${pets}
-        <div class="pvx-row pvx-status">${archPill(r)}${ctx.view === "lead" && r.status === "lead" ? "" : statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}${r.destination_names ? `<span class="pvk-dest">${esc(shortDest(String(r.destination_names).split(",")[0].trim()))}${String(r.destination_names).includes(",") ? ` +${String(r.destination_names).split(",").length - 1}` : ""}</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
+        <div class="pvx-row pvx-status">${archPill(r)}${ctx.view === "lead" && r.status === "lead" ? "" : statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
         <div class="pvx-acts">${actions(r, true)}</div>
       </div>
     </article>`;
@@ -259,6 +281,7 @@
     el.querySelectorAll("[data-direct]").forEach((a) => a.addEventListener("click", (e) => e.stopPropagation()));
     el.querySelectorAll("[data-cact]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
+      if (b.dataset.cact === "viewcase") { (window.openCase || openCase)(b.dataset.case).catch(showError); return; }
       const r = rows.find((x) => x.id === b.dataset.id);
       if (!r) return;
       const act = b.dataset.cact;
