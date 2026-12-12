@@ -33,48 +33,78 @@
   let menuEl = null;
   function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
   document.addEventListener("click", (ev) => { if (menuEl && !ev.target.closest(".pv-att-menu, .pv-att-more")) closeMenu(); }, true);
+  /* gom các nút phụ của một hàng vào nút ⋯; giữ lại nút `keep`; bấm cả hàng = bấm `keep` */
+  function compactActions(acts, keep, row) {
+    if (!acts || acts.dataset.pvc) return;
+    acts.dataset.pvc = "1";
+    const rest = [...acts.children].filter((x) => x !== keep && x.matches("a, button"));
+    if (!rest.length) return;
+    if (row) row.classList.add("pv-att-row");
+    rest.forEach((x) => x.classList.add("pv-att-hid"));
+    const more = document.createElement("button");
+    more.type = "button"; more.className = "crm-icon-btn pvc-ico-btn pv-att-more";
+    more.title = "Thao tác khác"; more.setAttribute("aria-label", "Thao tác khác");
+    more.innerHTML = icon("more", 16) || "⋯";
+    acts.appendChild(more);
+    more.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      if (menuEl && menuEl._for === more) { closeMenu(); return; }
+      closeMenu();
+      const m = document.createElement("div");
+      m.className = "pv-att-menu"; m.setAttribute("role", "menu"); m._for = more;
+      rest.forEach((x) => {
+        const lab = x.getAttribute("title") || x.getAttribute("aria-label") || x.textContent.trim();
+        const b = document.createElement("button");
+        b.type = "button"; b.setAttribute("role", "menuitem");
+        if (/xo[áa]/i.test(lab)) b.classList.add("is-danger");
+        b.innerHTML = `${x.querySelector("svg") ? x.querySelector("svg").outerHTML : ""}<span>${e(lab)}</span>`;
+        b.addEventListener("click", (ev2) => { ev2.stopPropagation(); closeMenu(); x.click(); });
+        m.appendChild(b);
+      });
+      document.body.appendChild(m);
+      const r = more.getBoundingClientRect();
+      const w = 190;
+      m.style.top = `${Math.min(window.innerHeight - m.offsetHeight - 8, r.bottom + 4)}px`;
+      m.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))}px`;
+      menuEl = m;
+    });
+    if (keep && row && !row.dataset.pvTap) {
+      row.dataset.pvTap = "1";
+      row.addEventListener("click", (ev) => {
+        if (ev.target.closest("a, button, input, select, textarea, label, .att-actions, .travel-actions")) return;
+        keep.click();
+      });
+    }
+  }
+  window.pvCompactActions = compactActions;
   function compactFiles(root) {
     root.querySelectorAll(".att-list > li .att-actions:not([data-pvc])").forEach((acts) => {
-      acts.dataset.pvc = "1";
-      const li = acts.closest("li");
       const view = acts.querySelector("[data-attview], [data-cattview], a[title='Xem']");
-      const rest = [...acts.children].filter((x) => x !== view && (x.matches("a, button")));
-      if (!rest.length) return;
-      li.classList.add("pv-att-row");
-      rest.forEach((x) => x.classList.add("pv-att-hid"));
-      const more = document.createElement("button");
-      more.type = "button"; more.className = "crm-icon-btn pvc-ico-btn pv-att-more";
-      more.title = "Thao tác khác"; more.setAttribute("aria-label", "Thao tác khác");
-      more.innerHTML = icon("more", 16) || "⋯";
-      acts.appendChild(more);
-      more.addEventListener("click", (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        if (menuEl && menuEl._for === more) { closeMenu(); return; }
-        closeMenu();
-        const m = document.createElement("div");
-        m.className = "pv-att-menu"; m.setAttribute("role", "menu"); m._for = more;
-        rest.forEach((x) => {
-          const lab = x.getAttribute("title") || x.getAttribute("aria-label") || x.textContent.trim();
-          const b = document.createElement("button");
-          b.type = "button"; b.setAttribute("role", "menuitem");
-          if (/xo[áa]/i.test(lab)) b.classList.add("is-danger");
-          b.innerHTML = `${x.querySelector("svg") ? x.querySelector("svg").outerHTML : ""}<span>${e(lab)}</span>`;
-          b.addEventListener("click", (ev2) => { ev2.stopPropagation(); closeMenu(); x.click(); });
-          m.appendChild(b);
-        });
-        document.body.appendChild(m);
-        const r = more.getBoundingClientRect();
-        const w = 170;
-        m.style.top = `${Math.min(window.innerHeight - m.offsetHeight - 8, r.bottom + 4)}px`;
-        m.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))}px`;
-        menuEl = m;
-      });
-      /* bấm vào tên / dòng = xem */
-      if (view && !li.dataset.pvTap) {
-        li.dataset.pvTap = "1";
-        li.addEventListener("click", (ev) => {
-          if (ev.target.closest("a, button, input, select, textarea, label, .att-actions")) return;
-          view.click();
+      compactActions(acts, view, acts.closest("li"));
+    });
+    /* thẻ hộ chiếu: giữ nút xem ảnh (hoặc sửa), Sửa / Xoá vào ⋯; dòng thông tin ngắn gọn */
+    root.querySelectorAll("#secPassports .travel-card").forEach((card) => {
+      const acts = card.querySelector(".travel-actions");
+      if (acts && !acts.dataset.pvc) {
+        const keep = acts.querySelector("[data-pspphoto]") || acts.querySelector("[data-pspedit]");
+        const edit = acts.querySelector("[data-pspedit]");
+        compactActions(acts, keep, null);
+        if (edit && !card.dataset.pvTap) {
+          card.dataset.pvTap = "1";
+          card.addEventListener("click", (ev) => { if (ev.target.closest("a, button")) return; edit.click(); });
+        }
+      }
+      const kv = card.querySelector(".travel-kv:not([data-pvk])");
+      if (kv) {
+        kv.dataset.pvk = "1";
+        [...kv.querySelectorAll("dt")].forEach((dt) => {
+          const dd = dt.nextElementSibling; if (!dd || dd.tagName !== "DD") return;
+          const k = dt.textContent.trim();
+          if (k === "Số hộ chiếu") dd.classList.add("pvd-k-num");
+          else if (k === "Ngày hết hạn") dd.textContent = "hết hạn " + dd.textContent;
+          else if (k === "Ngày sinh") dd.textContent = "sinh " + dd.textContent;
+          else if (k === "Ghi chú") dd.classList.add("pvd-k-note");
+          else if (k === "Ngày cấp" || k === "Nơi cấp" || k === "Giới tính") dd.hidden = true;
         });
       }
     });

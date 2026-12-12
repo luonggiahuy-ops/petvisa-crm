@@ -1,0 +1,59 @@
+/* Petvisa CRM v1.81 · trang ca: hàng tab icon, mốc 1 dòng, thanh toán 1 dòng */
+.pvk-tabbed > .pvk-tabbar { margin: 4px 0 0; }
+.pvk-tabbed > .pvk-sec > .pv-acc-head { cursor: default; }
+.pvk-tabbed > .pvk-sec > .pv-acc-head .pv-acc-chev,
+.pvk-tabbed > .pvk-sec > .pv-acc-head .pv-acc-sum { display: none !important; }
+.pvk-tabbed > [data-acc][hidden] { display: none !important; }
+.drawer.is-case .pvk-tabbed > .pvk-sec.is-open > .pv-acc-body { display: block; }
+
+/* ---------- mốc thời gian: mỗi mốc 1 dòng ---------- */
+@media (max-width: 1023.98px) {
+  #pvk-ms .ms-legend, #pvk-ms .pvk-dup, #pvk-ms .ms-src { display: none !important; }
+  #pvk-ms .ms-table, #pvk-ms .ms-table tbody { display: block; width: 100%; }
+  #pvk-ms .ms-table thead { display: none !important; }
+  #pvk-ms .ms-table tr { display: grid !important; grid-template-columns: minmax(0, 1fr) 108px auto; align-items: center; gap: 4px 8px; padding: 8px 0 !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--line, #f0e4d8) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  #pvk-ms .ms-table tr:last-child { border-bottom: 0 !important; }
+  #pvk-ms .ms-table td { display: block !important; padding: 0 !important; border: 0 !important; min-width: 0; }
+  #pvk-ms .ms-table td::before { display: none !important; content: none !important; }
+  #pvk-ms .ms-table td:nth-child(1) { font-weight: 700; font-size: 14px; color: var(--ink, #3b2516); }
+  /* cột "Thực tế" chỉ hiện khi bấm vào tên mốc */
+  #pvk-ms .ms-table td:nth-child(3) { display: none !important; grid-column: 1 / -1; }
+  #pvk-ms .ms-table tr.pv-ms-open td:nth-child(3) { display: flex !important; align-items: center; gap: 8px; }
+  #pvk-ms .ms-table tr.pv-ms-open td:nth-child(3)::after { content: "← ngày thực tế (xong)"; font-size: 12px; color: var(--muted, #8f7f70); order: 2; }
+  #pvk-ms .ms-table td:nth-child(4) .chip { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+  #pvk-ms .ms-table td:nth-child(5):empty { display: none !important; }
+  #pvk-ms .ms-table td:nth-child(5) { grid-column: 1 / -1; }
+  #pvk-ms .ms-table tr:not(.pv-ms-open) td:nth-child(5) { display: none !important; }
+  #pvk-ms .pv-date-wrap { display: block; position: relative; }
+  #pvk-ms .pv-date-hint { display: none !important; }
+  #pvk-ms .pv-date-text { width: 100% !important; min-height: 34px !important; height: 34px; padding: 4px 8px !important; font-size: 13.5px !important; border-radius: 9px !important; }
+  #pvk-ms .ms-table tr.pv-ms-open td:nth-child(3) .pv-date-wrap { width: 108px; }
+  #pvk-ms .ms-table td:nth-child(1) { cursor: pointer; }
+  #pvk-ms .ms-table td:nth-child(1)::after { content: " ›"; color: #c9b8a8; font-weight: 400; }
+  #pvk-ms .ms-table tr.pv-ms-open td:nth-child(1)::after { content: " ⌄"; }
+}
+
+/* ---------- thanh toán: mỗi khoản 1 dòng ---------- */
+#pvk-money .pay-table { width: 100%; }
+@media (max-width: 1023.98px) {
+  #pvk-money .pay-table, #pvk-money .pay-table tbody { display: block !important; width: 100%; }
+  #pvk-money .pay-table thead { display: none !important; }
+  #pvk-money .pay-table tr { display: grid !important; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: baseline; gap: 0 8px; padding: 8px 2px !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--line, #f0e4d8) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  #pvk-money .pay-table td { display: block !important; padding: 0 !important; border: 0 !important; text-align: left !important; }
+  #pvk-money .pay-table td::before { display: none !important; content: none !important; }
+  #pvk-money .pay-table td:nth-child(1) { font-size: 12.5px; color: var(--muted, #8f7f70); font-variant-numeric: tabular-nums; }
+  #pvk-money .pay-table td:nth-child(2) { font-size: 13.5px; font-weight: 600; }
+  #pvk-money .pay-table td:nth-child(3) { display: none !important; }
+  #pvk-money .pay-table td:nth-child(4) { font-weight: 800; text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #pvk-money .pay-table td:nth-child(4) br { display: none; }
+  #pvk-money .pay-table td:nth-child(4) .small { display: block; font-weight: 500; font-size: 11px; text-align: right; }
+  #pvk-money .pay-table td:nth-child(5) { grid-column: 2 / -1; font-size: 12px; color: var(--muted, #8f7f70); }
+  #pvk-money .pay-table td:nth-child(5):empty { display: none !important; }
+}
+@media (min-width: 1024px) { #pvk-money .pay-table .pv-po { display: none; } }
+@media (max-width: 1023.98px) {
+  /* "Chưa lên lịch" trùng với ô ngày trống → ẩn cho gọn 1 dòng */
+  #pvk-ms .ms-table td:nth-child(4) .chip.grey { display: none; }
+  #pvk-ms .ms-table td:nth-child(4):not(:has(.chip:not(.grey))) { display: none !important; }
+  #pvk-ms .ms-table tr { grid-template-columns: minmax(0, 1fr) 112px auto; }
+}

@@ -87,7 +87,7 @@
 .pvd-sec .travel-actions { grid-column: 2; grid-row: 1 / span 2; margin: 0 !important; gap: 4px; flex-wrap: nowrap; }
 .pvd-sec .travel-actions .crm-icon-btn { width: 32px; height: 32px; min-height: 0; }
 /* v1.78: nút + thêm bé vào ca, cạnh mã ca / nước đến */
-.pv-tree-head .pv-tree-addpet { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 1.5px solid rgba(194, 65, 12, .45); color: var(--orange, #c2410c); font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; background: var(--card-strong, #fff); }
+.pv-tree-head .pv-tree-addpet { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; border: 1.5px solid rgba(194, 65, 12, .45); color: var(--orange, #c2410c); font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; background: var(--card-strong, #fff); }
 .pv-tree-head .pv-tree-addpet:hover { background: var(--orange-soft, #fff1e6); }
 .pvd-l1 .pvd-pen { flex: none; width: 32px !important; height: 32px !important; min-height: 0; padding: 0 !important; border-radius: 50% !important; display: inline-grid !important; place-items: center; }
 .pvd-l1 .pvd-pen svg { width: 15px; height: 15px; }
@@ -115,5 +115,48 @@
 .pvd-todo-done summary { cursor: pointer; font-size: 13px; color: #8f7f70; font-weight: 600; }
 .pvd-todo-empty { margin: 6px 0 0; }
 .pvd-todos > h3 { display: inline-flex; align-items: center; gap: 8px; }
-.pvd-todo-add { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 1.5px solid rgba(194, 65, 12, .45) !important; background: var(--card-strong, #fff); color: var(--orange, #c2410c); font-size: 18px; font-weight: 800; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; }
+.pvd-todo-add { width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; padding: 0 !important; border-radius: 9px !important; border: 1.5px solid rgba(194, 65, 12, .45) !important; background: var(--card-strong, #fff); color: var(--orange, #c2410c); font-size: 18px; font-weight: 800; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; }
 .pvd-todo-add:hover { background: var(--orange-soft, #fff1e6); }
+
+/* v1.81: hàng tab icon trang khách */
+.pvd-tabbar { position: sticky; top: -1px; z-index: 6; display: flex; align-items: stretch; gap: 6px; padding: 6px 0 !important; margin: 0 -2px; background: var(--bg, #fbf6f1); }
+.pvd-tabs { flex: 1 1 auto; min-width: 0; display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px; }
+.pvd-tabs::-webkit-scrollbar { display: none; }
+.pvd-tab { flex: 1 1 0; min-width: 42px; max-width: 86px; min-height: 0 !important; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px 6px !important; border-radius: 12px !important; border: 1.5px solid transparent !important; background: #fff !important; box-shadow: 0 1px 4px rgba(122, 62, 18, .06) !important; cursor: pointer; color: #c9b8a8; font: inherit; }
+.pvd-tab-ico { position: relative; display: inline-flex; }
+.pvd-tab-l { font-size: 10.5px; letter-spacing: -.1px; font-weight: 700; line-height: 1.1; white-space: nowrap; color: #b6a596; }
+.pvd-tab-n { position: absolute; top: -6px; right: -12px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; background: #efe6dd; color: #8f7f70; }
+.pvd-tab-dot { position: absolute; top: -3px; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: #d32f2f; box-shadow: 0 0 0 2px #fff; }
+/* đủ thông tin: đậm */
+.pvd-tab.is-full { color: #c2410c; }
+.pvd-tab.is-full .pvd-tab-l { color: #7a3e12; }
+.pvd-tab.is-full .pvd-tab-n { background: #c2410c; color: #fff; }
+/* có một phần: cam nhạt */
+.pvd-tab.is-part { color: #e8915a; }
+.pvd-tab.is-part .pvd-tab-l { color: #a8693d; }
+.pvd-tab.is-part .pvd-tab-n { background: #fde3cf; color: #a8501a; }
+/* cần chú ý */
+.pvd-tab.is-alert { color: #c62828; }
+.pvd-tab.is-alert .pvd-tab-l { color: #a32020; }
+.pvd-tab.is-alert .pvd-tab-n { background: #d32f2f; color: #fff; }
+/* đang chọn */
+.pvd-tab.is-active { border-color: #c2410c !important; background: #fff4ea !important; }
+.pvd-tab.is-active .pvd-tab-l { color: #7a3e12; }
+.pvd-tabbar .pvd-tune { flex: 0 0 auto; width: 30px; background: transparent !important; border: 0 !important; box-shadow: none !important; color: #b6a596; min-height: 0 !important; padding: 0 !important; display: grid; place-items: center; border-radius: 12px !important; }
+/* chế độ tab: mục luôn mở, bỏ mũi tên gập */
+.pvd-tabbed .pvd-sec > .pvd-head { cursor: default; }
+.pvd-tabbed .pvd-sec > .pvd-head .pv-topic-toggle,
+.pvd-tabbed .pvd-sec > .pvd-head .pvd-sum { display: none !important; }
+
+/* v1.81: thẻ hộ chiếu gọn */
+#secPassports .travel-cards { display: flex; flex-direction: column; gap: 8px; }
+#secPassports .travel-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 10px 12px; cursor: pointer; }
+#secPassports .travel-card-top { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+#secPassports .travel-card-top strong { font-size: 14.5px; }
+#secPassports .travel-actions { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0 !important; display: flex; gap: 6px; }
+#secPassports .travel-kv { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 10px; margin: 2px 0 0; font-size: 12.5px; color: #8f7f70; }
+#secPassports .travel-kv dt { display: none; }
+#secPassports .travel-kv dd { margin: 0; }
+#secPassports .travel-kv dd.pvd-k-num { font-family: var(--mono, ui-monospace, monospace); color: #5a3a20; font-weight: 700; }
+#secPassports .travel-kv dd.pvd-k-note { flex-basis: 100%; font-size: 12px; }
+#secPassports .pv-att-hid { display: none !important; }

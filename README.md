@@ -30,6 +30,15 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.81 — Trang khách và trang ca dạng hàng tab icon; nút + vuông đồng nhất
+
+- **Trang khách** (`v43-custdetail.js/.css`): dưới thẻ đầu là hàng icon Việc · Chuyến · Hộ chiếu · Vé ba mẹ · Ghi chú · Tệp · Gọi · Khác. Icon **đậm** = đã có / đủ, **cam nhạt** = có một phần (ví dụ hộ chiếu mới có ảnh, chưa có số + hạn), **nhạt** = chưa có, **đỏ + chấm** = cần chú ý (việc trễ, hộ chiếu sắp / đã hết hạn). Số nhỏ trên icon = số mục. Bấm icon hiện nội dung mục đó. Có việc trễ hạn thì tự mở tab Việc; còn lại nhớ tab chọn gần nhất. Nút ⚙ để ẩn / xếp thứ tự icon. Mục "Phụ trách" bỏ khỏi hàng icon (đã có trên thẻ đầu).
+- **Thẻ hộ chiếu gọn**: tên + vai trò, số hộ chiếu · hết hạn trên 1 dòng; bấm thẻ để sửa; Sửa / Xoá trong ⋯.
+- **Trang ca** (`v49-casetabs.js/.css`): đầu ca, tiến độ, "Bước tiếp theo" giữ nguyên; bên dưới là hàng icon Mốc · Bé · Giấy tờ · Bay · Tiền · Phản ánh · Khác cùng quy tắc đậm / nhạt / đỏ (mốc trễ, giấy tờ thiếu, phản ánh mở…). Mặc định mở tab Giấy tờ, nhớ tab chọn gần nhất.
+- **Mốc thời gian** (điện thoại): mỗi mốc 1 dòng: tên · ngày dự kiến; bấm tên mốc để hiện ngày thực tế và thao tác.
+- **Thanh toán** (điện thoại): mỗi khoản 1 dòng: ngày · loại · số tiền VND (ngoại tệ ghi nhỏ bên dưới), ghi chú dòng phụ.
+- Mọi nút **+** cạnh tiêu đề mục đổi sang **vuông bo góc** cho đồng nhất.
+
 ## v1.80 — Chỉnh nhẹ giao diện sau rà soát toàn bộ tab (`web/v48-polish.js/.css`)
 
 - Nút nổi 💬 và + tự ẩn khi cuộn xuống, hiện lại khi cuộn lên hoặc dừng cuộn → không che nội dung thẻ.

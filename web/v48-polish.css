@@ -10,7 +10,7 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .travel-head .crm-icon-btn[title^="Thêm"],
 .pvk-slim-acts .crm-icon-btn[title^="Thêm"] {
   width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important;
-  padding: 0 !important; border-radius: 50% !important;
+  padding: 0 !important; border-radius: 9px !important;
   border: 1.5px solid rgba(194, 65, 12, .45) !important; background: var(--card-strong, #fff) !important;
   color: var(--orange, #c2410c) !important; box-shadow: none !important;
   display: inline-grid !important; place-items: center;
