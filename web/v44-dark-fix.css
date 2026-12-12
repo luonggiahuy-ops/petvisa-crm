@@ -97,3 +97,8 @@ html[data-theme="dark"] .pv-pass-cut { border-top-color: #4a3d34; }
 html[data-theme="dark"] .pv-pass-cut::before, html[data-theme="dark"] .pv-pass-cut::after { background: #14100e; border-color: #3a302a; }
 html[data-theme="dark"] .pv-pass-bar { background: #3a302a; }
 html[data-theme="dark"] .pv-pass-stage { background: #3a2716; color: #f5b98a; }
+html[data-theme="dark"] .pvd-petav-ring { background: #231c18; border-color: #4a3d34; }
+html[data-theme="dark"] .pvd-petav.is-full .pvd-petav-ring { border-color: #4ade80; }
+html[data-theme="dark"] .pvd-petav.is-part .pvd-petav-ring { border-color: #fbbf24; }
+html[data-theme="dark"] .pvd-petav-emo { background: #2c241f; }
+html[data-theme="dark"] .pvd-petav-name { color: #e8d9ca; }

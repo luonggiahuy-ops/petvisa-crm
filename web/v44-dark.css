@@ -1211,6 +1211,12 @@ html[data-theme="dark"] .pvd-tabbar .pvd-tune { background: transparent !importa
 html[data-theme="dark"] #secPassports .travel-kv { color: #bdb3ab; }
 html[data-theme="dark"] #secPassports .travel-kv dd.pvd-k-num { color: #decaba; }
 html[data-theme="dark"] .pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head { border: 0 !important; }
+html[data-theme="dark"] .pvd-petav { border: 0 !important; background: none !important; box-shadow: none !important; color: inherit; }
+html[data-theme="dark"] .pvd-petav-ring { border: 2.5px solid #372f26; background: #17130f; }
+html[data-theme="dark"] .pvd-petav.is-full .pvd-petav-ring { border-color: #16a34a; }
+html[data-theme="dark"] .pvd-petav.is-part .pvd-petav-ring { border-color: #e0a912; }
+html[data-theme="dark"] .pvd-petav-emo { background: #201911; }
+html[data-theme="dark"] .pvd-petav-name { color: #decaba; }
 /* ---- v45-partners.css ---- */
 html[data-theme="dark"] .pvb-card { background: var(--card-strong, #17130f); border: 1px solid var(--line, #30251a); }
 html[data-theme="dark"] .pvb-card:hover { border-color: rgba(191, 66, 15, 0.35); }

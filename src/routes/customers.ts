@@ -288,6 +288,26 @@ customers.get("/:id", async (c) => {
     const ids = cpRows.filter((x) => x.case_id === cs.id).map((x) => x.pet_id);
     cs.pet_ids = ids.length ? ids : (cs.pet_id ? [cs.pet_id] : []);
   }
+  /* v1.89: hàng ảnh tròn các bé: ảnh đại diện + giấy tờ của bé trong các ca đang mở (đã có / tổng) */
+  const petRecs = pets as Record<string, unknown>[];
+  const [, petDocs] = await Promise.all([
+    attachPetPhotos(c.env.DB, petRecs).catch(() => {}),
+    all<{ pet_id: string; total: number; done: number }>(
+      c.env.DB,
+      `SELECT k.pet_id, COUNT(*) AS total, SUM(CASE WHEN k.status IN ('received', 'verified', 'not_applicable') THEN 1 ELSE 0 END) AS done
+         FROM case_checklist_items k JOIN cases cs ON cs.id = k.case_id
+        WHERE cs.customer_id = ? AND cs.current_stage <> 'complete' AND IFNULL(cs.is_cancelled, 0) = 0 AND cs.archived_at IS NULL
+          AND IFNULL(k.pet_hidden, 0) = 0 AND IFNULL(k.kind_hidden, 0) = 0 AND IFNULL(k.tpl_hidden, 0) = 0 AND k.pet_id IS NOT NULL
+        GROUP BY k.pet_id`,
+      id,
+    ).catch(() => [] as { pet_id: string; total: number; done: number }[]),
+  ]);
+  const docMap = new Map(petDocs.map((d) => [d.pet_id, d]));
+  for (const p of petRecs) {
+    const d = docMap.get(String(p.id));
+    p.docs_total = d ? Number(d.total || 0) : null;
+    p.docs_done = d ? Number(d.done || 0) : null;
+  }
   // v1.59: giấy tờ từng bé theo từng ca (biểu tượng chip / tiêm / xét nghiệm… trên sơ đồ cây)
   const caseIds = (cases as Record<string, unknown>[]).map((x) => String(x.id)).slice(0, 60);
   if (caseIds.length) {
