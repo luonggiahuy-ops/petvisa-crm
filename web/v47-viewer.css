@@ -1,0 +1,23 @@
+/* Petvisa CRM v1.76 · Trình xem tệp: phóng to / thu nhỏ, In */
+.pvv { position: fixed; inset: 0; z-index: 10050; background: rgba(16, 11, 8, .94); display: flex; flex-direction: column; }
+body.pvv-open { overflow: hidden; }
+.pvv-bar { display: flex; align-items: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; color: #fff; }
+.pvv-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.pvv-zoom { display: inline-flex; align-items: center; background: rgba(255,255,255,.12); border-radius: 999px; padding: 2px; }
+.pvv-zoom[hidden] { display: none; }
+.pvv-btn, .pvv-pct { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 38px; height: 38px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; color: #fff; font-size: 20px; font-weight: 700; }
+.pvv-btn:hover, .pvv-pct:hover { background: rgba(255,255,255,.14); }
+.pvv-btn[hidden] { display: none; }
+.pvv-pct { font-size: 13px; min-width: 54px; font-variant-numeric: tabular-nums; }
+.pvv > .pvv-bar > .pvv-btn { background: rgba(255,255,255,.12); }
+.pvv-lbl { font-size: 13px; }
+.pvv-x { font-size: 26px; }
+.pvv-btn[disabled] { opacity: .5; }
+.pvv-stage { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 8px; display: grid; cursor: grab; overscroll-behavior: contain; }
+.pvv-stage.is-drag { cursor: grabbing; user-select: none; }
+.pvv-content { margin: auto; display: grid; gap: 10px; justify-items: center; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.pvv-img { display: block; max-width: none; user-select: none; -webkit-user-drag: none; border-radius: 4px; background: #fff; }
+.pvv-page { display: block; background: #fff; border-radius: 3px; box-shadow: 0 2px 14px rgba(0,0,0,.4); }
+.pvv-frame { width: 92vw; height: 80vh; border: 0; background: #fff; border-radius: 6px; }
+.pvv-msg { color: #f1e4d8; text-align: center; padding: 30px 16px; }
+@media (max-width: 480px) { .pvv-lbl { display: none; } .pvv-name { font-size: 13px; } }

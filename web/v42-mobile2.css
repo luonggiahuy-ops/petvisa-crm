@@ -120,3 +120,17 @@
 .pvx-route-inline .pvx-plane.down { transform: rotate(90deg); }
 .pvx-route-inline .pvx-route.is-rt .pvx-plane + .pvx-plane, .pvx-route-inline .pvx-plane.up { transform: rotate(-90deg); }
 .pvx-route-inline .pvx-via { margin-top: 0; }
+
+/* ---- v1.76: máy tính — chữ "Petvisa CRM / Khách hàng, hồ sơ…" cạnh ô tìm kiếm chỉ hiện khi đã thu gọn thanh bên
+   (thanh bên đã có logo / tên app) ---- */
+@media (min-width: 1024px) {
+  body:has(.desk-sidebar):not(.crm-sidebar-collapsed) .topbar .brand { display: none !important; }
+}
+/* v1.76: khung thanh bên chờ (hiện ngay, trước khi JS điền mục) */
+.pv-side-skel .pv-skel-btn { height: 40px; margin: 18px 0 14px; border-radius: 12px; background: linear-gradient(135deg, #e8823f, #c2410c); opacity: .85; }
+.pv-side-skel .pv-skel-list { display: grid; gap: 14px; padding: 8px 10px; }
+.pv-side-skel .pv-skel-list i { display: block; height: 14px; border-radius: 7px; background: rgba(122, 62, 18, .08); width: 70%; }
+.pv-side-skel .pv-skel-list i:nth-child(3n) { width: 55%; }
+.pv-side-skel .pv-skel-list i:nth-child(4n) { width: 80%; margin-top: 10px; }
+body.crm-sidebar-collapsed .pv-side-skel .pv-skel-list i { width: 24px; }
+body.crm-sidebar-collapsed .pv-side-skel .pv-skel-btn { width: 40px; }

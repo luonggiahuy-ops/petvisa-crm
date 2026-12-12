@@ -47,10 +47,18 @@
     <link rel="stylesheet" href="/v42-mobile2.css" />
     <link rel="stylesheet" href="/v43-custdetail.css" />
     <link rel="stylesheet" href="/v45-partners.css" />
+    <link rel="stylesheet" href="/v47-viewer.css" />
     <link rel="stylesheet" href="/v44-dark.css" />
     <link rel="stylesheet" href="/v44-dark-fix.css" />
   </head>
-  <body>
+  <body class="crm-ui">
+    <script>/* v1.76: thu gọn thanh bên ngay từ đầu (không chờ tải dữ liệu) */try{if(localStorage.getItem("petvisa-sidebar-collapsed")==="1")document.body.classList.add("crm-sidebar-collapsed");}catch(e){}</script>
+    <!-- v1.76: khung thanh bên hiện ngay khi mở trang; JS (buildSidebar) điền mục thật vào đúng phần tử này -->
+    <aside id="deskSidebar" class="desk-sidebar pv-side-skel" aria-label="Mục máy tính">
+      <div class="side-brand"><strong><span class="side-mark" aria-hidden="true">P</span><span class="side-label">Petvisa CRM</span></strong><span class="side-tagline">Ca, khách, giấy tờ</span></div>
+      <div class="pv-skel-btn"></div>
+      <div class="pv-skel-list"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </aside>
     <header class="topbar">
       <div class="brand">
         <strong>Petvisa CRM</strong>
@@ -204,5 +212,6 @@
     <script src="/v44-theme.js"></script>
     <script src="/v45-partners.js"></script>
     <script src="/v46-push.js"></script>
+    <script src="/v47-viewer.js"></script>
   </body>
 </html>

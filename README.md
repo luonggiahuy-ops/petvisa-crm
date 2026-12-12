@@ -30,6 +30,19 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.76 — Trình xem tệp: phóng to và In
+
+- Mọi chỗ xem ảnh / PDF trong app (👁 ở Việc của khách, tệp của ca / khách / bé, ảnh hộ chiếu, vé máy bay…) dùng chung trình xem mới (web/v47-viewer.js): nút − / % / +, chụm 2 ngón, chạm 2 lần (100% ↔ 250%), Ctrl + lăn chuột, kéo để di chuyển; PDF vẽ lại nét khi phóng to.
+- Nút In: dựng trang in riêng từ ảnh hoặc các trang PDF (chạy cả trên iPhone / Android / máy tính). Nút Tải về giữ nguyên.
+- Máy tính: chữ "Petvisa CRM / Khách hàng, hồ sơ thú cưng…" cạnh ô tìm kiếm chỉ hiện khi thu gọn thanh bên.
+- Thanh bên hiện ngay khi mở trang (khung có sẵn trong index.html, body có sẵn class crm-ui và trạng thái thu gọn), không còn chờ tải dữ liệu rồi mới bật ra / đẩy nội dung sang phải.
+
+## v1.75 — Giấy tờ tuỳ thân lưu trong dữ liệu khách
+
+- Tải tệp vào mục giấy tờ tuỳ thân của ba mẹ trong ca (hộ chiếu, CCCD / căn cước, CMND, giấy tờ tuỳ thân — theo mã mục owner_passport, imp_parent_id… hoặc tên mục) thì máy chủ lưu vào **Tệp của khách** (customer_attachments, nhãn "<tên mục> · <mã ca>"), không lưu vào tệp của ca; mục checklist của ca vẫn tự chuyển "Đã nhận". Áp dụng cho mọi đường tải: viên thuốc ⬆, chia sẻ từ app khác, xếp từ chat, trang ca.
+- Xem tệp (👁) của mục hộ chiếu / CCCD lấy thêm tệp của khách và ảnh hộ chiếu đã lưu trong hồ sơ hộ chiếu, nên ca sau của cùng khách cũng thấy.
+- Migration 0040 (anh Huy đồng ý 12/12/2026): chuyển tệp hộ chiếu / CCCD / giấy tờ tuỳ thân cũ từ tệp của ca sang tệp của khách (giữ nguyên tệp trên R2); bản gốc các dòng đã chuyển lưu ở bảng attachments_moved_v175 để khôi phục nếu cần. Mục có hậu tố __pet_… (ca nhiều bé) cũng được nhận diện.
+
 ## v1.74 — Logo Petvisa cho chế độ tối
 
 - Chế độ tối: góc trên bên trái (thanh đầu điện thoại + thanh bên máy tính) hiện logo Petvisa màu trắng kèm nhãn "CRM" thay cho chữ "Petvisa CRM". Ảnh ở web/brand/petvisa-logo-white.png (anh Huy cung cấp, đã cắt viền, cao 96 px). Chế độ sáng giữ nguyên.

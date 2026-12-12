@@ -1423,6 +1423,7 @@ function buildSidebar() {
   const viec = canSeeTickets() ? "tickets" : "tasks";
   const link = (href, view, icon, label) =>
     `<a href="#${href}" data-view="${view}" title="${esc(label)}" aria-label="${esc(label)}">${ico(icon, 16)} <span class="side-label">${esc(label)}</span></a>`;
+  el.classList.remove("pv-side-skel");
   el.innerHTML = `
     <div class="side-brand">
       <strong><span class="side-mark" aria-hidden="true">P</span><span class="side-label">Petvisa CRM</span></strong>
