@@ -1,0 +1,257 @@
+/* Petvisa CRM v1.69 · Trang chi tiết khách gọn như thẻ ngoài tab Khách, nhiều thông tin hơn và tuỳ chỉnh được.
+   Bố cục:
+     ┌ Thẻ đầu ───────────────────────────────────────────┐
+     │ [cờ]  MS. Tên khách                    (D) ↻   ⌄   │
+     │ [✈]   👤+ người đi cùng   ✋ người uỷ quyền          │
+     │       📞 0900… · Nguồn: Facebook                    │
+     │       [Khách mới] [2 ca mở] [2 bé] [✈ 20/01]        │
+     │ [✎][+Pet][+Việc][📞][💬][⋯]        [📂 BG…-66]     │
+     └────────────────────────────────────────────────────┘
+     Các mục bên dưới là thẻ gập / mở, có số tóm tắt trên đầu.
+     Nút "Tuỳ chỉnh" để sắp xếp / ẩn mục; trạng thái gập / mở và thứ tự lưu trên máy (localStorage). */
+(function () {
+  "use strict";
+  const KEY = "pv-cust-layout-v1";
+  const SECS = [
+    ["cases", "#pvcCases", "Chuyến & bé"],
+    ["passports", "#secPassports", "Hộ chiếu / người đi cùng"],
+    ["notes", "#pvnSec", "Ghi chú"],
+    ["staff", "#pvaCust", "Phụ trách"],
+    ["files", "#custFiles", "Tệp của khách"],
+    ["calls", "#pvcallCustSec", "Cuộc gọi"],
+    ["info", "#pvcInfo", "Thông tin khác"],
+  ];
+  const DEF_CLOSED = ["staff", "calls", "info"];
+  const e = (s) => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s));
+  const icon = (n, s) => (typeof ico === "function" ? ico(n, s || 16) : "");
+  const CHEV = `<svg class="pv-jump-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function loadPrefs() {
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(KEY) || "null"); } catch { p = null; }
+    p = p && typeof p === "object" ? p : {};
+    const keys = SECS.map((s) => s[0]);
+    const order = (Array.isArray(p.order) ? p.order : []).filter((k) => keys.includes(k));
+    keys.forEach((k) => { if (!order.includes(k)) order.push(k); });
+    return { order, hidden: Array.isArray(p.hidden) ? p.hidden : [], closed: Array.isArray(p.closed) ? p.closed : DEF_CLOSED.slice() };
+  }
+  function savePrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* chế độ riêng tư */ } }
+
+  /* ---------- thẻ đầu ---------- */
+  function flagDir(lc) {
+    if (!lc) return `<span class="pvk-flag is-none" title="Chưa có ca"></span>`;
+    const kind = String(lc.kind || "export");
+    const foreign = kind === "import" ? (lc.oap || lc.dcode) : kind === "domestic" ? "VN" : (lc.dap || lc.dcode);
+    const flag = typeof pvFlag === "function" ? pvFlag(foreign, kind === "import" ? "" : lc.dest) : "";
+    const out = kind === "import";
+    const plane = kind === "domestic" ? "" : `<svg class="pvk-plane ${out ? "is-out" : "is-in"}" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5L12 19.5 8.5 20.5V19l2-1.5V13l-7 2v-2l7-4V3.5C10.5 2.7 11.2 2 12 2z"/></svg>`;
+    return `<span class="pvk-flag" title="${out ? "Về Việt Nam" : kind === "domestic" ? "Nội địa" : "Đi nước ngoài"}">${flag}${plane}</span>`;
+  }
+  const isOpenCase = (cs) => cs && cs.current_stage !== "complete" && !cs.archived_at && !Number(cs.is_cancelled || 0);
+
+  /* trang chi tiết không có last_case như danh sách → tự tính từ các ca (ưu tiên ca đang mở) */
+  function lastCaseOf(c) {
+    if (c.last_case) return c.last_case;
+    const list = (c.cases || []).filter((x) => !x.archived_at && !Number(x.is_cancelled || 0));
+    if (!list.length) return null;
+    const cs = list.find(isOpenCase) || list[0];
+    const ap = (iata) => { if (!iata) return ""; const a = (state.airports || []).find((x) => String(x.iata).toUpperCase() === String(iata).toUpperCase()); return a ? a.country_code : ""; };
+    return { id: cs.id, no: cs.case_number, kind: cs.case_kind || "export", dest: cs.destination_name, dcode: cs.destination_country_code, dap: ap(cs.destination_airport), oap: ap(cs.origin_airport) };
+  }
+  function heroHtml(c) {
+    const sn = typeof pvSalName === "function" ? pvSalName(c.full_name, c.salutation) : { prefix: "", name: c.full_name };
+    const cases = (c.cases || []).filter((x) => !x.archived_at);
+    const open = cases.filter(isOpenCase);
+    const pets = c.pets || [];
+    const t = Array.isArray(c.travelers) ? c.travelers : [];
+    const col = c.owner_user_id && typeof pvStaffColor === "function" ? pvStaffColor(c.owner_user_id) : "#c2410c";
+    const canGive = typeof pvCanAssignCustomer === "function" && pvCanAssignCustomer(c);
+    const staff = c.owner_name
+      ? `<span class="pvd-staff" title="Phụ trách: ${e(c.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${e(typeof pvStaffInitials === "function" ? pvStaffInitials(c.owner_name) : "")}</span><span class="pvd-staff-n">${e(c.owner_name)}</span></span>`
+      : `<span class="pvd-staff is-none" title="Chưa giao"><span class="pvx-sdot is-none">?</span><span class="pvd-staff-n">Chưa giao</span></span>`;
+    const src = (typeof L === "object" && L.source && L.source[c.source]) || c.source || "";
+    const statusChip = typeof pvcStatusChip === "function" ? pvcStatusChip(c) : "";
+    const flight = c.next_flight_date ? `<span class="pvd-pill is-flight">✈ ${e(typeof d === "function" ? d(c.next_flight_date) : c.next_flight_date)}</span>` : "";
+    const travel = t.length ? `<div class="pvk-travel pvd-travel">${t.filter((x) => x.r !== "proxy").map((x) => `<span title="Người đi cùng">${icon("user-plus", 14)}<b>${e(x.n)}</b></span>`).join("")}${t.filter((x) => x.r === "proxy").map((x) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ">${icon("hand", 14)}<b>${e(x.n)}</b></span>`).join("")}</div>` : "";
+    return `<div class="pvd-hero" id="pvdHero">
+      <div class="pvd-rail">${flagDir(lastCaseOf(c))}</div>
+      <div class="pvd-main">
+        <div class="pvd-l1"><h3 class="pvd-name">${sn.prefix ? `<span class="pvx-sal">${e(sn.prefix)}</span>` : ""}${e(sn.name)}</h3><span class="pvd-jump" id="pvdJumpSlot"></span></div>
+        <div class="pvd-l1b">${staff}${canGive ? `<button type="button" class="pvq-swap" id="pvdGive" title="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}" aria-label="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}">${icon("refresh", 15)}</button>` : ""}</div>
+        ${travel}
+        <div class="pvd-meta">${c.phone ? `<span>${icon("phone", 13)} <b class="mono">${e(c.phone)}</b></span>` : ""}${src ? `<span>Nguồn: ${e(src)}</span>` : ""}${c.city ? `<span>${e(c.city)}</span>` : ""}</div>
+        <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}${pets.length ? `<span class="pvd-pill">🐾 ${pets.length} bé</span>` : ""}${flight}</div>
+      </div>
+    </div>`;
+  }
+
+  function primaryBtnHtml(c) {
+    const open = (c.cases || []).filter(isOpenCase);
+    if (open.length) {
+      const first = open[0];
+      return `<button type="button" class="pvc-mk is-view pvd-main-btn" data-pvd-case="${e(first.id)}" title="Mở ca ${e(first.case_number)}">${icon("folder-open", 18)}<b class="mono">${e(first.case_number)}</b>${open.length > 1 ? `<span class="pvd-more">+${open.length - 1}</span>` : ""}</button>`;
+    }
+    const can = typeof canOpenCase === "function" ? canOpenCase() : (typeof canWrite === "function" && canWrite());
+    if (!can || c.archived_at) return "";
+    return `<button type="button" class="primary pvd-main-btn" id="pvdNewCase">${icon("plus", 16)} Tạo ca</button>`;
+  }
+
+  /* ---------- các mục ---------- */
+  function sumFor(key, el, c) {
+    if (key === "cases") { const n = (c.cases || []).filter((x) => !x.archived_at).length; const p = (c.pets || []).length; return [n ? `${n} ca` : "", p ? `${p} bé` : ""].filter(Boolean).join(" · "); }
+    if (key === "passports") { const n = el.querySelectorAll(".travel-card").length; return n ? String(n) : "Chưa có"; }
+    if (key === "notes") { const n = el.querySelectorAll(".pvn-item").length; return n ? String(n) : ""; }
+    if (key === "files") { const n = el.querySelectorAll(".att-list > li:not(.deleted)").length; return n ? `${n} tệp` : ""; }
+    if (key === "calls") { const n = el.querySelectorAll(".pvcall-item, .pvcall-row, li").length; return n ? String(n) : ""; }
+    if (key === "staff") return c.owner_name || "";
+    return "";
+  }
+  function headOf(el) { return el.querySelector(":scope > .pv-topic-head, :scope > .pvc-sec-head, :scope > .travel-head, :scope > .pva-head, :scope > h3"); }
+
+  function ensureAcc(el, key, prefs, title) {
+    let head = headOf(el);
+    if (!head) return;
+    head.classList.add("pv-topic-head", "pvd-head");
+    if (title && !el.dataset.pvdTitled) {
+      el.dataset.pvdTitled = "1";
+      const h = head.matches("h3") ? head : head.querySelector("h3");
+      if (h && key === "passports") { const tn = [...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (tn) tn.textContent = "Hộ chiếu"; }
+      if (h && key === "info") { const tn = [...h.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (tn) tn.textContent = title + " "; }
+    }
+    if (!el.classList.contains("pv-topic-acc")) {
+      el.classList.add("pv-topic-acc");
+      el.dataset.pvTopicAcc = "1";
+      const tg = document.createElement("button");
+      tg.type = "button"; tg.className = "pv-topic-toggle"; tg.setAttribute("aria-label", "Gập / mở mục"); tg.innerHTML = CHEV;
+      head.appendChild(tg);
+      tg.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); el.classList.toggle("is-open"); remember(el, key); });
+      head.addEventListener("click", (ev) => { if (ev.target.closest("a, button, input, select, textarea, label")) return; el.classList.toggle("is-open"); remember(el, key); });
+    } else if (!el.dataset.pvdHooked) {
+      /* mục đã có nút gập của bản cũ: chỉ ghi nhớ trạng thái sau khi bấm */
+      el.dataset.pvdHooked = "1";
+      head.addEventListener("click", () => setTimeout(() => remember(el, key), 0));
+    }
+    if (!el.dataset.pvdInit) {
+      el.dataset.pvdInit = "1";
+      const shut = prefs.closed.includes(key);
+      el.classList.toggle("is-open", !shut);
+      const tg = head.querySelector(".pv-topic-toggle");
+      if (tg) tg.setAttribute("aria-expanded", shut ? "false" : "true");
+    }
+    let sum = head.querySelector(".pvd-sum");
+    if (!sum) {
+      sum = document.createElement("span"); sum.className = "pvd-sum";
+      const tg = head.querySelector(".pv-topic-toggle");
+      head.insertBefore(sum, tg || null);
+    }
+    return sum;
+  }
+  function remember(el, key) {
+    const p = loadPrefs();
+    const open = el.classList.contains("is-open");
+    p.closed = p.closed.filter((k) => k !== key);
+    if (!open) p.closed.push(key);
+    savePrefs(p);
+  }
+
+  let busy = false;
+  function enhance() {
+    const dr = document.getElementById("drawer");
+    const body = document.getElementById("drawerBody");
+    const c = typeof state === "object" ? state.currentCustomer : null;
+    if (!dr || !body || !c || !dr.classList.contains("is-customer") || busy) return;
+    busy = true;
+    try {
+      const prefs = loadPrefs();
+      body.classList.add("pvd-body");
+      const head = body.querySelector(".pvc-head");
+      if (head && !head.querySelector("#pvdHero")) {
+        head.classList.add("pvd-head-card");
+        const main = head.querySelector(".pvc-head-main");
+        const jump = head.querySelector("#pvcJump");
+        if (main) main.insertAdjacentHTML("beforebegin", heroHtml(c));
+        const slot = head.querySelector("#pvdJumpSlot");
+        if (jump && slot) slot.appendChild(jump);
+        const acts = head.querySelector(".pvc-acts");
+        if (acts) {
+          const chips = acts.querySelector(".pvc-case-chips, #btnOpenCase");
+          if (chips) chips.classList.add("pvd-hide");
+          acts.insertAdjacentHTML("beforeend", primaryBtnHtml(c));
+        }
+        head.querySelectorAll("[data-pvd-case]").forEach((b) => b.addEventListener("click", () => (window.openCase || openCase)(b.dataset.pvdCase).catch(showError)));
+        const nb = head.querySelector("#pvdNewCase");
+        if (nb) nb.addEventListener("click", () => { const old = document.getElementById("btnOpenCase"); if (old) old.click(); else if (typeof openCaseForm === "function") openCaseForm(c); });
+        const gv = head.querySelector("#pvdGive");
+        if (gv) gv.addEventListener("click", async () => { try { const r = await pvGiveCustomer(c.id); if (r) openCustomer(c.id).catch(showError); } catch (err) { toast(err.message || "Không giao được"); } });
+        /* nút Tuỳ chỉnh */
+        if (!body.querySelector("#pvdTools")) {
+          head.insertAdjacentHTML("afterend", `<div class="pvd-tools" id="pvdTools"><span class="small muted">Bấm tiêu đề để gập / mở mục</span><button type="button" class="pvd-tune" id="pvdTune">${icon("settings", 15)} Tuỳ chỉnh</button></div>`);
+          body.querySelector("#pvdTune").addEventListener("click", openTune);
+        }
+      }
+      /* sắp xếp + gập / mở + ẩn mục */
+      SECS.forEach(([key, sel, title]) => {
+        const el = body.querySelector(sel);
+        if (!el) return;
+        el.classList.add("pvd-sec");
+        el.style.order = String(10 + prefs.order.indexOf(key));
+        el.hidden = prefs.hidden.includes(key);
+        const sum = ensureAcc(el, key, prefs, title);
+        if (sum) { const t = sumFor(key, el, c); if (sum.textContent !== t) sum.textContent = t; }
+      });
+      const pets = body.querySelector("#pvcPets");
+      if (pets) pets.hidden = true;
+    } finally { busy = false; }
+  }
+
+  /* ---------- tấm Tuỳ chỉnh ---------- */
+  function openTune() {
+    const p = loadPrefs();
+    const name = (k) => (SECS.find((s) => s[0] === k) || [])[2] || k;
+    const paint = () => {
+      const box = document.getElementById("pvdTuneList");
+      if (!box) return;
+      box.innerHTML = p.order.map((k, i) => `<li class="pvd-tune-row ${p.hidden.includes(k) ? "is-off" : ""}">
+          <label class="check"><input type="checkbox" data-show="${k}" ${p.hidden.includes(k) ? "" : "checked"} /> ${e(name(k))}</label>
+          <span class="pvd-tune-mv">
+            <button type="button" class="pvq-swap" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="Đưa ${e(name(k))} lên">↑</button>
+            <button type="button" class="pvq-swap" data-dn="${i}" ${i === p.order.length - 1 ? "disabled" : ""} aria-label="Đưa ${e(name(k))} xuống">↓</button>
+          </span></li>`).join("");
+      box.querySelectorAll("[data-show]").forEach((x) => x.addEventListener("change", () => {
+        p.hidden = p.hidden.filter((k) => k !== x.dataset.show);
+        if (!x.checked) p.hidden.push(x.dataset.show);
+        savePrefs(p); paint(); enhance();
+      }));
+      box.querySelectorAll("[data-up],[data-dn]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.up ?? b.dataset.dn);
+        const j = b.dataset.up != null ? i - 1 : i + 1;
+        [p.order[i], p.order[j]] = [p.order[j], p.order[i]];
+        savePrefs(p); paint(); enhance();
+      }));
+    };
+    openModal("Tuỳ chỉnh trang khách", `<p class="small muted">Chọn mục muốn hiện và thứ tự. Lưu trên máy này, áp dụng cho mọi khách.</p>
+      <ul class="pvd-tune-list" id="pvdTuneList"></ul>
+      <div class="row-actions"><button type="button" class="secondary" id="pvdTuneReset">Đặt lại mặc định</button><button type="button" class="primary" id="pvdTuneDone">Xong</button></div>`);
+    paint();
+    document.getElementById("pvdTuneDone").onclick = () => { closeModal(); enhance(); };
+    document.getElementById("pvdTuneReset").onclick = () => {
+      try { localStorage.removeItem(KEY); } catch { /* */ }
+      const q = loadPrefs(); p.order = q.order; p.hidden = q.hidden; p.closed = q.closed;
+      paint();
+      const body = document.getElementById("drawerBody");
+      if (body) body.querySelectorAll(".pvd-sec").forEach((el) => { delete el.dataset.pvdInit; });
+      enhance();
+    };
+  }
+
+  /* ---------- gắn vào app ---------- */
+  function install() {
+    const body = document.getElementById("drawerBody");
+    if (!body || body._pvd) return Boolean(body);
+    body._pvd = true;
+    let t = null;
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(enhance, 60); }).observe(body, { childList: true, subtree: true });
+    return true;
+  }
+  const iv = setInterval(() => { if (install()) clearInterval(iv); }, 400);
+})();
