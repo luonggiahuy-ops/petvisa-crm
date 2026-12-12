@@ -32,7 +32,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 
 ## v1.77 — Chó đi Mỹ: thêm ảnh toàn thân, răng cửa, răng nanh (CDC)
 
-- Migration 0041: mẫu giấy tờ nước Mỹ (destination_checklist_items dst_us + mẫu "Ca xuất · Hoa Kỳ" trong ck_template_items) thêm 3 mục cho CHÓ, ba mẹ cung cấp, bắt buộc: "Ảnh toàn thân của bé (CDC)", "Ảnh răng cửa của bé (CDC)", "Ảnh răng nanh của bé (CDC)" — kèm hướng dẫn chụp; dùng để xin biên nhận CDC Dog Import Form. Áp dụng cho ca tạo mới; ca đang có chưa được thêm (chờ anh Huy đồng ý).
+- Migration 0041: mẫu giấy tờ nước Mỹ (destination_checklist_items dst_us + mẫu "Ca xuất · Hoa Kỳ" trong ck_template_items) thêm 3 mục cho CHÓ, ba mẹ cung cấp, bắt buộc: "Ảnh toàn thân của bé (CDC)", "Ảnh răng cửa của bé (CDC)", "Ảnh răng nanh của bé (CDC)" — kèm hướng dẫn chụp; dùng để xin biên nhận CDC Dog Import Form. Áp dụng cho ca tạo mới; migration 0042 (anh Huy đồng ý 12/12/2026) thêm 3 mục "Thiếu" vào các ca chó đi Mỹ đang làm (chưa hoàn tất, không huỷ / ẩn, đã có danh sách giấy tờ), mỗi bé chó 1 bộ.
 - Sửa / tắt các mục này ở Quản trị → Quy tắc nước đến / Mẫu giấy tờ.
 - Biểu tượng: ảnh toàn thân dùng icon máy ảnh; ảnh răng cửa / răng nanh có icon răng riêng (nhóm "tooth" trong pet-line.js). Ảnh đại diện của bé không còn tự làm mục ảnh CDC chuyển "đang có".
 
