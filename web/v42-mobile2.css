@@ -1,0 +1,72 @@
+/* Petvisa CRM v1.66 · Trang Bé + trang bé + trang khách gọn trên điện thoại */
+
+/* ---- thẻ bé trong danh sách ---- */
+.pvp-card2 { gap: 12px; padding: 12px 14px; align-items: flex-start; }
+.pvp-card2 .pvp-ava-md { width: 52px; height: 52px; border-radius: 14px; }
+.pvp-card2 .pvp-main { gap: 6px; }
+.pvp-l1 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pvp-l1 .pvp-name { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pvp-l1 .pvp-sp { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.pvp-l1 .pv-pid { margin-left: auto; flex: none; }
+.pvp-l2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pvp-l2 .pvp-owner { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.pvp-acts2 { display: inline-flex; gap: 6px; flex: none; }
+.pvp-mini { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line, #eadfd4); background: #fff; color: var(--heading); }
+.pvp-card2 .pvp-case { border-top: 1px solid #f1ebe4; padding-top: 7px; margin-top: 1px; flex-wrap: nowrap; overflow: hidden; }
+.pvp-card2 .pvp-case .pv18-stage { flex: none; }
+.pvp-card2 .pvp-case-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 12.5px; }
+@media (max-width: 767px) {
+  .pvp-grid { grid-template-columns: 1fr; gap: 10px; }
+  .pvp-head { margin-bottom: 4px; }
+  .pvp-tools { gap: 8px; margin-bottom: 10px; }
+  .pvp-seg { width: 100%; justify-content: space-between; }
+  .pvp-seg button { flex: 1; padding: 7px 6px; }
+}
+
+/* ---- trang bé (ngăn kéo) ---- */
+@media (max-width: 767px) {
+  #drawerBody:has(> #pvpHero) { display: flex; flex-direction: column; }
+  #drawerBody:has(> #pvpHero) > * { flex-shrink: 0; }
+  #drawerBody:has(> #pvpHero) > #pvkHead { order: -1; margin-bottom: 6px; }
+  .pvp-hero { gap: 12px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--line, #eadfd4); border-radius: 16px; background: #fff; align-items: flex-start; }
+  .pvp-hero-photo { position: relative; flex: none; }
+  .pvp-ava-lg { width: 76px; height: 76px; border-radius: 16px; }
+  .pvp-photo-btn { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; padding: 0 !important; border-radius: 50% !important; display: grid !important; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .pvp-photo-t { display: none; }
+  .pvp-hero-main { flex: 1; min-width: 0; display: grid; gap: 8px; }
+  .pvp-hero-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pvp-hero-acts .primary { flex: 1 1 100%; justify-content: center; order: 3; }
+  .pvp-hero .pvq-petreq { margin: 0; }
+}
+
+/* ---- khung tải tệp (khách / bé / ca) ---- */
+.att-forms .att-upload { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.att-pick { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border: 1.5px dashed #e3c9b3; border-radius: 12px; background: #fffaf5; color: var(--primary, #c2410c); font-weight: 600; cursor: pointer; text-align: center; min-width: 0; }
+.att-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.att-upload.has-file .att-pick { border-style: solid; color: var(--heading); background: #fff; }
+.att-upload input[name=label] { min-width: 0; width: 100%; box-sizing: border-box; }
+.att-upload select { grid-column: 1 / -1; }
+.att-more-link { margin-top: 8px; }
+.att-more-link summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #8f7f70; padding: 6px 0; list-style: none; }
+.att-more-link summary::-webkit-details-marker { display: none; }
+.att-more-link[open] summary { color: var(--heading); }
+.att-help { margin: 6px 0 0; }
+
+/* ---- lưới thẻ bé: không tràn ngang ---- */
+.pvp-grid { grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.pvp-grid > * { min-width: 0; }
+.pvp-card2 { min-width: 0; overflow: hidden; }
+
+/* ---- hồ sơ của bé: 1 dòng mã ca + giai đoạn, nước đến gọn ---- */
+@media (max-width: 767px) {
+  #pvk-pet-cases .list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; }
+  #pvk-pet-cases .list li > span:first-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+  #pvk-pet-cases .list li > span:last-child { display: grid; justify-items: end; gap: 2px; font-size: 12.5px; white-space: nowrap; }
+}
+
+/* ---- ghi chú khách: 1 dòng, bấm vào mới mở rộng + hiện nút Lưu ---- */
+.pvn-add { display: grid; gap: 8px; }
+.pvn-add textarea { min-height: 44px; height: 44px; resize: none; transition: height .15s; }
+.pvn-add:focus-within textarea, .pvn-add textarea:not(:placeholder-shown) { height: 88px; }
+.pvn-add button[type=submit] { display: none; justify-self: end; }
+.pvn-add:focus-within button[type=submit], .pvn-add:has(textarea:not(:placeholder-shown)) button[type=submit] { display: inline-flex; }

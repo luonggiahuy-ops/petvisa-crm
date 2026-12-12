@@ -1723,17 +1723,18 @@ function attachmentsBlock(list, opts = {}) {
   return `${rows}
     <div class="att-forms">
       <form class="att-upload row-actions" data-att-upload>
-        <input type="file" name="file" accept="${ACCEPT_FILES}" required />
+        <label class="att-pick">${typeof ico === "function" ? ico("upload", 18) : ""}<span data-att-fname>Chụp / chọn tệp để tải lên</span><input type="file" name="file" accept="${ACCEPT_FILES}" hidden /></label>
         <input name="label" placeholder="Mô tả (không bắt buộc)" />
         ${docSel}
         <button class="crm-icon-btn pvc-ico-btn" type="submit" title="Tải tệp lên" aria-label="Tải tệp lên">${typeof ico === "function" ? ico("upload", 18) : "Tải tệp lên"}</button>
       </form>
+      <details class="att-more-link"><summary>＋ Thêm link (Tally / Google Drive)</summary>
       <form class="att-link row-actions" data-att-link>
         <input name="url" type="url" placeholder="Dán link Tally / Google Drive..." required class="grow" />
         <input name="label" placeholder="Tên link" />
         <button class="secondary small" type="submit">Thêm link</button>
-      </form>
-      <p class="small muted" style="margin:4px 0 0">PDF, JPG, PNG, WebP, HEIC, DOC, DOCX, tối đa 25 MB. Ảnh được nén mặc định (cạnh dài khoảng 2000 px) để giấy tờ vẫn đọc được. Tệp lưu trên R2, chỉ tải được khi đã đăng nhập.</p>
+      </form></details>
+      <p class="small muted att-help">PDF, ảnh, Word · tối đa 25 MB · ảnh tự nén vừa đủ đọc.</p>
     </div>`;
 }
 
@@ -1753,11 +1754,18 @@ function bindAttachments(root, target, reopen) {
     if (reason === null) return;
     try { await api(`/api/attachments/${b.dataset.attdel}`, { method: "DELETE", body: JSON.stringify({ reason }) }); toast("Đã xóa tệp"); reopen(); } catch (err) { toast(err.message); }
   }));
+  root.querySelectorAll("[data-att-upload] input[type=file]").forEach((inp) => inp.addEventListener("change", () => {
+    const f = inp.closest("form");
+    const n = f && f.querySelector("[data-att-fname]");
+    if (n) n.textContent = inp.files && inp.files[0] ? inp.files[0].name : "Chụp / chọn tệp để tải lên";
+    if (f) f.classList.toggle("has-file", !!(inp.files && inp.files[0]));
+  }));
   root.querySelectorAll("[data-att-upload]").forEach((f) => f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(f);
     if (typeof prepareFormDataImages === "function") await prepareFormDataImages(fd);
     const file = fd.get("file");
+    if (!file || !file.size) { toast("Chọn tệp trước"); return; }
     if (file && file.size > 25 * 1024 * 1024) { toast("Tệp vượt quá 25 MB"); return; }
     for (const [k, v] of Object.entries(target)) if (v) fd.set(k, v);
     if (!fd.get("document_id")) fd.delete("document_id");

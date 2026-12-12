@@ -35,22 +35,33 @@
   }
 
   function petCardHtml(p) {
+    /* v1.66: thẻ bé gọn kiểu thẻ ca / khách
+         [ảnh]  Mochi ♀  🐱 Anh lông ngắn            BE-0053
+                👤 Ngô Thị Smoke · 0900…          [📞][💬]
+                ─────────────────────────────────────────
+                [Lead / tiếp nhận]  BG261212-65 · Liên minh… · bay 22/12 */
     const t = tel(p.customer_phone);
     const z = zalo(p.customer_phone, p.customer_zalo_id);
     const info = { customer_id: p.customer_id, customer_name: p.customer_name, case_id: p.last_case_id || "", case_number: (p.last_case && p.last_case.case_number) || "", phone: p.customer_phone };
     const ca = typeof pvCallAttrs === "function" ? pvCallAttrs(info) : "";
     const za = typeof pvZaloAttrs === "function" ? pvZaloAttrs(info) : "";
-    return `<article class="pvp-card" data-pet-open="${e(p.id)}" tabindex="0" role="button" aria-label="Mở bé ${e(p.name || "")}">
+    const sex = p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : "";
+    const pid = p.microchip_number ? `<span class="pv-pid is-chip" title="Chip ${e(p.microchip_number)}">${e(String(p.microchip_number).slice(-6))}</span>` : p.pet_code ? `<span class="pv-pid" title="Mã tạm (chưa có chip)">${e(p.pet_code)}</span>` : "";
+    const cs = p.last_case;
+    let caseRow = `<span class="pvp-nocase">Chưa có ca</span>`;
+    if (cs) {
+      const label = (L.stage && L.stage[cs.stage]) || cs.stage || "";
+      const color = (L.stageColor && L.stageColor[cs.stage]) || "#e8823f";
+      const dest = typeof shortDest === "function" ? shortDest(cs.destination_name || "") : cs.destination_name || "";
+      caseRow = `<span class="pv18-stage" style="--st:${color}">${e(label)}</span><span class="pvp-case-sub"><b class="mono">${e(cs.case_number || "")}</b>${dest ? ` · ${e(dest)}` : ""}${cs.travel_date ? ` · ✈ ${typeof d === "function" ? d(cs.travel_date) : e(cs.travel_date)}` : ""}</span>`;
+    }
+    return `<article class="pvp-card pvp-card2" data-pet-open="${e(p.id)}" tabindex="0" role="button" aria-label="Mở bé ${e(p.name || "")}">
       ${avatar(p, "md")}
       <div class="pvp-main">
-        <div class="pvp-name-row"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong><span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span></div>
-        <div class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</div>
-        <div class="pvp-chip">${p.microchip_number ? `Chip ${e(p.microchip_number)}` : p.pet_code ? `${e(p.pet_code)} <span class="pvp-tmp">mã tạm</span>` : ""}</div>
-        <div class="pvp-case">${stagePillLite(p.last_case)}</div>
-      </div>
-      <div class="pvp-acts">
-        ${t ? `<a class="pv18-act" href="${e(t)}" data-direct ${ca} aria-label="Gọi ${e(p.customer_name || "")}" title="Gọi chủ">${icon("phone", 17)}</a>` : ""}
-        ${z ? `<a class="pv18-act" href="${e(z)}" target="_blank" rel="noopener" data-direct ${za} aria-label="Zalo ${e(p.customer_name || "")}" title="Zalo chủ">${icon("message", 17)}</a>` : ""}
+        <div class="pvp-l1"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong>${sex}<span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span>${pid}</div>
+        <div class="pvp-l2"><span class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</span>
+          <span class="pvp-acts2">${t ? `<a class="pvp-mini" href="${e(t)}" data-direct ${ca} aria-label="Gọi ${e(p.customer_name || "")}" title="Gọi chủ">${icon("phone", 15)}</a>` : ""}${z ? `<a class="pvp-mini" href="${e(z)}" target="_blank" rel="noopener" data-direct ${za} aria-label="Zalo ${e(p.customer_name || "")}" title="Zalo chủ">${icon("message", 15)}</a>` : ""}</span></div>
+        <div class="pvp-case">${caseRow}</div>
       </div>
     </article>`;
   }
@@ -169,7 +180,7 @@
     hero.innerHTML = `
       <div class="pvp-hero-photo">
         ${avatar(p, "lg")}
-        ${canUpload() ? `<label class="pvp-photo-btn secondary small">${icon("upload", 14)} ${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}<input type="file" id="pvpPhotoIn" accept="image/*" hidden /></label>` : ""}
+        ${canUpload() ? `<label class="pvp-photo-btn secondary small" title="${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}" aria-label="${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}">${icon("camera", 14)}<span class="pvp-photo-t"> ${p.photo_id ? "Đổi ảnh" : "Thêm ảnh"}</span><input type="file" id="pvpPhotoIn" accept="image/*" hidden /></label>` : ""}
       </div>
       <div class="pvp-hero-main">
         <div class="pvp-hero-id">${p.microchip_number ? `<span class="pv-pid is-chip">${e(p.microchip_number)}</span> <span class="small muted">số chip</span>` : p.pet_code ? `<span class="pv-pid">${e(p.pet_code)}</span> <span class="small muted">mã tạm, nhập chip để thay</span>` : ""}</div>
