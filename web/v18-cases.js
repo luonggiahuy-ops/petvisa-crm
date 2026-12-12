@@ -410,7 +410,7 @@
     const hhMiss = !isPartner() && !r.primary_source && (r.stage || r.current_stage) !== "complete" && !Number(r.is_cancelled || 0);
     return `<tr class="pv18-row pvl-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}" title="Cập nhật ${esc(up.text)}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
-        <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${petsListHtml(r)}</td>
+        <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}${petsListHtml(r)}</td>
         <td><div class="pvx-route-inline">${flagRouteHtml(r)}<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>${kind}</div><div class="pvl-sub">${fl.html}</div></td>
         <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${hhMiss ? `<span class="pvl-warn" title="Thiếu nguồn chia HH (cần trước khi Hoàn tất)">${ico("alert", 13)}</span>` : ""}</div></td>
         ${isPartner() ? "" : `<td>${ownerCellHtml(r)}</td>`}
@@ -477,9 +477,10 @@
       const sp = p.photo_id
         ? `<img class="pvl-petpic" src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" loading="lazy" width="20" height="20" />`
         : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
+      const req = Array.isArray(r.req_items) && typeof pvReqPetHtml === "function" ? pvReqPetHtml(r, p) : "";
       return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
         ${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
-      </button></li>`;
+      </button>${req ? `<div class="pvr-line">${req}</div>` : ""}</li>`;
     }).join("")}</ul>`;
   }
   window.pvPetsListHtml = petsListHtml;
@@ -496,6 +497,7 @@
           <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />${flagRouteHtml(r)}</div>
           <button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button>
           <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
+          ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}
           ${petsListHtml(r)}
           <div class="pvx-row pvx-status">${archPill(r)}${stagePickHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
           ${reminderHtml(r, today)}
@@ -531,6 +533,7 @@
       return `<div class="pv18-trip-pet pvx-sub" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />
         ${sameStage && allOk ? `<span class="pvx-cnum pvx-subnum">${esc(r.case_number || "")}</span>` : `<div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>`}
+        ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}
         ${petsListHtml(r)}
         ${allOk ? "" : `<div class="pvx-subact">${cardPrimary(r)}</div>`}
         ${na && na.cls === "over" ? reminderHtml(r, today) : ""}
@@ -776,6 +779,7 @@
         <div class="pvl-head">
           <h2>Ca</h2><span class="pvl-count">${nRows}</span>
           <div class="pvl-tools">
+            <button type="button" class="pvl-tool" id="pvlLegend" aria-label="Chú thích biểu tượng" title="Chú thích biểu tượng">?</button>
             <button type="button" class="pvl-tool" id="pvlSort" aria-haspopup="listbox" aria-label="Sắp xếp: ${esc(optLabel(SORTS, ctx.sort))}">${ico("sort", 15)}<span class="pvl-tool-t">${esc(optLabel(SORTS, ctx.sort))}</span></button>
             <button type="button" class="pvl-tool ${fn ? "active" : ""}" id="pv18FilterBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pv18FilterSheet">${ico("filter", 15)}<span>Lọc</span>${fn ? `<b class="pv18-filter-n">${fn}</b>` : ""}</button>
             ${bulkOk ? `<button type="button" class="pvl-tool pvl-bulkbtn ${state.caseBulk ? "active" : ""}" id="pv18Bulk" aria-pressed="${state.caseBulk ? "true" : "false"}">${ico("check", 15)}<span class="pvl-tool-t">Chọn nhiều</span></button>` : ""}
@@ -932,6 +936,8 @@
     const act = row && row.querySelector(".pv18-chip.active");
     if (row && act) row.scrollLeft = Math.max(0, act.offsetLeft - row.offsetLeft - 12);
     el.querySelectorAll("[data-viewk]").forEach((b) => b.addEventListener("click", () => { ctx.view = b.dataset.viewk; ctx.due = ""; rerender(true); }));
+    const lg = $("pvlLegend");
+    if (lg) lg.addEventListener("click", () => openModal("Ý nghĩa biểu tượng", typeof pvReqLegendHtml === "function" ? pvReqLegendHtml() : ""));
     const so = $("pvlSort");
     if (so) so.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openChip(so, "sort"); });
     el.querySelectorAll(".pvl-gtoggle").forEach((b) => b.addEventListener("click", (e) => {

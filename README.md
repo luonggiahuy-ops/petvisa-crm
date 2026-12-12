@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.57: biểu tượng trạng thái trên ca
+
+- Dưới tên chủ: Báo giá · Thanh toán · Hộ chiếu ba mẹ · Vé ba mẹ · Tờ khai · Chỗ cho bé trên chuyến bay.
+- Dưới từng bé: Microchip · Tiêm dại · Xét nghiệm titer · Giấy sức khỏe · Xác nhận cơ quan thú y · Ảnh · Giấy khác.
+- Xám = chưa có, cam viền = đã nhận chờ kiểm tra, màu = xong, đỏ = quá hạn (theo hạn nộp trước ngày bay). Chỉ hiện giấy tờ nước đến yêu cầu.
+- Nút "?" ở đầu danh sách mở bảng chú thích; chạm biểu tượng trên điện thoại để xem chi tiết.
+- API danh sách ca trả thêm req_items (trạng thái từng mục checklist, gọn). Không có migration. Sw cache v25-43.
+
 ## v1.56: Đợt A — danh sách ca kiểu ClickUp / monday
 
 - Tab xem có sẵn ở đầu danh sách: Tất cả · Của tôi · Hôm nay · Quá hạn · Bay 7 ngày · Chưa giao (thay ô thống kê lớn và tab giai đoạn).
