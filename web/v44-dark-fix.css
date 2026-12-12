@@ -1,0 +1,37 @@
+/* Petvisa CRM v1.70 · Chỉnh tay cho chế độ tối (nạp sau v44-dark.css tự sinh) */
+html[data-theme="dark"] {
+  --orange: #e8692a;
+  --orange-2: #f08a4b;
+  --primary: #e8692a;
+  --danger: #f2705f;
+  --info: #7fb0e0;
+  --warn: #e3a541;
+  --ok: #6fcf97;
+  --heading: #f1e4d8;
+  --ink: #eadfd5;
+  --muted: #b3a191;
+  --line: rgba(241, 228, 216, 0.12);
+  --card: rgba(36, 28, 21, 0.94);
+  --card-strong: #241c15;
+  --bg: #17120e;
+  background: #17120e;
+}
+html[data-theme="dark"] body { background: #17120e !important; }
+html[data-theme="dark"] img, html[data-theme="dark"] video, html[data-theme="dark"] .pv-flag { filter: none; }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea {
+  background: #1f1812 !important; color: var(--ink) !important; border-color: rgba(241, 228, 216, 0.16) !important;
+}
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #8c7b6c !important; }
+html[data-theme="dark"] button.primary, html[data-theme="dark"] .primary { color: #fff !important; }
+html[data-theme="dark"] .pv-prev { background: rgba(0, 0, 0, .92); }
+html[data-theme="dark"] .pvo-pdf, html[data-theme="dark"] .pvo-file { background: #241a12 !important; }
+/* nút chọn giao diện */
+.pv-theme-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
+.pv-theme-seg button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pv-theme-seg button[aria-pressed="true"], html[data-theme] .pv-theme-seg button[aria-pressed="true"] { background: var(--orange, #c2410c) !important; color: #fff !important; }
+.pv-theme-side { padding: 8px 12px; }
+.pv-theme-side .pv-theme-seg { width: 100%; justify-content: space-between; }
+.pv-theme-side .pv-theme-seg button { flex: 1; justify-content: center; padding: 6px 4px; font-size: 12px; }
+.pv-theme-more { padding: 4px 0 8px; }
+html[data-theme="dark"] .pvt-btn.done { background: #2f8a57 !important; color: #fff !important; }
+.pv-theme-side .pv-theme-seg button { white-space: nowrap; font-size: 11.5px; gap: 3px; padding: 6px 2px; }
