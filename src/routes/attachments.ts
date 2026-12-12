@@ -63,6 +63,26 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   return { case_id: caseId, pet_id: petId, document_id: documentId, checklist_item_id: checklistItemId, customer_id: null };
 }
 
+/** v1.78: gắn ảnh hộ chiếu vào hồ sơ hộ chiếu của khách: hộ chiếu ba mẹ chưa có ảnh thì gắn vào, chưa có hộ chiếu thì tạo mới.
+    Đã có ảnh rồi thì thôi (tệp vẫn nằm trong Tệp của khách). */
+export async function linkPassportPhoto(db: D1Database, user: AppUser, customerId: string, f: { key: string; name: string; type: string; size: number }) {
+  const now = nowIso();
+  const ps = await all<{ id: string; traveler_role: string; photo_r2_key: string | null }>(db,
+    "SELECT id, traveler_role, photo_r2_key FROM customer_passports WHERE customer_id = ? ORDER BY CASE traveler_role WHEN 'primary' THEN 0 ELSE 1 END, created_at", customerId);
+  const prim = ps.find((p) => p.traveler_role === "primary");
+  if (prim && prim.photo_r2_key) return;
+  if (prim) {
+    await run(db, `UPDATE customer_passports SET photo_r2_key = ?, photo_file_name = ?, photo_content_type = ?, photo_size_bytes = ?, updated_by = ?, updated_at = ? WHERE id = ?`,
+      f.key, f.name, f.type, f.size, user.id, now, prim.id);
+    return;
+  }
+  const cu = await first<{ full_name: string }>(db, "SELECT full_name FROM customers WHERE id = ?", customerId);
+  const nm = String(cu?.full_name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toUpperCase().trim() || "BA ME";
+  await run(db, `INSERT INTO customer_passports (id, customer_id, traveler_role, relation_note, full_name, photo_r2_key, photo_file_name, photo_content_type, photo_size_bytes, created_by, updated_by, created_at, updated_at)
+     VALUES (?, ?, 'primary', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    newId("psp"), customerId, "Tạo tự động từ ảnh hộ chiếu tải ở tab Ca — bổ sung số hộ chiếu, ngày hết hạn", nm, f.key, f.name, f.type, f.size, user.id, user.id, now, now);
+}
+
 /** v1.75: mục giấy tờ tuỳ thân của ba mẹ (không phải của bé) */
 const IDENTITY_KEYS = new Set(["owner_passport", "imp_parent_id", "owner_id_card", "owner_cccd", "owner_identity"]);
 export function isIdentityItem(it: { item_key: string; label: string; pet_id?: string | null }): boolean {
@@ -236,6 +256,10 @@ attachments.post("/", requirePerm("documents.upload"), async (c) => {
       );
     }
     await markChecklistReceived(c.env.DB, user, rec.checklist_item_id || identityItem);
+    /* v1.78: ảnh hộ chiếu ba mẹ tải ở tab Ca → gắn luôn vào mục "Hộ chiếu" của khách (dùng chung tệp, không chép lại) */
+    if (identityItem && rec.customer_id && /hộ chiếu|passport/i.test(String(rec.label))) {
+      await linkPassportPhoto(c.env.DB, user, rec.customer_id, { key, name: rec.file_name, type: mime, size: rec.size_bytes }).catch(() => undefined);
+    }
     await writeAudit(c.env.DB, {
       user, action: "upload", entityType: "attachment", entityId: id, caseId: rec.case_id,
       summary: `Tải tệp ${file.name} (${Math.round(file.size / 1024)} KB)`, after: { ...rec, r2_key: undefined }, request: c.req.raw,

@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.78 — Ảnh hộ chiếu ở tab Ca thông sang mục Hộ chiếu của khách
+
+- Tải ảnh hộ chiếu ba mẹ ở tab Ca: ngoài "Tệp của khách", ảnh được gắn luôn vào mục "Hộ chiếu" của khách (hộ chiếu ba mẹ chưa có ảnh thì gắn; chưa có hộ chiếu thì tạo mới với tên khách không dấu, ghi chú "bổ sung số hộ chiếu, ngày hết hạn"). Dùng chung tệp trên R2, không chép.
+- Xoá / thay ảnh hộ chiếu chỉ xoá tệp trên R2 khi không còn nơi nào khác dùng (deleteKeyIfUnused).
+- Migration 0043: gắn ảnh hộ chiếu đã có trong "Tệp của khách" vào mục "Hộ chiếu" cho các khách chưa có ảnh hộ chiếu.
+
 ## v1.77 — Chó đi Mỹ: thêm ảnh toàn thân, răng cửa, răng nanh (CDC)
 
 - Migration 0041: mẫu giấy tờ nước Mỹ (destination_checklist_items dst_us + mẫu "Ca xuất · Hoa Kỳ" trong ck_template_items) thêm 3 mục cho CHÓ, ba mẹ cung cấp, bắt buộc: "Ảnh toàn thân của bé (CDC)", "Ảnh răng cửa của bé (CDC)", "Ảnh răng nanh của bé (CDC)" — kèm hướng dẫn chụp; dùng để xin biên nhận CDC Dog Import Form. Áp dụng cho ca tạo mới; migration 0042 (anh Huy đồng ý 12/12/2026) thêm 3 mục "Thiếu" vào các ca chó đi Mỹ đang làm (chưa hoàn tất, không huỷ / ẩn, đã có danh sách giấy tờ), mỗi bé chó 1 bộ.
