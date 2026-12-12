@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.68 — Sân bay quá cảnh, bảng Việc của khách bấm được tên / phụ trách, báo giá nhanh
+
+- Tuyến bay của ca (bấm cột cờ trên thẻ ca): thêm ô "Sân bay quá cảnh"; mã quá cảnh hiện cạnh máy bay trên thẻ. Lưu ở bảng riêng case_transit (migration 0038) vì bảng cases đã gần giới hạn 100 cột kết quả của D1. Tab Khách giữ nguyên.
+- Bảng Việc của khách: bấm tên khách trên đầu → mở hồ sơ khách; bấm tên phụ trách → nhắn tin riêng cho người đó; nút ↻ cạnh tên → đổi người phụ trách (admin giao, người khác nhận ca).
+- Báo giá chưa có: viên thuốc [Chưa báo giá | +] → form nhập nhanh số tiền, tiền tệ, ngày; lưu xong mã ca đổi HS → BG.
+
 ## v1.67 — Thẻ khách có cờ + chiều bay, người đi cùng / uỷ quyền, Xem ca
 
 - Nút chat to bằng nút + (56 px), nằm ngay trên nút +.

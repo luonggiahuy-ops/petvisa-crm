@@ -237,6 +237,18 @@ async function attachCardMeta(db: D1Database, rows: Record<string, unknown>[]): 
       `SELECT case_id, seq, origin, destination FROM flight_segments WHERE case_id IN (${chunk.map(() => "?").join(",")}) ORDER BY case_id, seq`, ...chunk)
       .catch(() => [] as { case_id: string; seq: number; origin: string | null; destination: string | null }[]));
   }
+  // v1.68: sân bay quá cảnh
+  {
+    const tmap = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 80) {
+      const chunk = ids.slice(i, i + 80);
+      (await all<{ case_id: string; transit_airport: string | null }>(db,
+        `SELECT case_id, transit_airport FROM case_transit WHERE case_id IN (${chunk.map(() => "?").join(",")})`, ...chunk)
+        .catch(() => [] as { case_id: string; transit_airport: string | null }[]))
+        .forEach((x) => { if (x.transit_airport) tmap.set(x.case_id, x.transit_airport); });
+    }
+    rows.forEach((r) => { r.transit_airport = tmap.get(String(r.id)) || null; });
+  }
   const iatas = new Set<string>();
   rows.forEach((r) => { if (r.origin_airport) iatas.add(String(r.origin_airport).toUpperCase()); if (r.destination_airport) iatas.add(String(r.destination_airport).toUpperCase()); });
   segs.forEach((g) => { if (g.origin) iatas.add(g.origin.toUpperCase()); if (g.destination) iatas.add(g.destination.toUpperCase()); });
@@ -832,6 +844,7 @@ cases.get("/:id", async (c) => {
   if (portal_tokens !== undefined) extras.portal_tokens = portal_tokens;
 
   extras.stage_flow = await stageFlowForCase(c.env.DB, user, row as Record<string, unknown>);
+  extras.transit_airport = (await first<{ transit_airport: string | null }>(c.env.DB, "SELECT transit_airport FROM case_transit WHERE case_id = ?", id).catch(() => null))?.transit_airport ?? null;
 
   return c.json({
     ok: true,
@@ -1121,6 +1134,22 @@ cases.patch("/:id", requireWrite, async (c) => {
   const body = await c.req.json<Record<string, unknown>>();
   if ("stage" in body || "current_stage" in body) {
     return c.json({ ok: false, error: "Đổi giai đoạn phải dùng POST /api/cases/:id/transition" }, 400);
+  }
+  // v1.68: sân bay quá cảnh lưu bảng riêng case_transit (bảng cases đã gần giới hạn cột của D1)
+  if ("transit_airport" in body) {
+    const raw = normIata(body.transit_airport);
+    let iata: string | null = null;
+    if (raw) {
+      const ap = await getAirport(c.env.DB, raw);
+      if (!ap) return c.json({ ok: false, error: `Sân bay "${raw}" không có trong danh sách` }, 400);
+      iata = ap.iata;
+    }
+    await run(c.env.DB,
+      `INSERT INTO case_transit (case_id, transit_airport, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(case_id) DO UPDATE SET transit_airport = excluded.transit_airport, updated_at = excluded.updated_at`,
+      id, iata, nowIso());
+    delete body.transit_airport;
+    if (!Object.keys(body).length) return c.json({ ok: true, data: { ...existing, transit_airport: iata } });
   }
   if (Number(existing.compensation_locked) === 1) {
     const attempted = Object.keys(body).filter((k) => FULL_LOCK_FIELDS.has(k));
