@@ -86,3 +86,8 @@
 .pvd-sec .travel-kv dd { margin: 0; color: var(--heading); font-weight: 600; }
 .pvd-sec .travel-actions { grid-column: 2; grid-row: 1 / span 2; margin: 0 !important; gap: 4px; flex-wrap: nowrap; }
 .pvd-sec .travel-actions .crm-icon-btn { width: 32px; height: 32px; min-height: 0; }
+/* v1.78: nút + thêm bé vào ca, cạnh mã ca / nước đến */
+.pv-tree-head .pv-tree-addpet { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 1.5px solid rgba(194, 65, 12, .45); color: var(--orange, #c2410c); font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; background: var(--card-strong, #fff); }
+.pv-tree-head .pv-tree-addpet:hover { background: var(--orange-soft, #fff1e6); }
+.pvd-l1 .pvd-pen { flex: none; width: 32px !important; height: 32px !important; min-height: 0; padding: 0 !important; border-radius: 50% !important; display: inline-grid !important; place-items: center; }
+.pvd-l1 .pvd-pen svg { width: 15px; height: 15px; }

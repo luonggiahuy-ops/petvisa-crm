@@ -172,6 +172,10 @@
         if (main) main.insertAdjacentHTML("beforebegin", heroHtml(c));
         const slot = head.querySelector("#pvdJumpSlot");
         if (jump && slot) slot.appendChild(jump);
+        /* v1.78: cây bút sửa thông tin khách đặt ngay cạnh tên */
+        const pen = head.querySelector("#btnEditCustomer");
+        const nameEl = head.querySelector(".pvd-name");
+        if (pen && nameEl) { pen.classList.add("pvd-pen"); nameEl.insertAdjacentElement("afterend", pen); }
         const acts = head.querySelector(".pvc-acts");
         if (acts) {
           const chips = acts.querySelector(".pvc-case-chips, #btnOpenCase");

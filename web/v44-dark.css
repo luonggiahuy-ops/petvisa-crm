@@ -1176,6 +1176,8 @@ html[data-theme="dark"] #drawerBody #pvaCust.pvd-sec { background: #17130f; bord
 html[data-theme="dark"] .pvd-sec .travel-kv { color: #c6baaf; }
 html[data-theme="dark"] .pvd-sec .travel-kv dt { color: #bcb1a5; }
 html[data-theme="dark"] .pvd-sec .travel-kv dd { color: var(--heading); }
+html[data-theme="dark"] .pv-tree-head .pv-tree-addpet { border: 1.5px solid rgba(191, 66, 15, 0.45); color: var(--orange, #ef6e39); background: var(--card-strong, #17130f); }
+html[data-theme="dark"] .pv-tree-head .pv-tree-addpet:hover { background: var(--orange-soft, #221912); }
 /* ---- v45-partners.css ---- */
 html[data-theme="dark"] .pvb-card { background: var(--card-strong, #17130f); border: 1px solid var(--line, #30251a); }
 html[data-theme="dark"] .pvb-card:hover { border-color: rgba(191, 66, 15, 0.35); }

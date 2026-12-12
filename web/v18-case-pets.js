@@ -277,7 +277,7 @@ function pvcpBind(c, wrap, pack) {
   }));
 }
 
-async function pvcpOpenAdd(c) {
+async function pvcpOpenAdd(c, after) {
   let pets = [];
   try {
     const r = await api(`/api/customers/${c.customer_id}`);
@@ -322,7 +322,7 @@ async function pvcpOpenAdd(c) {
       const sec = r.data && r.data.pets ? r.data.pets.filter((p) => p.role === "secondary") : [];
       const added = sec.length ? sec[sec.length - 1] : null;
       state.casePetTab = added ? added.pet_id : state.casePetTab;
-      openCase(c.id).catch(showError);
+      if (typeof after === "function") after(r); else openCase(c.id).catch(showError);
     } catch (err) { modalError(err); }
   });
 }

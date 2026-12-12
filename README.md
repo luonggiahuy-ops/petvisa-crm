@@ -35,6 +35,8 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - Tải ảnh hộ chiếu ba mẹ ở tab Ca: ngoài "Tệp của khách", ảnh được gắn luôn vào mục "Hộ chiếu" của khách (hộ chiếu ba mẹ chưa có ảnh thì gắn; chưa có hộ chiếu thì tạo mới với tên khách không dấu, ghi chú "bổ sung số hộ chiếu, ngày hết hạn"). Dùng chung tệp trên R2, không chép.
 - Xoá / thay ảnh hộ chiếu chỉ xoá tệp trên R2 khi không còn nơi nào khác dùng (deleteKeyIfUnused).
 - Migration 0043: gắn ảnh hộ chiếu đã có trong "Tệp của khách" vào mục "Hộ chiếu" cho các khách chưa có ảnh hộ chiếu.
+- Trang khách: bỏ hết nút "+ Pet" (thẻ đầu + tiêu đề Chuyến & bé) và "+ Ca"; mỗi ca đang mở trong cây Chuyến & bé có nút + tròn cạnh mã ca / nước đến để thêm bé vào đúng ca đó (xong quay lại trang khách). Tạo ca mới dùng nút chính "Tạo ca" trên thẻ đầu.
+- Cây bút sửa thông tin khách đặt ngay cạnh tên khách.
 
 ## v1.77 — Chó đi Mỹ: thêm ảnh toàn thân, răng cửa, răng nanh (CDC)
 

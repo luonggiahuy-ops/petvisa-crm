@@ -547,6 +547,7 @@ async function openCustomer(id) {
       <button type="button" class="pv-tree-head clickable" data-case="${esc(cs.id)}">
         <span class="pv-tree-title">✈ ${esc(cs.case_number)}</span>
         <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}</span>
+        ${!closed && canWrite() ? `<span class="pv-tree-addpet" role="button" tabindex="0" data-addpet-case="${esc(cs.id)}" title="Thêm bé vào ca ${esc(cs.case_number)}" aria-label="Thêm bé vào ca ${esc(cs.case_number)}">+</span>` : ""}
         <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
       </button>
       ${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(pets, { clickable: true, caseRow: { ...cs, pets: pets.map((p) => ({ ...p, role: p.id === cs.pet_id ? "primary" : "extra" })) } }) : ""}
@@ -576,7 +577,7 @@ async function openCustomer(id) {
   const acts = `
     <div class="pvc-acts">
       <div class="pvc-act-btns">
-        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}<button class="secondary small" type="button" id="btnAddPet">+ Pet</button>${isPartner() ? "" : `<button class="secondary small" type="button" id="btnAddTodoCust" title="Thêm việc cần làm cho ba mẹ này">+ Việc</button>`}` : ""}
+        ${canWrite() ? `${pvcIcoBtn("btnEditCustomer", "pencil", "Sửa")}${isPartner() ? "" : `<button class="secondary small" type="button" id="btnAddTodoCust" title="Thêm việc cần làm cho ba mẹ này">+ Việc</button>`}` : ""}
         ${tel ? pvcIcoLink(tel, "phone", "Gọi", "") : ""}
         ${zalo ? pvcIcoLink(zalo, "message", "Mở Zalo", "is-zalo") : ""}
         ${showKebab ? pvcIcoBtn("btnCustMore", "more", "Thao tác khác", "pvc-more crm-kebab-btn") : ""}
@@ -603,10 +604,7 @@ async function openCustomer(id) {
     <section class="pvc-sec" id="pvcPets" hidden>${petsHtml ? `<div class="pvc-list">${petsHtml}</div>` : ""}</section>
     <section class="pvc-sec" id="pvcCases">
       <h3 class="pvc-sec-head">Chuyến &amp; bé
-        <span class="pv-tree-acts">
-          ${canWrite() ? `<button type="button" class="ghost small" id="btnAddPetSec">+ Pet</button>` : ""}
-          ${canOpenCase() && !archivedCu ? `<button type="button" class="ghost small" id="btnOpenCaseSec">+ Ca</button>` : ""}
-        </span>
+
       </h3>
       ${treeHtml || (casesHtml ? `<div class="pvc-list">${casesHtml}</div>` : `<p class="small muted">Chưa có bé và ca.</p>`)}
     </section>
@@ -622,6 +620,19 @@ async function openCustomer(id) {
   on("btnAddPetSec", () => openAddPetChoice(c));
   on("btnOpenCase", () => openCaseForm(c));
   on("btnOpenCaseSec", () => openCaseForm(c));
+  /* v1.78: nút + cạnh mã ca / nước đến: thêm bé vào đúng ca đó, xong quay lại trang khách */
+  $("drawerBody").querySelectorAll("[data-addpet-case]").forEach((b) => {
+    const go = async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      try {
+        const cs = (await api(`/api/cases/${encodeURIComponent(b.dataset.addpetCase)}`)).data;
+        const caseObj = cs && cs.case ? { ...cs.case, ...cs } : cs;
+        if (typeof pvcpOpenAdd === "function") pvcpOpenAdd(caseObj, () => openCustomer(c.id).catch(showError));
+      } catch (err) { toast(err.message); }
+    };
+    b.addEventListener("click", go);
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") go(e); });
+  });
   on("btnCustCasesMore", () => {
     const el = $("pvcCases");
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
