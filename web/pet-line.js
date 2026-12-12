@@ -129,6 +129,7 @@
     chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
     steth: '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
     stamp: '<path d="M5 22h14"/><path d="M19.3 13.7a2.5 2.5 0 0 0-1.8-.7h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.7-.3-1.3-.7-1.8Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.7 0-3 1-3 3s1 2 1 3.5V13"/>',
+    tooth: '<path d="M7.5 3.5c1.6 0 2.6.9 4.5.9s2.9-.9 4.5-.9c2.3 0 3.8 2 3.4 4.6-.4 2.4-1.5 3.5-1.9 5.6-.5 2.8-.7 6.8-2.4 6.8-1.6 0-1.6-4.6-3.6-4.6s-2 4.6-3.6 4.6c-1.7 0-1.9-4-2.4-6.8-.4-2.1-1.5-3.2-1.9-5.6C3.7 5.5 5.2 3.5 7.5 3.5z"/>',
     camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
     ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
     passport: '<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/>',
@@ -156,7 +157,8 @@
     ["translate", "Dịch thuật / công chứng", ["translation"], /dịch|công chứng|translat|notar/i],
     ["plane", "Yêu cầu hãng bay / lồng vận chuyển", ["airline_requirements"], /hãng bay|airline|lồng|crate|iata/i],
     ["cake", "Giấy chứng minh tuổi", ["age_proof"], /tuổi|ngày sinh|age/i],
-    ["camera", "Ảnh của bé", ["pet_photo"], /ảnh|hình|photo/i],
+    ["tooth", "Ảnh răng cửa / răng nanh (CDC)", ["pet_teeth_incisor", "pet_teeth_canine"], /răng|teeth|tooth/i],
+    ["camera", "Ảnh của bé", ["pet_photo", "pet_photo_body"], /ảnh|hình|photo/i],
   ];
   const OWNER_GROUPS = [
     ["passport", "Hộ chiếu / giấy tờ tùy thân ba mẹ", ["owner_passport", "imp_parent_id"], /hộ chiếu|tùy thân|tuỳ thân|cccd|căn cước|passport/i],
@@ -240,7 +242,7 @@
       let st = stateOf(gi, travel);
       if (ic === "chip") st = pet.microchip_number ? "done" : (st || "todo"); // chip luôn hiện
       if (ic === "camera" && !st && pet.photo_id) st = "done";
-      if (ic === "camera" && pet.photo_id && st && st !== "done") st = "recv";
+      /* v1.77: ảnh đại diện không thay được ảnh CDC (toàn thân / răng) nên không tự nâng trạng thái khi đã có mục ảnh */
       if (!st) continue;
       const label = g === DOC_GROUP ? gi.map((x) => x.l).join(", ") || lab : lab;
       out.push(icon(ic, st, label, ic === "chip" && pet.microchip_number ? `số ${pet.microchip_number}` : ""));
