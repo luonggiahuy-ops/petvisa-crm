@@ -1111,6 +1111,9 @@ html[data-theme="dark"] #pvChat .pvc-sort-pick { background: #221912; color: var
 html[data-theme="dark"] #pvChat .pvc-sort-chg { color: #ef6e39; }
 html[data-theme="dark"] #pvChat .pvc-sort-lab { color: #c6baaf; }
 html[data-theme="dark"] #pvChat .pvc-sort-go { border: 0; background: linear-gradient(135deg, #e46b1b, #bf420f); color: #ffffff; }
+html[data-theme="dark"] #pvChat .pvc-sort-pay { background: #101e15; border: 1px solid #1b3225; }
+html[data-theme="dark"] #pvChat .pvc-sort-seg label { border: 1px solid var(--line, #30251a); background: #17130f; }
+html[data-theme="dark"] #pvChat .pvc-sort-seg label:has(input:checked) { border-color: #2f8a57; background: #13241a; }
 /* ---- v41-share.css ---- */
 html[data-theme="dark"] .pvs-thumb { background: #241c14; color: #bfac9d; box-shadow: 0 0 0 1px var(--line); }
 html[data-theme="dark"] .pvs-search { color: var(--heading); }
