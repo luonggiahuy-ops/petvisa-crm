@@ -1,9 +1,9 @@
 /**
  * Mã ca (v1.61): HSYYMMDD-XX hoặc BGYYMMDD-XX
- *   HS      = hồ sơ (chưa có báo giá)
+ *   HS      = ca (chưa có báo giá)
  *   BG      = đã có báo giá (đã phát hành báo giá hoặc đã có số tiền / ngày báo giá)
  *   YYMMDD  = ngày tạo ca (giờ Việt Nam)
- *   XX      = số thứ tự hồ sơ trong tháng (01, 02, ...; quá 99 thành 3 chữ số), dùng chung cho HS và BG
+ *   XX      = số thứ tự ca trong tháng (01, 02, ...; quá 99 thành 3 chữ số), dùng chung cho HS và BG
  * Bỏ hậu tố số bé + loài (1CHO / 2MIX...) của bản v1.52; mã cũ có hậu tố vẫn đọc được và tự chuẩn hoá.
  */
 import { all, first, run } from "./db";

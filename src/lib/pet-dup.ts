@@ -65,7 +65,7 @@ async function isOwner(db: D1Database, petId: string, customerId?: string | null
 export function petDuplicateBody(dup: PetDuplicate) {
   const p = dup.pet;
   const error = dup.reason === "microchip"
-    ? `Số microchip ${p.microchip_number} đã thuộc bé ${p.name}${p.owner_names ? ` (chủ: ${p.owner_names})` : ""}. Hãy gắn bé có sẵn thay vì tạo mới.`
+    ? `Số microchip ${p.microchip_number} đã thuộc bé ${p.name}${p.owner_names ? ` (ba mẹ: ${p.owner_names})` : ""}. Hãy gắn bé có sẵn thay vì tạo mới.`
     : `Khách này đã có bé tên ${p.name}. Mở bé có sẵn, hoặc xác nhận đây là bé khác cùng tên.`;
   return { ok: false, code: "pet_duplicate", reason: dup.reason, can_force: dup.reason === "name_owner", error, existing_pet: p, existing_pet_id: p.id };
 }

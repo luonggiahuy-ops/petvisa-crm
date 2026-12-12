@@ -142,7 +142,7 @@ todos.post("/", async (c) => {
   }
   if (caseId) {
     const cs = await first<{ customer_id: string }>(c.env.DB, "SELECT customer_id FROM cases WHERE id = ?", caseId);
-    if (!cs) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+    if (!cs) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
     if (!customerId) customerId = cs.customer_id;
   }
   if (customerId) {

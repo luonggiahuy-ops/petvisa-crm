@@ -15,7 +15,7 @@ export const REMINDER_KINDS: Record<string, string> = {
   rabies_expiry: "Vaccine dại hết hạn trước ngày bay",
   ticket_overdue: "Phản ánh quá hạn",
   quote_followup: "Đã báo giá, chưa cọc",
-  flight_not_ready: "Sắp bay, hồ sơ chưa đủ",
+  flight_not_ready: "Sắp bay, ca chưa đủ",
   flight_space: "Chỗ bay / hạn xuất vé",
   survey_not_sent: "Hoàn tất, chưa gửi khảo sát",
   review_to_verify: "Đánh giá Google chờ xác minh",
@@ -135,12 +135,12 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
         if (ev.red) parts.push(`${ev.red} quy tắc đỏ: ${ev.results.filter((r) => r.status === "red").map((r) => r.label).join("; ")}`);
         add(pick(c.owner_document_id, c.owner_operation_id, c.owner_sales_id), {
           kind: "flight_not_ready", severity: "danger", case_id: c.id, ticket_id: null, dedupe_key: `flight_ready:${c.id}`,
-          title: `Bay sau ${days} ngày, hồ sơ chưa đủ`, body: `${who(c)}. ${parts.join(". ")}.`, due_date: flight,
+          title: `Bay sau ${days} ngày, ca chưa đủ`, body: `${who(c)}. ${parts.join(". ")}.`, due_date: flight,
         });
         if (c.owner_operation_id && c.owner_operation_id !== c.owner_document_id && activeUsers.has(c.owner_operation_id)) {
           add([c.owner_operation_id], {
             kind: "flight_not_ready", severity: "danger", case_id: c.id, ticket_id: null, dedupe_key: `flight_ready:${c.id}`,
-            title: `Bay sau ${days} ngày, hồ sơ chưa đủ`, body: `${who(c)}. ${parts.join(". ")}.`, due_date: flight,
+            title: `Bay sau ${days} ngày, ca chưa đủ`, body: `${who(c)}. ${parts.join(". ")}.`, due_date: flight,
           });
         }
       }
@@ -185,7 +185,7 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
       });
     }
   }
-  // 7) Khảo sát: hồ sơ đã có khảo sát nhưng chưa gửi link cho ba mẹ
+  // 7) Khảo sát: ca đã có khảo sát nhưng chưa gửi link cho ba mẹ
   const scfg = await getSetting<SurveySettings>(db, "surveys", DEFAULT_SURVEYS);
   if (scfg.enabled) {
     const due = addDays(today, -Math.max(0, Math.round(scfg.remind_after_days || 0)));
@@ -229,7 +229,7 @@ export async function computeReminders(db: D1Database, cfg: ReminderSettings, to
     });
   }
 
-  // 9) v1.53: ca chưa có người nhận quá 24 giờ -> Sales, Hồ sơ và Admin (ai rảnh thì nhận)
+  // 9) v1.53: ca chưa có người nhận quá 24 giờ -> Sales, Giấy tờ và Admin (ai rảnh thì nhận)
   const leadPickers = (await all<{ id: string }>(db, "SELECT id FROM users WHERE is_active = 1 AND IFNULL(user_kind, 'internal') = 'internal' AND role IN ('admin', 'sales', 'document_staff')")).map((u) => u.id);
   const waiting = await all<{ id: string; case_number: string; created_at: string; pet_name: string; customer_name: string }>(
     db,

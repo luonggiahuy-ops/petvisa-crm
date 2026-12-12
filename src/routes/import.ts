@@ -119,7 +119,7 @@ importer.post("/csv", requireRole("admin", "sales"), async (c) => {
     const country = cell(row, "ma_nuoc_den", "destination_country_code");
     if (caseNumber || country) {
       if (!petId || !country) {
-        results.push({ line, ok: false, error: "Mở hồ sơ cần ten_thu_cung và ma_nuoc_den" });
+        results.push({ line, ok: false, error: "Mở ca cần ten_thu_cung và ma_nuoc_den" });
         continue;
       }
       const stage = cell(row, "giai_doan", "current_stage") || "lead";
@@ -144,7 +144,7 @@ importer.post("/csv", requireRole("admin", "sales"), async (c) => {
       } else {
         const dup = await first(c.env.DB, "SELECT id FROM cases WHERE case_number = ?", finalNumber);
         if (dup) {
-          results.push({ line, ok: false, error: `Số hồ sơ ${finalNumber} đã tồn tại` });
+          results.push({ line, ok: false, error: `Số ca ${finalNumber} đã tồn tại` });
           continue;
         }
       }
@@ -210,7 +210,7 @@ importer.post("/csv", requireRole("admin", "sales"), async (c) => {
     action: "import",
     entityType: "csv",
     entityId: newId("imp"),
-    summary: `Nhập CSV: ${createdCustomers} khách, ${createdPets} thú cưng, ${createdCases} hồ sơ`,
+    summary: `Nhập CSV: ${createdCustomers} khách, ${createdPets} thú cưng, ${createdCases} ca`,
     after: { createdCustomers, createdPets, createdCases, rows: rows.length },
     request: c.req.raw,
   });
@@ -241,7 +241,7 @@ importer.post("/documents-manifest", requireRole("admin", "document_staff", "sal
       caseNumber,
     );
     if (!cse) {
-      results.push({ ok: false, error: `Không thấy hồ sơ ${caseNumber}` });
+      results.push({ ok: false, error: `Không thấy ca ${caseNumber}` });
       continue;
     }
     const object = await c.env.FILES.head(r2Key);

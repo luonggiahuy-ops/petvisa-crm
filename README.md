@@ -30,6 +30,21 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.84 — Thống nhất từ ngữ; giữ icon để xem giải thích
+
+- **Từ ngữ thống nhất** trong giao diện nội bộ và câu báo lỗi: **Ca** (thay "hồ sơ" khi nói về ca), **Ba mẹ** (thay "chủ"), **Bé** (thay "Pet"), **Phản ánh** (thay "Ticket"), giai đoạn **Tiếp nhận / Vận hành** (thay "Lead / Operation"), vai trò **Giấy tờ** (thay "Hồ sơ"), nhãn vé ba mẹ **Có vé** (thay "TICKET"). Giữ nguyên nghĩa giấy tờ: "hồ sơ gốc", "giữ hồ sơ", "Xếp vào hồ sơ", "Hồ sơ từ Tally"… Chữ **khách hàng nhìn thấy** (trang tra cứu, PDF báo giá, khảo sát, tin nhắn xin giấy tờ) vẫn dùng "hồ sơ".
+- **Giữ ngón tay trên icon (điện thoại) → bong bóng giải thích** (`web/v48-polish.js`): áp cho hàng tab icon, icon giấy tờ, nút chỉ có hình; thả tay không bấm nhầm. Lần đầu thấy hàng tab có dòng mẹo kèm chú thích màu (đậm / cam nhạt / nhạt / đỏ), tự ẩn sau khi dùng thử.
+- Trang khách: "Vé ba mẹ" hiện chung tab **Chuyến** (hàng icon còn 7, vừa một hàng điện thoại).
+
+## v1.83 — Dữ liệu thông nhau giữa các mục (rà soát đồng bộ)
+
+- **Giấy tờ của ba mẹ = 1 mục cho cả ca** (`src/lib/owner-items.ts`): hộ chiếu / giấy tờ tuỳ thân, vé máy bay, tờ khai phi thương mại của ba mẹ không còn nhân theo từng bé. Nhận diện theo mã mục cố định (owner_passport, imp_parent_id, owner_ticket, imp_ticket, owner_declaration…). Migration **0044** gộp mục trùng đang có: giữ mục có trạng thái tốt nhất, gắn bé chính, tệp đính kèm chuyển sang; mục trùng sao lưu ở `checklist_owner_dups_v183`.
+- **Hộ chiếu ở trang khách → giấy tờ của ca**: thêm / sửa / tải ảnh hộ chiếu ba mẹ (có ảnh hoặc số) thì mục hộ chiếu ở các ca đang mở đang "Thiếu" tự "Đã nhận"; ca mới mở cho khách đã có hộ chiếu cũng vậy.
+- **Đã thu cọc thì dữ liệu đi theo**: ghi nhận thanh toán / đổi trạng thái cọc → ca ở Tiếp nhận / Tư vấn tự chuyển từng bước tới "Đã cọc" (cần có nước đến thật; ghi lịch sử "Tự chuyển khi ghi nhận cọc"); ba mẹ "Khách mới" thành khách đang làm. Migration **0045** đồng bộ dữ liệu cũ (sao lưu ở `deposit_sync_v183`).
+- **Ngày bay theo chặng bay** (`src/lib/flight-sync.ts`): thêm / sửa / xoá chặng → ngày bay của ca = ngày khởi hành chặng đầu tiên, mốc "Ngày bay" đi theo; gộp ca cũng đồng bộ mốc. Migration **0046** điền ngày bay còn trống từ chặng bay (bảng `travel_date_fill_v183`).
+- **Mã vé ba mẹ / chỗ cho bé thông 2 chiều** giữa form nhanh "Việc của khách" và chặng bay đầu tiên (owner_ticket_ref ↔ owner_pnr, pet_space_ref ↔ space_ref / đã xác nhận). Thêm chặng mới thì lấy mã đã nhập ở form nhanh.
+- **Báo giá nhanh**: nếu ca đã có báo giá PDF phát hành mà số nhập khác, form báo rõ để lập báo giá mới (PDF đã gửi khách không tự sửa).
+
 ## v1.82 — Tên nhóm chat của ca
 
 - Nhóm chat mở từ ca tự đặt tên: **tên bé + đi / về + nước đến + ngày bay**, ví dụ "Mochi & Bông đi Hoa Kỳ 20/01/2027" (ca nhập về Việt Nam dùng "về"). Tên tự cập nhật khi đổi bé, nước đến hoặc ngày bay. Dòng phụ đầu khung chat có mã ca. Thông báo đẩy dùng cùng tên.

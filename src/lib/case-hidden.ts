@@ -77,7 +77,7 @@ export function isAdminUser(user: AppUser): boolean {
   return user.role === "admin" || user.base_role === "admin";
 }
 
-/** Admin, hoặc nhân viên được gán ca (phụ trách chính / sales / hồ sơ / vận hành). Không gồm đối tác. */
+/** Admin, hoặc nhân viên được gán ca (phụ trách chính / sales / giấy tờ / vận hành). Không gồm đối tác. */
 export function canHideOverdueCase(user: AppUser, row: CaseOwnerIds): boolean {
   if (user.user_kind === "partner") return false;
   if (isAdminUser(user)) return true;
@@ -131,7 +131,7 @@ export async function hideOverdueCase(
      FROM cases WHERE id = ?`,
     caseId,
   );
-  if (!cs) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!cs) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   if (!canHideOverdueCase(user, cs)) throw Object.assign(new Error("Chỉ Admin hoặc nhân viên phụ trách ca được ẩn ca quá hạn"), { status: 403 });
   if (Number(cs.is_cancelled) === 1) throw Object.assign(new Error("Ca đã hủy, không ẩn kiểu này"), { status: 400 });
   if (cs.archived_at) throw Object.assign(new Error("Ca đang ẩn. Khôi phục nếu cần, hoặc để nguyên ở mục Đã ẩn"), { status: 400 });
@@ -181,7 +181,7 @@ export async function restoreHiddenCase(
     "SELECT id, case_number, current_stage FROM cases WHERE id = ?",
     caseId,
   );
-  if (!cs) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!cs) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   const hid = await getHidden(db, caseId);
   if (!hid) throw Object.assign(new Error("Ca này không nằm trong mục đã xoá"), { status: 400 });
   const now = nowIso();

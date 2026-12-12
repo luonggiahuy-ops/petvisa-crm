@@ -13,7 +13,7 @@ export type StageKey = (typeof STAGE_ORDER)[number];
 
 /** Nhãn trên thanh tiến trình (theo yêu cầu hiển thị). Danh sách lọc ca giữ nguyên nhãn cũ. */
 export const STAGE_BAR_LABELS: Record<StageKey, string> = {
-  lead: "Lead / Tiếp nhận",
+  lead: "Tiếp nhận",
   consult_quote: "Tư vấn, báo giá",
   deposit: "Đã cọc",
   documents: "Làm giấy tờ",
@@ -91,10 +91,10 @@ export function completeMissing(input: Pick<StageFlowInput, "primary_source" | "
 
 export function gateForTarget(input: StageFlowInput, from: string, to: string): { enabled: boolean; reason: string | null; can_override: boolean; missing: ChecklistGap[] | string[] | null; missing_code: string | null } {
   if (input.is_cancelled) {
-    return { enabled: false, reason: "Hồ sơ đã hủy, không chuyển giai đoạn được", can_override: false, missing: null, missing_code: "cancelled" };
+    return { enabled: false, reason: "Ca đã hủy, không chuyển giai đoạn được", can_override: false, missing: null, missing_code: "cancelled" };
   }
   if (input.archived) {
-    return { enabled: false, reason: "Hồ sơ đã ẩn, khôi phục trước khi chuyển giai đoạn", can_override: false, missing: null, missing_code: "archived" };
+    return { enabled: false, reason: "Ca đã ẩn, khôi phục trước khi chuyển giai đoạn", can_override: false, missing: null, missing_code: "archived" };
   }
   if (from === "complete") {
     return { enabled: false, reason: "Không thể chuyển giai đoạn từ trạng thái hoàn tất", can_override: false, missing: null, missing_code: "complete" };
@@ -103,7 +103,7 @@ export function gateForTarget(input: StageFlowInput, from: string, to: string): 
     return { enabled: false, reason: "Chỉ được chuyển sang giai đoạn kế tiếp hoặc quay lại giai đoạn trước", can_override: false, missing: null, missing_code: "skip" };
   }
   if (!input.can_transition) {
-    return { enabled: false, reason: "Tài khoản này không được chuyển giai đoạn hồ sơ", can_override: false, missing: null, missing_code: "forbidden" };
+    return { enabled: false, reason: "Tài khoản này không được chuyển giai đoạn ca", can_override: false, missing: null, missing_code: "forbidden" };
   }
   if (!input.has_rule(from, to)) {
     return { enabled: false, reason: `Không có quy trình từ ${STAGE_BAR_LABELS[from as StageKey] || from} sang ${STAGE_BAR_LABELS[to as StageKey] || to}`, can_override: false, missing: null, missing_code: "no_rule" };
@@ -144,9 +144,9 @@ export function buildStageFlow(input: StageFlowInput): StageFlow {
   const curIdx = stageIndex(cur);
   const { prev, next } = neighbors(cur);
   let lock_reason: string | null = null;
-  if (input.is_cancelled) lock_reason = "Hồ sơ đã hủy, không chuyển giai đoạn được";
-  else if (input.archived) lock_reason = "Hồ sơ đã ẩn, khôi phục trước khi chuyển giai đoạn";
-  else if (cur === "complete") lock_reason = "Hồ sơ đã hoàn tất";
+  if (input.is_cancelled) lock_reason = "Ca đã hủy, không chuyển giai đoạn được";
+  else if (input.archived) lock_reason = "Ca đã ẩn, khôi phục trước khi chuyển giai đoạn";
+  else if (cur === "complete") lock_reason = "Ca đã hoàn tất";
   const locked = Boolean(lock_reason && (input.is_cancelled || input.archived));
 
   const stages: StageButton[] = STAGE_ORDER.map((key) => {

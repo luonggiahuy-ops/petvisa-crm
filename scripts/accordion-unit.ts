@@ -32,12 +32,12 @@ check("tiêu đề mốc", L.TITLES.ms === "Mốc thời gian");
 check("tiêu đề ghi chú", L.TITLES.notes === "Ghi chú và khác");
 
 check("h3 báo giá → money", L.headingBucket("Báo giá và thanh toán (tổng tính bằng VND)") === "money");
-check("h3 thu chi → money", L.headingBucket("Thu chi của hồ sơ (VND)") === "money");
+check("h3 thu chi → money", L.headingBucket("Thu chi của ca (VND)") === "money");
 check("h3 lịch sử báo giá → money", L.headingBucket("Lịch sử báo giá / cọc") === "money");
 check("h3 checklist → docs", L.headingBucket("Checklist giấy tờ theo điểm đến 3/8 đã kiểm tra") === "docs");
 check("h3 điều kiện → docs", L.headingBucket("Điều kiện nhập cảnh") === "docs");
 check("h3 hồ sơ gốc → docs", L.headingBucket("Hồ sơ gốc đang ở đâu") === "docs");
-check("h3 tệp → docs", L.headingBucket("Tệp và link hồ sơ") === "docs");
+check("h3 tệp → docs", L.headingBucket("Tệp và link ca") === "docs");
 check("h3 mốc → ms", L.headingBucket("Mốc thời gian") === "ms");
 check("h3 chặng bay → notes", L.headingBucket("Chặng bay, chỗ cho bé và vé máy bay ba mẹ") === "notes");
 check("h3 link tra cứu → notes", L.headingBucket("Link tra cứu cho ba mẹ") === "notes");

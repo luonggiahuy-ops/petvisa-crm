@@ -6,6 +6,7 @@ import { casePetsReady } from "./case-pets";
 import { applyCaseKindChecklist, caseKindReady } from "./case-kind";
 import { DOC_KIND_LABELS, DOC_KINDS, DOC_SPECIES, modeMatches, parseCaseKindExtended, parseDocKind, pickBestTemplate, scoreTemplate, type DocKind, type MatchContext } from "./doc-template-match";
 import { CASE_NOT_HIDDEN_SQL } from "./case-hidden";
+import { isOwnerLevelItem } from "./owner-items";
 
 export { DOC_KIND_LABELS, DOC_KINDS, DOC_SPECIES, parseCaseKindExtended, parseDocKind, scoreTemplate, type DocKind, type MatchContext };
 
@@ -257,7 +258,7 @@ export async function instantiateFromDocTemplates(db: D1Database, caseId: string
     });
     const isPrimary = pet.pet_id === cs.pet_id;
     for (const t of items) {
-      const targets = t.applies_to === "case"
+      const targets = t.applies_to === "case" || isOwnerLevelItem(t) /* v1.83: giấy tờ ba mẹ = 1 mục / ca */
         ? (isPrimary ? [pet] : [])
         : [pet];
       for (const target of targets) {

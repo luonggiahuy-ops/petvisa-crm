@@ -53,7 +53,7 @@ export type CaseOwnerFields = {
   primary_owner_id?: string | null;
 };
 
-/** Admin hoặc nhân viên được giao trên ca (Sales, Hồ sơ, Vận hành, phụ trách chính). Đối tác luôn bị chặn. */
+/** Admin hoặc nhân viên được giao trên ca (Sales, Giấy tờ, Vận hành, phụ trách chính). Đối tác luôn bị chặn. */
 export function odCanAccess(
   user: { id: string; role: string; user_kind?: string | null } | null | undefined,
   c: CaseOwnerFields | null | undefined,

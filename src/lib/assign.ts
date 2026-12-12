@@ -6,7 +6,7 @@ import type { AppUser } from "./types";
 
 export const CASE_OWNER_FIELDS = ["owner_sales_id", "owner_document_id", "owner_operation_id"] as const;
 export type CaseOwnerField = (typeof CASE_OWNER_FIELDS)[number];
-const CASE_LABEL: Record<CaseOwnerField, string> = { owner_sales_id: "Sales", owner_document_id: "Hồ sơ", owner_operation_id: "Vận hành" };
+const CASE_LABEL: Record<CaseOwnerField, string> = { owner_sales_id: "Sales", owner_document_id: "Giấy tờ", owner_operation_id: "Vận hành" };
 const LOCKED_AFTER_DEPOSIT = new Set<CaseOwnerField>(["owner_sales_id", "owner_operation_id"]);
 
 export function assignError(status: number, message: string): Error {
@@ -28,7 +28,7 @@ export async function checkAssignee(db: D1Database, id: unknown): Promise<string
   return u.id;
 }
 
-/** Admin: mọi mục. Sales: mục mình phụ trách (kể cả phụ trách chính) hoặc chưa giao Sales. Hồ sơ: khi mình là phụ trách chính. */
+/** Admin: mọi mục. Sales: mục mình phụ trách (kể cả phụ trách chính) hoặc chưa giao Sales. Ca: khi mình là phụ trách chính. */
 export function canAssignCase(user: AppUser, row: Record<string, unknown>): boolean {
   if (user.role === "admin") return true;
   if (user.role === "document_staff") return row.primary_owner_id === user.id;
@@ -56,9 +56,9 @@ export async function assignCase(
   db: D1Database, user: AppUser, id: string, input: Partial<Record<CaseOwnerField, unknown>>, request?: Request,
 ): Promise<Record<string, unknown> | null> {
   const row = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", id);
-  if (!row) throw assignError(404, "Không tìm thấy hồ sơ");
+  if (!row) throw assignError(404, "Không tìm thấy ca");
   if (row.archived_at) throw assignError(409, "Ca đã ẩn, khôi phục trước khi giao phụ trách");
-  if (!canAssignCase(user, row)) throw assignError(403, "Chỉ Admin, Sales phụ trách ca này, hoặc Hồ sơ là phụ trách chính được đổi người phụ trách");
+  if (!canAssignCase(user, row)) throw assignError(403, "Chỉ Admin, Sales phụ trách ca này, hoặc Ca là phụ trách chính được đổi người phụ trách");
   const changes: Partial<Record<CaseOwnerField, string | null>> = {};
   for (const f of CASE_OWNER_FIELDS) {
     if (!(f in input)) continue;

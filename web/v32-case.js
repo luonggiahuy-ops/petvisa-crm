@@ -22,7 +22,7 @@
 
   const RULES = [
     [/^Lịch sử (báo giá|giai đoạn)/, "history"],
-    [/^(Báo giá và thanh toán|Báo giá và hợp đồng|Thu chi của hồ sơ)/, "money"],
+    [/^(Báo giá và thanh toán|Báo giá và hợp đồng|Thu chi của ca)/, "money"],
     [/^Mốc thời gian/, "ms"],
     [/^(Checklist giấy tờ|Điều kiện nhập cảnh|Hồ sơ gốc đang ở đâu)/, "docs"],
     [/^(Tài liệu OneDrive|Tệp và link|Tài liệu đã tải)/, "files"],
@@ -122,7 +122,7 @@
     const dest = destOf(c);
     if (dest) t.push(chip(dest, "info"));
     modesOf(c).forEach((m) => t.push(chip(m.toUpperCase(), "")));
-    if (hasTicket(c)) t.push(chip("TICKET", "ok"));
+    if (hasTicket(c)) t.push(chip("Có vé", "ok"));
     if (c.stage) t.push(stageChip(c.stage));
     if (c.is_cancelled) t.push(chip("Đã hủy", "danger"));
     return t.join("");
@@ -335,7 +335,7 @@
     const src = special.source && special.source.querySelector("span:not(.k)");
     if (src && norm(src.textContent)) row("Nguồn form", e(norm(src.textContent)));
     const owners = special.main.find((n) => n.matches(".pv-case-owners"));
-    if (owners) { const t = norm(owners.textContent).replace(/^(Chủ của bé|Chủ khác):\s*/, ""); if (t) row("Chủ khác", e(t)); }
+    if (owners) { const t = norm(owners.textContent).replace(/^(Ba mẹ của bé|Ba mẹ khác):\s*/, ""); if (t) row("Ba mẹ khác", e(t)); }
     const dl = document.createElement("dl");
     dl.className = "pvc-dl";
     rows.forEach((r) => dl.appendChild(r));

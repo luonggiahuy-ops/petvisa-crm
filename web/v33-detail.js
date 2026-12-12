@@ -126,7 +126,7 @@
     const owner = body.querySelector("#btnAddOwner");
     const tick = body.querySelector("#btnPetTicket");
     iconize(edit, "pencil", "Sửa thông tin bé");
-    iconize(owner, "user-plus", "Thêm chủ");
+    iconize(owner, "user-plus", "Thêm ba mẹ");
     iconize(tick, "chat", "Tạo phản ánh cho bé");
 
     const sp = norm((L.species || {})[p.species] || p.species);
@@ -142,7 +142,7 @@
     const head = makeHead(`${e(pvBe(p.name))}`, tags.join(""), [edit, owner, tick]);
     const main = mainFromKv(card && card.querySelector(".kv"), ["Loài / giống", "Giới tính"]);
 
-    const groups = groupByH3(rest, [[/^Chủ của bé/, "owners"], [/^Hồ sơ của bé/, "cases"], [/^Phản ánh/, "tickets"], [/^Tệp và link/, "files"]]);
+    const groups = groupByH3(rest, [[/^Ba mẹ của bé/, "owners"], [/^Các ca của bé/, "cases"], [/^Phản ánh/, "tickets"], [/^Tệp và link/, "files"]]);
     const by = { owners: [], cases: [], tickets: [], files: [], other: [] };
     groups.forEach((g) => (by[g.key] || by.other).push(g));
 
@@ -169,7 +169,7 @@
         const acts = document.createElement("div");
         acts.className = "pvk-owner-acts";
         [...tds[3].children].forEach((b) => acts.appendChild(b));
-        acts.querySelectorAll("[data-unlink]").forEach((b) => iconize(b, "x", "Gỡ khỏi danh sách chủ của bé"));
+        acts.querySelectorAll("[data-unlink]").forEach((b) => iconize(b, "x", "Gỡ khỏi danh sách ba mẹ của bé"));
         item.append(main1, acts);
         list.appendChild(item);
       });
@@ -179,11 +179,11 @@
     const open = loadOpen("pet", { owners: true, cases: true, tickets: true, files: false });
     const sum = {
       owners: (p.owners || []).length > 1 ? `${p.owners.length} chủ` : "",
-      cases: (p.cases || []).length ? `${p.cases.length} hồ sơ` : "",
+      cases: (p.cases || []).length ? `${p.cases.length} ca` : "",
       tickets: (p.tickets || []).length ? `${p.tickets.length}` : "",
       files: (p.attachments || []).length ? `${p.attachments.length} tệp` : "",
     };
-    const titles = { owners: "Chủ của bé", cases: "Hồ sơ của bé", tickets: "Phản ánh", files: "Tệp và link của bé" };
+    const titles = { owners: "Ba mẹ của bé", cases: "Các ca của bé", tickets: "Phản ánh", files: "Tệp và link của bé" };
     const kids = [head];
     if (main) kids.push(main);
     ["owners", "cases", "tickets", "files"].forEach((k) => {

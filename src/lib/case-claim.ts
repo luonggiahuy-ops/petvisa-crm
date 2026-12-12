@@ -68,7 +68,7 @@ export async function claimCase(
   const db = env.DB;
   if (!(await primaryOwnerReady(db))) throw assignError(503, "Chưa chạy migration phụ trách chính");
   const row = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", caseId);
-  if (!row) throw assignError(404, "Không tìm thấy hồ sơ");
+  if (!row) throw assignError(404, "Không tìm thấy ca");
   if (row.archived_at) throw assignError(409, "Ca đã ẩn, khôi phục trước khi nhận");
   if (Number(row.is_cancelled) === 1) throw assignError(409, "Ca đã hủy, không nhận được");
   if (row.primary_owner_id === user.id) {
@@ -76,7 +76,7 @@ export async function claimCase(
   }
   if (row.primary_owner_id) throw assignError(409, "Ca đã có người nhận");
   if (user.role !== "admin" && !(CLAIM_ROLES as readonly string[]).includes(user.role)) {
-    throw assignError(403, "Chỉ Sales hoặc Hồ sơ được nhận ca làm phụ trách chính");
+    throw assignError(403, "Chỉ Sales hoặc Giấy tờ được nhận ca làm phụ trách chính");
   }
   const now = nowIso();
   const fillSales = user.role === "sales" ? 1 : 0;
@@ -138,7 +138,7 @@ export async function setPrimaryOwner(
   if (!canSetPrimary(user)) throw assignError(403, "Chỉ Admin được đổi người phụ trách chính");
   if (!(await primaryOwnerReady(db))) throw assignError(503, "Chưa chạy migration phụ trách chính");
   const row = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", caseId);
-  if (!row) throw assignError(404, "Không tìm thấy hồ sơ");
+  if (!row) throw assignError(404, "Không tìm thấy ca");
   if (row.archived_at) throw assignError(409, "Ca đã ẩn, khôi phục trước khi đổi phụ trách chính");
   let next: string | null = null;
   if (ownerId) {
@@ -181,7 +181,7 @@ export async function autoAssignNewCase(
   const db = env.DB;
   if (!(await primaryOwnerReady(db))) return { mode: "none", primary_owner_id: null, notified: 0 };
 
-  // Đã chỉ định Sales / Hồ sơ lúc tạo: người đó là phụ trách chính.
+  // Đã chỉ định Sales / Giấy tờ lúc tạo: người đó là phụ trách chính.
   const explicit = caseRow.owner_sales_id || caseRow.owner_document_id || null;
   if (explicit) {
     await run(db, "UPDATE cases SET primary_owner_id = ?, updated_at = ? WHERE id = ? AND IFNULL(primary_owner_id, '') = ''", explicit, nowIso(), caseRow.id);
@@ -191,7 +191,7 @@ export async function autoAssignNewCase(
       entityType: "case",
       entityId: caseRow.id,
       caseId: caseRow.id,
-      summary: `Giao phụ trách chính ca ${caseRow.case_number} lúc mở hồ sơ`,
+      summary: `Giao phụ trách chính ca ${caseRow.case_number} lúc mở ca`,
       after: { primary_owner_id: explicit },
       request,
     });

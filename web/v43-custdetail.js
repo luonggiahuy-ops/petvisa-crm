@@ -284,7 +284,7 @@
     if (!bar) return;
     body.classList.add("pvd-tabbed");
     const secs = prefs.order.map((k) => SECS.find((x) => x[0] === k)).filter(Boolean)
-      .map(([key, sel]) => [key, body.querySelector(sel)]).filter(([key, el]) => el && key !== "staff" && !prefs.hidden.includes(key));
+      .map(([key, sel]) => [key, body.querySelector(sel)]).filter(([key, el]) => el && key !== "staff" && key !== "flights" && !prefs.hidden.includes(key));
     const avail = secs.map((x) => x[0]);
     if (!avail.length) return;
     /* có việc trễ hạn mà chưa tự chọn tab → mở thẳng tab Việc */
@@ -312,7 +312,8 @@
     SECS.forEach(([key, sel]) => {
       const el = body.querySelector(sel);
       if (!el) return;
-      const on = key === act && key !== "staff" && !prefs.hidden.includes(key);
+      /* v1.84: vé máy bay ba mẹ hiện chung tab Chuyến (vé thuộc chuyến bay) */
+      const on = (key === act || (key === "flights" && act === "cases")) && key !== "staff" && !prefs.hidden.includes(key);
       if (el.hidden === on) el.hidden = !on;
       if (on && !el.classList.contains("is-open")) el.classList.add("is-open");
     });
@@ -384,7 +385,7 @@
     const paint = () => {
       const box = document.getElementById("pvdTuneList");
       if (!box) return;
-      box.innerHTML = p.order.map((k, i) => k === "staff" ? "" : `<li class="pvd-tune-row ${p.hidden.includes(k) ? "is-off" : ""}">
+      box.innerHTML = p.order.map((k, i) => k === "staff" || k === "flights" ? "" : `<li class="pvd-tune-row ${p.hidden.includes(k) ? "is-off" : ""}">
           <label class="check"><input type="checkbox" data-show="${k}" ${p.hidden.includes(k) ? "" : "checked"} /> ${e(name(k))}</label>
           <span class="pvd-tune-mv">
             <button type="button" class="pvq-swap" data-up="${i}" ${i === 0 ? "disabled" : ""} aria-label="Đưa ${e(name(k))} lên">↑</button>

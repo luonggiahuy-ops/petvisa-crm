@@ -14,11 +14,11 @@ import { requirePerm, requireRole } from "../middleware/rbac";
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
 
 const STAGE_VI: Record<string, string> = {
-  lead: "Lead",
+  lead: "Tiếp nhận",
   consult_quote: "Tư vấn, báo giá",
   deposit: "Đặt cọc",
-  documents: "Hồ sơ",
-  operation: "Operation",
+  documents: "Giấy tờ",
+  operation: "Vận hành",
   flight: "Bay",
   complete: "Hoàn tất",
 };
@@ -27,7 +27,7 @@ const SALES_STAGES = new Set(["lead", "consult_quote", "deposit"]);
 function workflowGroup(from: string, to: string): string {
   if (to === "complete") return "Chuyển giai đoạn: Hoàn tất";
   if (SALES_STAGES.has(from) && SALES_STAGES.has(to)) return "Chuyển giai đoạn: Bán hàng";
-  if (from === "documents" || to === "documents") return "Chuyển giai đoạn: Hồ sơ";
+  if (from === "documents" || to === "documents") return "Chuyển giai đoạn: Giấy tờ";
   return "Chuyển giai đoạn: Vận hành";
 }
 
@@ -126,7 +126,7 @@ admin.put("/permissions", requireRole("admin"), async (c) => {
   return c.json({ ok: true, data: { changed: applied.length, applied } });
 });
 
-/** Tạo mốc mặc định cho hồ sơ chưa có mốc nào (idempotent). */
+/** Tạo mốc mặc định cho ca chưa có mốc nào (idempotent). */
 admin.post("/milestones/backfill", requirePerm("settings.manage"), async (c) => {
   const user = c.get("user");
   const targets = await all<{ id: string }>(
@@ -139,7 +139,7 @@ admin.post("/milestones/backfill", requirePerm("settings.manage"), async (c) => 
   if (targets.length) {
     await writeAudit(c.env.DB, {
       user, action: "backfill", entityType: "case_milestones", entityId: "all",
-      summary: `Tạo mốc mặc định cho ${targets.length} hồ sơ cũ (${created} mốc)`, request: c.req.raw,
+      summary: `Tạo mốc mặc định cho ${targets.length} ca cũ (${created} mốc)`, request: c.req.raw,
     });
   }
   return c.json({ ok: true, data: { cases: targets.length, milestones_created: created } });

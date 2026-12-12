@@ -70,7 +70,7 @@
       pane.insertBefore(box, pane.firstChild);
       pane.insertBefore(h, box);
     } else {
-      const att = [...body.querySelectorAll("h3")].find((x) => /^Tệp và link hồ sơ/.test(x.textContent || ""));
+      const att = [...body.querySelectorAll("h3")].find((x) => /^Tệp và link ca/.test(x.textContent || ""));
       if (att) { att.parentNode.insertBefore(h, att); att.parentNode.insertBefore(box, att); }
       else { body.appendChild(h); body.appendChild(box); }
     }

@@ -9,6 +9,7 @@ import { MAX_ATTACHMENT_BYTES, allowedFileType, contentDisposition, safeName } f
 import { REMINDER_KINDS, runReminders } from "../lib/reminders";
 import { DEFAULT_REMINDERS, getSetting, putSetting, todayVN, type ReminderSettings } from "../lib/settings";
 import { requirePerm } from "../middleware/rbac";
+import { pullSegmentRefsToCase, pushCaseRefsToSegment, syncTravelDateFromSegments } from "../lib/flight-sync";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
 
@@ -18,7 +19,7 @@ const bad = (m: string) => Object.assign(new Error(m), { status: 400 });
 async function internalCase(db: D1Database, user: AppUser, id: string): Promise<Record<string, unknown>> {
   if (user.role === "viewer" && user.user_kind === "partner") throw Object.assign(new Error("Không có quyền"), { status: 403 });
   const row = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", id);
-  if (!row) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!row) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   return row;
 }
 
@@ -117,6 +118,15 @@ caseFlights.post("/:id/flights", requirePerm("flights.edit"), async (c) => {
     segId, id, ...keys.map((k) => v[k]), user.id, user.id, now, now,
   );
   await writeAudit(c.env.DB, { user, action: "create", entityType: "flight_segment", entityId: segId, caseId: id, summary: `Thêm chặng bay ${v.origin || ""}-${v.destination || ""}`, after: v, request: c.req.raw });
+  await syncTravelDateFromSegments(c.env.DB, id).catch(() => null); /* v1.83 */
+  { /* v1.83: chặng mới chưa có mã vé / chỗ mà ca đã có (nhập ở form nhanh) → lấy sang; rồi đồng bộ ngược lại ca */
+    const cs = await first<{ owner_ticket_ref: string | null; pet_space_ref: string | null }>(c.env.DB, "SELECT owner_ticket_ref, pet_space_ref FROM cases WHERE id = ?", id);
+    const refs: Record<string, unknown> = {};
+    if (cs?.owner_ticket_ref && !v.owner_pnr) refs.owner_ticket_ref = cs.owner_ticket_ref;
+    if (cs?.pet_space_ref && !v.space_ref && (!v.space_status || v.space_status === "not_requested")) refs.pet_space_ref = cs.pet_space_ref;
+    if (Object.keys(refs).length) await pushCaseRefsToSegment(c.env.DB, id, refs, user.id).catch(() => {});
+    await pullSegmentRefsToCase(c.env.DB, id).catch(() => {});
+  }
   const row = await first<Segment>(c.env.DB, "SELECT * FROM flight_segments WHERE id = ?", segId);
   return c.json({ ok: true, data: (await withWarnings(c.env.DB, [row as Segment], user))[0] }, 201);
 });
@@ -139,6 +149,8 @@ caseFlights.patch("/:id/flights/:sid", requirePerm("flights.edit"), async (c) =>
     ...keys.map((k) => v[k]), user.id, nowIso(), sid,
   );
   await writeAudit(c.env.DB, { user, action: "update", entityType: "flight_segment", entityId: sid, caseId: id, summary: "Cập nhật chặng bay", before: existing, after: v, request: c.req.raw });
+  if ("depart_date" in v) await syncTravelDateFromSegments(c.env.DB, id).catch(() => null); /* v1.83 */
+  if ("owner_pnr" in v || "space_ref" in v || "space_status" in v || "seq" in v) await pullSegmentRefsToCase(c.env.DB, id).catch(() => {});
   const row = await first<Segment>(c.env.DB, "SELECT * FROM flight_segments WHERE id = ?", sid);
   return c.json({ ok: true, data: (await withWarnings(c.env.DB, [row as Segment], user))[0] });
 });
@@ -151,6 +163,7 @@ caseFlights.delete("/:id/flights/:sid", requirePerm("flights.edit"), async (c) =
   const existing = await first<Segment>(c.env.DB, "SELECT * FROM flight_segments WHERE id = ? AND case_id = ?", sid, id);
   if (!existing) return c.json({ ok: false, error: "Không tìm thấy chặng bay" }, 404);
   await run(c.env.DB, "DELETE FROM flight_segments WHERE id = ?", sid);
+  await syncTravelDateFromSegments(c.env.DB, id).catch(() => null); /* v1.83 */
   await writeAudit(c.env.DB, { user, action: "delete", entityType: "flight_segment", entityId: sid, caseId: id, summary: "Xóa chặng bay", before: existing, request: c.req.raw });
   return c.json({ ok: true });
 });

@@ -25,7 +25,7 @@ async function loadCase(c: Ctx, id: string, write: boolean, perm?: string): Prom
   const user = c.get("user");
   if (isExternalViewer(user)) throw httpErr(403, "Không có quyền");
   const cs = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!cs) throw httpErr(404, "Không tìm thấy hồ sơ");
+  if (!cs) throw httpErr(404, "Không tìm thấy ca");
   if (perm && !hasPerm(user, perm)) throw httpErr(403, "Tài khoản này không có quyền với mục này");
   if (write) {
     if (cs.archived_at) throw httpErr(409, "Ca đã ẩn, khôi phục trước khi sửa");

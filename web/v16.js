@@ -127,7 +127,7 @@ async function renderDashboardV16() {
         <div class="card-head"><h3 style="margin:0">Ca đang chạy</h3><span class="chip">${cases.length}</span></div>
         ${cases.length ? `<ul class="home-list">${cases.map((r) =>
           `<li data-kind="case" data-id="${esc(r.id)}"><strong>${esc(r.case_number)} · ${esc(r.pet_name)}</strong><span class="meta">${esc(r.customer_name)} · ${esc(r.destination_name || "")} · ${esc(L.stage[r.stage] || r.stage)}</span><span class="meta">${r.travel_date ? "Bay " + d(r.travel_date) : "Chưa chốt ngày bay"}</span></li>`).join("")}</ul>`
-          : `<p class="empty">Không có hồ sơ đang chạy.</p>`}
+          : `<p class="empty">Không có ca đang chạy.</p>`}
       </section>
       <section class="card">
         <div class="card-head"><h3 style="margin:0">Việc tới hạn</h3>
@@ -178,7 +178,7 @@ function openQuickCreate() {
     return;
   }
   openModal("Khách mới", `
-    <p class="quick-hint">Chỉ cần vài ô để mở hồ sơ. <a href="#" id="quickFull">Nhập đủ thông tin</a></p>
+    <p class="quick-hint">Chỉ cần vài ô để mở ca. <a href="#" id="quickFull">Nhập đủ thông tin</a></p>
     <form id="fQuick">
       <div class="form-grid">
         <label>Tên ba mẹ *<input name="full_name" required autocomplete="name" /></label>
@@ -191,7 +191,7 @@ function openQuickCreate() {
       </div>
       <div id="qDup"></div>
       <div class="row-actions sticky-actions">
-        <button class="primary" type="submit" id="qSubmit">Tạo khách và mở hồ sơ</button>
+        <button class="primary" type="submit" id="qSubmit">Tạo khách và mở ca</button>
       </div>
     </form>`);
   const form = $("fQuick");
@@ -206,7 +206,7 @@ function openQuickCreate() {
       <span class="small">Nếu đúng là ba mẹ khác, bấm tạo lần nữa để xác nhận.</span></div>`;
     $("qDup").querySelectorAll("[data-use]").forEach((b) => b.addEventListener("click", () => {
       form.dataset.customerId = b.dataset.use;
-      $("qDup").innerHTML = `<div class="info-box">Sẽ gắn bé và hồ sơ vào khách <strong>${esc(b.dataset.name)}</strong>.</div>`;
+      $("qDup").innerHTML = `<div class="info-box">Sẽ gắn bé và ca vào khách <strong>${esc(b.dataset.name)}</strong>.</div>`;
       form.dataset.confirm = "";
     }));
   };
@@ -237,7 +237,7 @@ function openQuickCreate() {
       const res = await post("/api/customers/quick", body);
       closeModal();
       const cs = res.data.cases && res.data.cases[0];
-      toast(cs ? `Đã mở hồ sơ ${cs.case_number}` : "Đã thêm khách");
+      toast(cs ? `Đã mở ca ${cs.case_number}` : "Đã thêm khách");
       refresh();
       if (cs) openCase(cs.id).catch(showError); else openCustomer(res.data.customer_id).catch(showError);
     } catch (err) {

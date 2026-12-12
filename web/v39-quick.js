@@ -345,9 +345,25 @@
           <label>Tiền tệ<select id="pvoQCur">${["VND", "USD", "EUR"].map((c0) => `<option ${c0 === cur ? "selected" : ""}>${c0}</option>`).join("")}</select></label></div>
           <label>Ngày báo giá<input type="date" id="pvoQDate" value="${esc((r.quote_date || "").slice(0, 10) || today())}" /></label>
           <p class="small muted">Lưu xong mã ca tự đổi từ HS sang BG.</p>
+          <p class="small pvo-qwarn" id="pvoQWarn" hidden></p>
         </form>${foot}`;
       const qa = $("pvoQAmt");
-      if (qa) qa.addEventListener("input", () => { const n = Number(qa.value.replace(/[^\d]/g, "")); qa.value = n ? n.toLocaleString("vi-VN") : ""; });
+      /* v1.83: đã có báo giá PDF phát hành → nhắc khi số tiền nhập khác số trên PDF (PDF đã gửi khách không tự sửa) */
+      let issued = null;
+      try {
+        const qs = ((await api(`/api/cases/${encodeURIComponent(r.id)}/quotes`)).data || []).filter((q) => q.status === "issued" || q.status === "accepted");
+        issued = qs.sort((a, b) => String(b.issue_date || b.updated_at || "").localeCompare(String(a.issue_date || a.updated_at || "")) || Number(b.version || 0) - Number(a.version || 0))[0] || null;
+      } catch { issued = null; }
+      const qWarn = () => {
+        const w = $("pvoQWarn"); if (!w || !issued) return;
+        const n = Number(String(qa.value).replace(/[^\d]/g, ""));
+        const diff = n && (n !== Number(issued.total) || $("pvoQCur").value !== (issued.currency || "VND"));
+        w.hidden = !diff;
+        w.innerHTML = diff ? `⚠ Khác báo giá PDF <b>${esc(issued.quote_number || "")}</b> đã phát hành (${esc(money(Number(issued.total), issued.currency || "VND"))}). Nếu gửi khách số mới, lập báo giá mới trong tab Tiền của ca.` : "";
+      };
+      if (qa) qa.addEventListener("input", () => { const n = Number(qa.value.replace(/[^\d]/g, "")); qa.value = n ? n.toLocaleString("vi-VN") : ""; qWarn(); });
+      const qc = $("pvoQCur"); if (qc) qc.addEventListener("change", qWarn);
+      qWarn();
     } else if (kind === "seat") {
       let old = [];
       try { old = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => /^Chỗ cho bé/.test(a.label || "")); } catch { /* */ }
@@ -453,10 +469,10 @@
   function quickOwner(r) {
     const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
     openModal(`${sn.prefix ? sn.prefix + " " : ""}${sn.name}`, `<div class="pvq" id="pvqBox"></div>`);
-    /* v1.68: bấm tên khách trên đầu bảng → mở hồ sơ khách */
+    /* v1.68: bấm tên khách trên đầu bảng → mở trang khách */
     const mt = $("modalTitle");
     if (mt && r.customer_id) {
-      mt.innerHTML = `<button type="button" class="pvq-titlelink" title="Mở hồ sơ khách">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)} ${ico("chevron-right", 18)}</button>`;
+      mt.innerHTML = `<button type="button" class="pvq-titlelink" title="Mở trang khách">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)} ${ico("chevron-right", 18)}</button>`;
       mt.querySelector("button").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
     }
     const paint = () => {
@@ -493,7 +509,7 @@
         </ul>
         <div class="row-actions pvq-acts">
           <button type="button" class="secondary" id="pvqOpenCase">Mở ca</button>
-          <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ khách</button>
+          <button type="button" class="primary" id="pvqOpenFull">Mở trang khách</button>
         </div>`;
       bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
       bindUp(box, r, () => { paint(); relist(); });

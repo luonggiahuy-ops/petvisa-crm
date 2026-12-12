@@ -1272,6 +1272,13 @@ html[data-theme="dark"] .pv-ag-it.is-over { border-color: #381e1e; background: #
 html[data-theme="dark"] .pv-ag-it.is-over .pv-ag-dot { background: #c62828; }
 html[data-theme="dark"] .pv-ag-past summary { color: var(--muted, #bdb3ab); }
 }
+html[data-theme="dark"] .pvo-qwarn { background: #241e13; color: #dbcbb4; border: 1px solid #413623; }
+html[data-theme="dark"] .pv-tip { background: #e5d4c9; color: #ffffff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); }
+html[data-theme="dark"] .pv-tip-hint { color: var(--muted, #bdb3ab); }
+html[data-theme="dark"] .pv-tip-hint b { color: #ef6e39; }
+html[data-theme="dark"] .pv-tip-hint .is-part { color: #e8915a; }
+html[data-theme="dark"] .pv-tip-hint .is-none { color: #beaa97; }
+html[data-theme="dark"] .pv-tip-hint .is-alert { color: #db4d4d; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }

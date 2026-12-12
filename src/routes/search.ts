@@ -29,7 +29,7 @@ const SCAN = 5000;
 
 const SPECIES: Record<string, string> = { dog: "Chó", cat: "Mèo", other: "Khác" };
 const TICKET_ST: Record<string, string> = { open: "Mới", in_progress: "Đang xử lý", waiting_customer: "Chờ khách", resolved: "Đã xử lý", closed: "Đã đóng" };
-const STAGE: Record<string, string> = { lead: "Lead", consult_quote: "Tư vấn / báo giá", deposit: "Đặt cọc", documents: "Hồ sơ", operation: "Vận hành", flight: "Bay", complete: "Hoàn tất" };
+const STAGE: Record<string, string> = { lead: "Tiếp nhận", consult_quote: "Tư vấn / báo giá", deposit: "Đặt cọc", documents: "Giấy tờ", operation: "Vận hành", flight: "Bay", complete: "Hoàn tất" };
 
 type Item = { id: string; kind: string; title: string; subtitle: string; case_id?: string };
 
@@ -99,7 +99,7 @@ search.get("/", async (c) => {
     subtitle: [SPECIES[r.species] || r.species, r.breed, r.microchip_number ? `chip ${r.microchip_number}` : (r.pet_code || ""), r.owner ? `ba mẹ: ${r.owner}` : ""].filter(Boolean).join(" · "),
   }));
 
-  // --- Hồ sơ: mã hồ sơ, hoặc hồ sơ của khách / bé vừa khớp
+  // --- Ca: mã ca, hoặc ca của khách / bé vừa khớp
   const custIds = custHit.slice(0, 50).map((r) => r.id);
   const petIds = petHit.slice(0, 50).map((r) => r.id);
   // v1.52: tìm cả theo mã ca cũ (PV-...) đã đổi sang HS...

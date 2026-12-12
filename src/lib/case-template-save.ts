@@ -143,7 +143,7 @@ export async function saveCaseChecklistAsTemplate(
   | { ok: false; status: number; error: string; existing?: { id: string; name: string; item_count: number }[] }
 > {
   const target = await caseTemplateTarget(db, caseId);
-  if (!target) return { ok: false, status: 404, error: "Không thấy hồ sơ" };
+  if (!target) return { ok: false, status: 404, error: "Không thấy ca" };
   if (!target.destination_template_id || target.destination_template_id === "dst_other") {
     return { ok: false, status: 400, error: "Ca chưa có nước đến cụ thể. Chọn nước đến trước khi lưu template." };
   }

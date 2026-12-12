@@ -81,7 +81,7 @@ async function loadCase(db: D1Database, user: AppUser, id: string) {
      LEFT JOIN destination_templates d ON d.id = cs.destination_template_id WHERE cs.id = ?`,
     id,
   );
-  if (!row) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!row) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   return row;
 }
 
@@ -110,7 +110,7 @@ async function saveGenerated(env: Env, user: AppUser, caseId: string, kind: "quo
 
 const parseQuote = (q: Record<string, unknown>) => ({ ...q, items: JSON.parse(String(q.items_json || "[]")) });
 
-/* ------------------------------------------------------------- Báo giá của hồ sơ */
+/* ------------------------------------------------------------- Báo giá của ca */
 export const caseQuotes = new Hono<AppEnv>();
 
 caseQuotes.get("/:id/quotes", requirePerm("money.view"), async (c) => {
@@ -235,7 +235,7 @@ caseQuotes.post("/:id/quotes/:qid/issue", async (c) => {
     `UPDATE case_quotes SET status = 'issued', issue_date = ?, valid_until = ?, fx_rate = ?, total_vnd = ?, pdf_attachment_id = ?, issued_at = ?, issued_by = ?, updated_at = ? WHERE id = ?`,
     issueDate, validUntil, rate, totalVnd, attId, now, user.id, now, q.id,
   );
-  // Đồng bộ số báo giá sang hồ sơ (có lịch sử theo dõi)
+  // Đồng bộ số báo giá sang ca (có lịch sử theo dõi)
   const before = { quote_amount: cs.quote_amount, currency: cs.currency, quote_date: cs.quote_date };
   const after = { quote_amount: Number(q.total), currency, quote_date: issueDate };
   await run(c.env.DB, "UPDATE cases SET quote_amount = ?, currency = ?, quote_date = ?, updated_at = ? WHERE id = ?", after.quote_amount, currency, issueDate, now, id);

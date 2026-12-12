@@ -277,7 +277,7 @@
         ["Bay 14 ngày tới", (x.flights && x.flights.next_14_days) || 0, "#cases"],
         ["Chờ cọc", (x.deposits_pending && x.deposits_pending.count) || 0, "#cases"],
         typeof canSeeTickets === "function" && canSeeTickets() ? ["Phản ánh quá hạn", (x.tickets && x.tickets.overdue) || 0, "#tickets"] : null,
-        ["Hồ sơ điều kiện đỏ", (x.compliance && x.compliance.counts && x.compliance.counts.red) || 0, "#cases"],
+        ["Ca điều kiện đỏ", (x.compliance && x.compliance.counts && x.compliance.counts.red) || 0, "#cases"],
         owe && can("costs.view") ? ["Còn phải thu", typeof money === "function" ? money(owe.total, "VND") : owe.total, "#finance"] : null,
       ].filter(Boolean);
       body.innerHTML = `<div class="pvt-kpi-grid">${cards.map(([k, v, h]) => `<a class="pvt-kpi-card" href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(String(v))}</span></a>`).join("")}</div>

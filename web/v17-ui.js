@@ -744,7 +744,7 @@ function rowQuickActions(opts) {
   return `<div class="crm-row-actions-inner">
     ${tel ? `<a class="crm-row-act" href="${esc(tel)}" data-direct aria-label="Gọi${esc(who)}">${ico("phone", 16)}</a>` : `<span class="crm-row-act is-off" aria-hidden="true"></span>`}
     ${z ? `<a class="crm-row-act" href="${esc(z)}" data-direct target="_blank" rel="noopener" aria-label="Mở Zalo${esc(who)}">${ico("message", 16)}</a>` : `<span class="crm-row-act is-off" aria-hidden="true"></span>`}
-    <button type="button" class="crm-row-act" data-open="${esc(kind)}" data-id="${esc(id)}" aria-label="Mở hồ sơ${esc(who)}">${ico("folder", 16)}</button>
+    <button type="button" class="crm-row-act" data-open="${esc(kind)}" data-id="${esc(id)}" aria-label="Mở ca${esc(who)}">${ico("folder", 16)}</button>
     <button type="button" class="crm-row-act crm-kebab-btn" data-kind="${esc(kind)}" data-id="${esc(id)}" aria-label="Thao tác khác${esc(who)}" aria-haspopup="menu">...</button>
   </div>`;
 }
@@ -1352,7 +1352,7 @@ async function openQuickMeeting(presetDate) {
   openModal("Thêm lịch hẹn", `
     <form id="fQMeet" class="form-grid">
       <label class="full">Ca *<select name="case_id" required><option value="">Chọn ca</option>${opts}</select></label>
-      <label class="full">Nội dung *<input name="label" required placeholder="Ví dụ: gặp ba mẹ chốt hồ sơ" /></label>
+      <label class="full">Nội dung *<input name="label" required placeholder="Ví dụ: gặp ba mẹ chốt ca" /></label>
       <label>Ngày *<input type="date" name="planned_date" required value="${esc(day)}" /></label>
       <div class="full row-actions"><button class="primary" type="submit">Lưu lịch hẹn</button></div>
     </form>`);

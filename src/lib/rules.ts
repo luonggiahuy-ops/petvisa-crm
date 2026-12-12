@@ -256,7 +256,7 @@ export function evaluateRules(rules: RuleRow[], input: CaseRuleInput, today = to
   };
 }
 
-/** Đọc dữ liệu và chấm quy tắc cho nhiều hồ sơ một lần. */
+/** Đọc dữ liệu và chấm quy tắc cho nhiều ca một lần. */
 export async function evaluateCases(db: D1Database, caseIds: string[], today = todayVN()): Promise<Record<string, CaseRuleSummary>> {
   const out: Record<string, CaseRuleSummary> = {};
   if (!caseIds.length) return out;

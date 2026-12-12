@@ -286,7 +286,7 @@
     body.querySelectorAll(".pv-tpl-state").forEach((n) => n.remove());
     const h = heads[0];
     // đổi câu trống mặc định
-    const empty = h.parentElement && [...h.parentElement.querySelectorAll("p.empty")].find((p) => p.textContent.includes("Chưa có checklist cho hồ sơ này"));
+    const empty = h.parentElement && [...h.parentElement.querySelectorAll("p.empty")].find((p) => p.textContent.includes("Chưa có checklist cho ca này"));
     if (empty && !(tg.existing || []).length) empty.textContent = "Checklist đang trống.";
     const div = document.createElement("div");
     div.innerHTML = bannerHtml(c, tg);

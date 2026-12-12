@@ -144,7 +144,7 @@ export async function financeReport(db: D1Database, from: string, to: string, gr
   const lines = await financeLines(db, from, to);
   const map = new Map<string, ReportRow & { _cases: Set<string> }>();
   for (const l of lines) {
-    // CK phòng khám chốt theo tháng, không gắn hồ sơ: chỉ cộng vào báo cáo theo tháng / theo nguồn "phòng khám".
+    // CK phòng khám chốt theo tháng, không gắn ca: chỉ cộng vào báo cáo theo tháng / theo nguồn "phòng khám".
     if (l.kind === "clinic_ck" && group === "destination") continue;
     const key = group === "month" ? l.month : group === "destination" ? l.destination || "(chưa có điểm đến)" : l.source || "(chưa gán nguồn)";
     const label = group === "source" ? SOURCE_LABELS[key] || key : key;
@@ -181,7 +181,7 @@ export async function financeReport(db: D1Database, from: string, to: string, gr
   };
 }
 
-/** Lãi gộp từng hồ sơ có phát sinh thu / chi / HH/CK trong khoảng tháng. */
+/** Lãi gộp từng ca có phát sinh thu / chi / HH/CK trong khoảng tháng. */
 export async function casesReport(db: D1Database, from: string, to: string) {
   const lines = await financeLines(db, from, to);
   const ids = [...new Set(lines.filter((l) => l.case_id).map((l) => String(l.case_id)))];

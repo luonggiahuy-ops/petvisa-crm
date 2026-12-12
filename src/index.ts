@@ -79,7 +79,7 @@ app.get("/health", (c) => c.json({ ok: true, service: "petvisa-crm", time: nowIs
 // Webhook Tally: ngoài Access JWT, tự xác minh chữ ký Tally-Signature.
 app.route("/api/integrations/tally", tallyWebhook);
 
-// Trang tra cứu công khai cho ba mẹ (cần Access Bypass cho /tra-cuu/*; token riêng từng hồ sơ, có giới hạn tốc độ).
+// Trang tra cứu công khai cho ba mẹ (cần Access Bypass cho /tra-cuu/*; token riêng từng ca, có giới hạn tốc độ).
 app.route("/tra-cuu", publicPortal);
 // Khảo sát công khai cho ba mẹ (cần Access Bypass cho /khao-sat/*).
 app.route("/khao-sat", publicSurvey);

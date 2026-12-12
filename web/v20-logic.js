@@ -10,8 +10,8 @@
   };
   const STORE = "petvisa-case-acc-v1";
 
-  const MONEY_H = /^(Báo giá và thanh toán|Lịch sử báo giá|Báo giá và hợp đồng|Thu chi của hồ sơ)/;
-  const DOCS_H = /^(Checklist giấy tờ|Điều kiện nhập cảnh|Hồ sơ gốc đang ở đâu|Tệp và link hồ sơ|Tài liệu đã tải|Tài liệu OneDrive)/;
+  const MONEY_H = /^(Báo giá và thanh toán|Lịch sử báo giá|Báo giá và hợp đồng|Thu chi của ca)/;
+  const DOCS_H = /^(Checklist giấy tờ|Điều kiện nhập cảnh|Hồ sơ gốc đang ở đâu|Tệp và link ca|Tài liệu đã tải|Tài liệu OneDrive)/;
   const MS_H = /^Mốc thời gian/;
   const NOTES_H = /^(Chặng bay|Link tra cứu cho ba mẹ|Phản ánh|Khảo sát sau chuyến đi|Lịch sử giai đoạn|Hộ chiếu ba mẹ)/;
 

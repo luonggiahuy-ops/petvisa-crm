@@ -572,7 +572,7 @@ async function setSubmissionFormSource(db: D1Database, submissionId: string, sou
 }
 
 
-/** Form "Nhận checklist hồ sơ" (X55EpV): chỉ tạo khách, không tạo bé / ca. */
+/** Form "Nhận checklist ca" (X55EpV): chỉ tạo khách, không tạo bé / ca. */
 export const CHECKLIST_SOURCE_LABEL = "Tally checklist";
 
 function vnStamp(iso: string | null | undefined): string {
@@ -609,8 +609,8 @@ function checklistNote(payload: TallyPayload, consent: boolean | null, linkedExi
 }
 
 /**
- * Map bài nộp → khách (dò trùng SĐT / email) → các bé (dò số chip / tên trong khách) → hồ sơ lead.
- * Gọi lại nhiều lần an toàn: dùng lại khách / bé / hồ sơ đã gắn; không nhân bản khi bấm Xử lý lại.
+ * Map bài nộp → khách (dò trùng SĐT / email) → các bé (dò số chip / tên trong khách) → ca lead.
+ * Gọi lại nhiều lần an toàn: dùng lại khách / bé / ca đã gắn; không nhân bản khi bấm Xử lý lại.
  */
 export type NewTallyCustomerInfo = { submissionId: string; customerId: string; name: string; phone: string | null };
 
@@ -716,7 +716,7 @@ export async function processSubmission(
 
   const wantCase = !checklistOnly && (overrides.create_case ?? mapping.create_case ?? true);
   const namedPets = checklistOnly ? [] : (mapped.pets || []).filter((p) => p.name);
-  if (res.customer_id && !namedPets.length && !checklistOnly) warnings.push("Chưa có tên bé: thêm bé thủ công rồi mở hồ sơ");
+  if (res.customer_id && !namedPets.length && !checklistOnly) warnings.push("Chưa có tên bé: thêm bé thủ công rồi mở ca");
   if (checklistOnly) {
     warnings.push(
       res.customer_match === "existing" && !(sub.customer_id && sub.customer_match === "created")
@@ -898,7 +898,7 @@ export async function processSubmission(
     submissionId,
   );
   if (res.case_id || res.pet_id) {
-    // Gắn tệp chung vào bé / hồ sơ đầu; tệp theo bé được ingestSubmissionFiles gán lại.
+    // Gắn tệp chung vào bé / ca đầu; tệp theo bé được ingestSubmissionFiles gán lại.
     await run(
       db,
       "UPDATE attachments SET case_id = COALESCE(case_id, ?), pet_id = COALESCE(pet_id, ?) WHERE tally_submission_id = ?",

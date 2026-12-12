@@ -477,7 +477,7 @@ customers.post("/intake", requireWrite, async (c) => {
   let caseInfo: Record<string, unknown> | null = null;
   if (body.case) {
     if (!hasPerm(user, "cases.create")) {
-      return c.json({ ok: false, error: "Tài khoản này không có quyền mở hồ sơ mới; hãy để Sales hoặc Admin mở." }, 403);
+      return c.json({ ok: false, error: "Tài khoản này không có quyền mở ca mới; hãy để Sales hoặc Admin mở." }, 403);
     }
     if (!petIds.length) return c.json({ ok: false, error: "Mở case cần ít nhất một bé" }, 400);
     const cs = body.case as Record<string, unknown>;
@@ -494,7 +494,7 @@ customers.post("/intake", requireWrite, async (c) => {
 
   const createdCases: unknown[] = [];
   if (caseInfo) {
-    // Mở case qua chính API /api/cases để dùng chung kiểm tra, số hồ sơ, mốc mặc định.
+    // Mở case qua chính API /api/cases để dùng chung kiểm tra, số ca, mốc mặc định.
     const casePets = caseInfo.pet_ids && Array.isArray(caseInfo.pet_ids) ? (caseInfo.pet_ids as string[]) : [petIds[0]];
     for (const pid of casePets) {
       const res = await createCaseInternal(c, { ...caseInfo, customer_id: customerId, pet_id: pid });
@@ -505,11 +505,11 @@ customers.post("/intake", requireWrite, async (c) => {
   return c.json({ ok: true, data: { customer_id: customerId, pet_ids: petIds, cases: createdCases } }, 201);
 });
 
-/** Tạo nhanh: tên ba mẹ, SĐT, tên bé, loài, nước đến → khách + bé + hồ sơ (có mốc mặc định). */
+/** Tạo nhanh: tên ba mẹ, SĐT, tên bé, loài, nước đến → khách + bé + ca (có mốc mặc định). */
 customers.post("/quick", requireWrite, async (c) => {
   const user = c.get("user");
   if (!hasPerm(user, "cases.create")) {
-    return c.json({ ok: false, error: "Tài khoản này không có quyền mở hồ sơ mới; hãy để Sales hoặc Admin mở." }, 403);
+    return c.json({ ok: false, error: "Tài khoản này không có quyền mở ca mới; hãy để Sales hoặc Admin mở." }, 403);
   }
   const raw = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const fullName = String(raw.full_name || "").trim();

@@ -7,6 +7,7 @@ import { hasPerm } from "../lib/permissions";
 import { assertViewerCanAccessAny, petOwnerIds, referredCustomerIds } from "../lib/scope";
 import { MAX_ATTACHMENT_BYTES, allowedFileType, contentDisposition, safeName } from "../lib/files";
 import { requirePerm } from "../middleware/rbac";
+import { isIdentityItem } from "../lib/owner-items";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
 
@@ -29,13 +30,13 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   if (checklistItemId) {
     const it = await first<{ case_id: string }>(db, "SELECT case_id FROM case_checklist_items WHERE id = ?", checklistItemId);
     if (!it) throw httpError(404, "Không tìm thấy mục checklist");
-    if (caseId && caseId !== it.case_id) throw httpError(400, "Mục checklist không thuộc hồ sơ này");
+    if (caseId && caseId !== it.case_id) throw httpError(400, "Mục checklist không thuộc ca này");
     caseId = it.case_id;
   }
   if (documentId) {
     const doc = await first<{ case_id: string; pet_id: string | null }>(db, "SELECT case_id, pet_id FROM documents WHERE id = ?", documentId);
     if (!doc) throw httpError(404, "Không tìm thấy mục tài liệu");
-    if (caseId && caseId !== doc.case_id) throw httpError(400, "Mục tài liệu không thuộc hồ sơ này");
+    if (caseId && caseId !== doc.case_id) throw httpError(400, "Mục tài liệu không thuộc ca này");
     caseId = doc.case_id;
     petId = petId || doc.pet_id;
   }
@@ -51,8 +52,8 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   }
   if (caseId) {
     const cs = await first<{ customer_id: string; pet_id: string }>(db, "SELECT customer_id, pet_id FROM cases WHERE id = ?", caseId);
-    if (!cs) throw httpError(404, "Không tìm thấy hồ sơ");
-    if (petId && petId !== cs.pet_id) throw httpError(400, "Bé không thuộc hồ sơ này");
+    if (!cs) throw httpError(404, "Không tìm thấy ca");
+    if (petId && petId !== cs.pet_id) throw httpError(400, "Bé không thuộc ca này");
     petId = petId || cs.pet_id;
     assertViewerCanAccessAny([cs.customer_id], allowed);
   } else if (petId) {
@@ -84,15 +85,7 @@ export async function linkPassportPhoto(db: D1Database, user: AppUser, customerI
 }
 
 /** v1.75: mục giấy tờ tuỳ thân của ba mẹ (không phải của bé) */
-const IDENTITY_KEYS = new Set(["owner_passport", "imp_parent_id", "owner_id_card", "owner_cccd", "owner_identity"]);
-export function isIdentityItem(it: { item_key: string; label: string; pet_id?: string | null }): boolean {
-  /* mục của ba mẹ có thể vẫn gắn pet_id của bé chính (ca nhiều bé), nên xét theo mã mục + tên mục */
-  const base = String(it.item_key || "").split("__")[0]; // mục theo từng bé có hậu tố __pet_…
-  if (IDENTITY_KEYS.has(base)) return true;
-  const l = String(it.label || "").toLowerCase();
-  if (/thú cưng|pet passport|của bé|\bbé\b/.test(l)) return false;
-  return /hộ chiếu|passport|cccd|căn cước|cmnd|chứng minh nhân dân|giấy tờ tu[ỳy] thân/.test(l);
-}
+export { isIdentityItem };
 
 /** Gắn tệp vào mục checklist: mục đang "thiếu" tự chuyển "đã nhận". */
 async function markChecklistReceived(db: D1Database, user: AppUser, itemId: string | null): Promise<void> {
@@ -297,7 +290,7 @@ attachments.post("/", requirePerm("documents.upload"), async (c) => {
   await markChecklistReceived(c.env.DB, user, rec.checklist_item_id);
   await writeAudit(c.env.DB, {
     user, action: "link", entityType: "attachment", entityId: id, caseId: rec.case_id,
-    summary: `Gắn link hồ sơ: ${label}`, after: rec, request: c.req.raw,
+    summary: `Gắn link ca: ${label}`, after: rec, request: c.req.raw,
   });
   return c.json({ ok: true, data: rec }, 201);
 });
