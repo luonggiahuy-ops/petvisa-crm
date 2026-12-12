@@ -110,3 +110,13 @@
 .pvq-swap { display: inline-grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line, #eadfd4); background: #fff; color: #8f7f70; cursor: pointer; }
 .pvq-swap:hover { color: var(--primary, #c2410c); border-color: rgba(194, 65, 12, .45); }
 .pvq-staffline { flex-wrap: nowrap; } .pvq-staffbtn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- v1.71: tuyến bay nằm ngang (bảng trên máy tính): mã sân bay viết ngang, nằm dưới lá cờ; mã quá cảnh dưới máy bay ---- */
+.pvx-route-inline .pvx-route { align-items: flex-start; flex-wrap: nowrap; }
+.pvx-route-inline .pvx-stop { flex-direction: column; align-items: center; gap: 1px; flex: none; }
+.pvx-route-inline .pvx-iata, .pvx-iata, .pvx-via { white-space: nowrap; writing-mode: horizontal-tb; }
+.pvx-route-inline .pvx-arrow { transform: none !important; flex-direction: column; align-items: center; gap: 1px; padding-top: 2px; flex: none; }
+.pvx-route-inline .pvx-plane { transform: rotate(90deg); }
+.pvx-route-inline .pvx-plane.down { transform: rotate(90deg); }
+.pvx-route-inline .pvx-route.is-rt .pvx-plane + .pvx-plane, .pvx-route-inline .pvx-plane.up { transform: rotate(-90deg); }
+.pvx-route-inline .pvx-via { margin-top: 0; }

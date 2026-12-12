@@ -31,3 +31,5 @@
 .pvb-quick button { grid-column: 1 / -1; }
 .pvd-ref b { font-weight: 700; }
 button.is-armed { background: #b42318 !important; color: #fff !important; }
+.pvt-del-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; padding-top: 14px; border-top: 1px dashed var(--line, #eadfd4); }
+.pvt-del-zone .danger { color: #b42318; border-color: rgba(180, 35, 24, .35); }

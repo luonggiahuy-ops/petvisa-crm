@@ -36,6 +36,8 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - "Gỡ" là ẩn khỏi danh sách (giữ liên kết khách cũ), xem lại ở mục "Đã gỡ" để khôi phục. Nút gỡ bấm 2 lần để xác nhận.
 - Form sửa khách và form nhận khách mới có ô "Người giới thiệu (danh bạ)" + nút "＋ Mới" để thêm người mới ngay tại chỗ. Trang chi tiết khách hiện "🤝 GT: tên · SĐT".
 - Dữ liệu: bảng partners + cột customers.referrer_partner_id (migration 0039, chỉ thêm). API /api/partners (đối tác có tài khoản đăng nhập không xem được).
+- Admin xoá được phản ánh (nút "Xoá phản ánh này" cuối trang phản ánh, bấm 2 lần): xoá kèm trao đổi + nhắc việc liên quan, việc cần làm gắn với phản ánh được giữ lại; ghi nhật ký audit. API DELETE /api/tickets/:id (chỉ admin).
+- Bảng Ca trên máy tính: mã sân bay viết ngang, nằm dưới lá cờ; mã quá cảnh nằm dưới máy bay.
 
 ## v1.70 — Chế độ tối (night mode)
 

@@ -1170,3 +1170,5 @@ html[data-theme="dark"] .pvb-notes { background: var(--orange-soft, #1f1711); }
 html[data-theme="dark"] .pvb-custs button { border: 1px solid var(--line, #30251a); }
 html[data-theme="dark"] .pvb-quick { border: 1.5px dashed #3e2f21; background: var(--orange-soft, #1c160f); }
 html[data-theme="dark"] button.is-armed { background: #b42318 !important; color: #ffffff !important; }
+html[data-theme="dark"] .pvt-del-zone { border-top: 1px dashed var(--line, #30251a); }
+html[data-theme="dark"] .pvt-del-zone .danger { color: #e64e42; border-color: rgba(180, 35, 24, 0.35); }

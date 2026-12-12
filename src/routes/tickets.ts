@@ -377,3 +377,30 @@ async function nextTicketNumber(db: D1Database): Promise<string> {
 }
 
 export { tickets };
+
+/* v1.71: admin xoá hẳn phản ánh (kèm trao đổi + nhắc việc liên quan); việc cần làm gắn với phản ánh được giữ lại, chỉ bỏ liên kết. */
+tickets.delete("/:id", async (c) => {
+  const user = c.get("user");
+  if (user.role !== "admin") return c.json({ ok: false, error: "Chỉ admin được xoá phản ánh" }, 403);
+  const id = c.req.param("id");
+  const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM tickets WHERE id = ?", id);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy phản ánh" }, 404);
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE todos SET ticket_id = NULL WHERE ticket_id = ?").bind(id),
+    c.env.DB.prepare("DELETE FROM notifications WHERE ticket_id = ?").bind(id),
+    c.env.DB.prepare("DELETE FROM ticket_comments WHERE ticket_id = ?").bind(id),
+    c.env.DB.prepare("DELETE FROM tickets WHERE id = ?").bind(id),
+  ]);
+  await writeAudit(c.env.DB, {
+    user,
+    action: "delete",
+    entityType: "ticket",
+    entityId: id,
+    caseId: (existing.case_id as string | null) ?? null,
+    summary: `Xoá phản ánh ${String(existing.ticket_number)} · ${String(existing.title || "")}`,
+    before: existing,
+    after: null,
+    request: c.req.raw,
+  });
+  return c.json({ ok: true });
+});

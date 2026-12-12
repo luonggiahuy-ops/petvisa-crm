@@ -1535,6 +1535,24 @@ async function openTicket(id) {
     e.preventDefault();
     try { await post(`/api/tickets/${id}/comments`, Object.fromEntries(new FormData(e.target))); openTicket(id).catch(showError); } catch (err) { toast(err.message); }
   });
+  /* v1.71: admin xoá phản ánh — bấm 2 lần để xác nhận */
+  if (typeof isAdmin === "function" && isAdmin()) {
+    $("drawerBody").insertAdjacentHTML("beforeend", `<div class="pvt-del-zone"><button type="button" class="secondary small danger" id="btnTicketDel">${typeof ico === "function" ? ico("trash", 15) : ""} Xoá phản ánh này</button><span class="small muted">Xoá hẳn cả phần trao đổi, không khôi phục được.</span></div>`);
+    const db = $("btnTicketDel");
+    db.addEventListener("click", async () => {
+      if (db.dataset.armed !== "1") {
+        db.dataset.armed = "1"; db.classList.add("is-armed"); db.textContent = "Bấm lần nữa để xoá";
+        setTimeout(() => { if (db.isConnected && db.dataset.armed === "1") { db.dataset.armed = ""; db.classList.remove("is-armed"); db.textContent = "Xoá phản ánh này"; } }, 4000);
+        return;
+      }
+      try {
+        await api(`/api/tickets/${id}`, { method: "DELETE" });
+        closeDrawer();
+        toast(`Đã xoá phản ánh ${t.ticket_number}`);
+        refresh();
+      } catch (err) { toast(err.message); }
+    });
+  }
 }
 
 /* ---------------------------------------------------------------- Calendar */
