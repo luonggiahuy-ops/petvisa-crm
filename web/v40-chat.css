@@ -1,11 +1,21 @@
 /* Petvisa CRM v1.60: chat nội bộ + BUZZ */
-#btnChat { position: relative; }
-#btnChat .crm-ico { vertical-align: -3px; margin-right: 4px; }
+/* v1.64: nút chat nổi góc dưới bên phải */
+.pvc-fab { position: fixed; z-index: 46; right: 24px; bottom: 24px; width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #3d7fc4, #2d5f8a); box-shadow: 0 8px 20px rgba(45, 95, 138, .35); cursor: pointer; }
+.pvc-fab:hover { filter: brightness(1.05); }
+.pvc-fab-badge { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #e0352b; color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.pvc-fab-badge:empty { display: none; }
 @media (max-width: 1023px) {
-  body.crm-ui #btnChat { width: 40px; min-width: 40px !important; min-height: 40px !important; padding: 0 !important; position: relative; font-size: 0; line-height: 0; gap: 0; }
-  body.crm-ui #btnChat .crm-ico { margin: 0; width: 20px; height: 20px; }
-  body.crm-ui #btnChat .tab-badge { position: absolute; top: 1px; right: 0; margin: 0; font-size: 10px; line-height: 16px; min-width: 16px; }
+  /* ngay trên nút + (nút + ở bottom 80px, cao 56px) */
+  .pvc-fab { right: 22px; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; }
+  .pvc-fab svg { width: 20px; height: 20px; }
 }
+body.pvc-on .pvc-fab, #modal.open ~ .pvc-fab, #drawer.open ~ .pvc-fab, body:has(#modal.open) .pvc-fab, body:has(#drawer.open) .pvc-fab { display: none; }
+@keyframes pvc-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  10% { transform: rotate(-14deg) scale(1.08); } 20% { transform: rotate(12deg) scale(1.08); } 30% { transform: rotate(-10deg) scale(1.06); }
+  40% { transform: rotate(8deg) scale(1.04); } 50% { transform: rotate(-6deg); } 60% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); }
+}
+.pvc-fab.is-wiggle { animation: pvc-wiggle 1.2s ease both; }
 
 #pvChat.pvc { position: fixed; z-index: 90; right: 16px; bottom: 16px; top: 76px; width: 400px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; background: #fffdfb; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(60, 30, 10, .25); overflow: hidden; }
 #pvChat[hidden] { display: none !important; }
@@ -79,7 +89,6 @@
 html.pvc-shake body { animation: pvc-shake .8s cubic-bezier(.36, .07, .19, .97) both; }
 #pvChat.pvc-shake-self { animation: pvc-shake .5s ease both; }
 @media (prefers-reduced-motion: reduce) { html.pvc-shake body, #pvChat.pvc-shake-self { animation-duration: .2s; } }
-#btnChat .tab-badge:not(:empty) { display: inline-block !important; }
 .pvc-check { flex-direction: row !important; }
 .pvc-check .pvc-av { flex: 0 0 38px !important; width: 38px !important; }
 .pvc-check span:not(.pvc-av) { flex: 1 1 auto; }

@@ -2,9 +2,11 @@
    sắp xếp, thao tác nhanh Gọi / Zalo / Chi tiết / Tạo ca; giữ bộ lọc "Đã ẩn". */
 (function () {
   "use strict";
-  const CTX_KEY = "petvisa-cust-ctx-v1";
-  const FIELDS = ["tab", "q", "sort", "owner", "open", "source", "dest", "archived"];
-  const DEF = { tab: "lead", q: "", sort: "updated_at", owner: "", open: "", source: "", dest: "", archived: "" };
+  const CTX_KEY = "petvisa-cust-ctx-v2"; /* v1.65: thêm tab xem (view) */
+  const FIELDS = ["view", "tab", "q", "sort", "owner", "open", "source", "dest", "archived"];
+  const DEF = { view: "lead", tab: "lead", q: "", sort: "updated_at", owner: "", open: "", source: "", dest: "", archived: "" };
+  /* v1.65: tab xem nhanh giống trang Ca */
+  const VIEWS_C = [["lead", "Khách mới", "user-plus"], ["active", "Đang làm", "user"], ["mine", "Của tôi", "user"], ["unassigned", "Chưa giao", "alert"], ["all", "Tất cả", "layout"]];
   const SORTS = [["updated_at", "Mới cập nhật"], ["created_at", "Mới thêm"], ["full_name", "Tên A-Z"], ["open_cases", "Nhiều ca đang mở"]];
   const OPEN_OPTS = [["", "Tất cả"], ["1", "Có ca đang mở"], ["0", "Chưa có ca mở"]];
   let ctx = null;
@@ -17,6 +19,7 @@
     const out = { ...DEF };
     for (const k of FIELDS) if (typeof saved[k] === "string") out[k] = saved[k];
     if (!CUST_TABS.some((t) => t[0] === out.tab)) out.tab = DEF.tab;
+    if (!VIEWS_C.some((v) => v[0] === out.view)) out.view = DEF.view;
     return out;
   }
   function saveCtx() { try { localStorage.setItem(CTX_KEY, JSON.stringify(ctx)); } catch { /* */ } }
@@ -105,17 +108,26 @@
     }).join("")}</tbody></table>`;
   }
   function cardHtml(r) {
-    /* v1.55: cùng lưới với thẻ ca — cột trái avatar, cột phải tên + cây bé + thông tin, mã canh phải */
+    /* v1.65: thẻ khách gọn kiểu thẻ ca
+         [avatar]  MS. Tên  ● (phụ trách)            ⋯
+                   ├ 🐱 Bé ♀                  BE-0012
+                   ──────────────────────────────────
+                   [Khách mới] [📁 2 ca] Nhật Bản      0912 xxx
+                   [📞] [💬] [＋ Tạo ca] */
     const sn = typeof pvSalName === "function" ? pvSalName(r.full_name, r.salutation) : { prefix: "", name: r.full_name };
-    const pets = Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : `<div class="pvx-wide">${typeof petLineHtml === "function" ? petLineHtml(r) : ""}</div>`;
-    return `<article class="pv18-card pvx-card" data-cust-row="${esc(r.id)}">
+    const pets = Array.isArray(r.pets) && r.pets.length && typeof pvPetsListHtml === "function" ? pvPetsListHtml({ pets: r.pets }) : `<div class="pvx-wide pvk-nopet">${Number(r.pet_count || 0) ? esc(r.pet_names || "") : "Chưa có bé"}</div>`;
+    const col = r.owner_user_id && typeof pvStaffColor === "function" ? pvStaffColor(r.owner_user_id) : "#c2410c";
+    const dot = isPartner() ? "" : r.owner_name
+      ? `<span class="pvx-staff" title="Phụ trách: ${esc(r.owner_name)}" role="img" aria-label="Phụ trách: ${esc(r.owner_name)}"><span class="pvx-sdot is-main" style="--av:${col}">${esc(initials(r.owner_name))}</span></span>`
+      : `<span class="pvx-staff" title="Chưa giao người phụ trách" role="img" aria-label="Chưa giao"><span class="pvx-sdot is-none">?</span></span>`;
+    const n = Number(r.open_case_count || 0);
+    return `<article class="pv18-card pvx-card pvk-card" data-cust-row="${esc(r.id)}">
       <div class="pvx-grid">
         <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.full_name)}" />${avatarHtml(r.full_name)}</div>
-        <strong class="pvx-owner">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></strong>
+        <span class="pvx-ownerwrap"><strong class="pvx-owner">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></strong>${dot}</span>
         <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
         ${pets}
-        <div class="pvx-row pvx-meta">${ico("phone", 13)}<span>${esc(r.phone || "Chưa có SĐT")}</span><span class="pvx-meta-r">${r.owner_name ? `PT: ${esc(r.owner_name)}` : isPartner() ? "" : `<span class="pva-none-sub">PT: Chưa giao</span>`}</span></div>
-        <div class="pvx-row pvx-pills">${archPill(r)}${ctx.archived || r.status !== ctx.tab ? statusPill(r.status) : ""}${openBadge(r)}${destPill(r.destination_names)}${sourcePill(r)}</div>
+        <div class="pvx-row pvx-status">${archPill(r)}${ctx.view === "lead" && r.status === "lead" ? "" : statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}${r.destination_names ? `<span class="pvk-dest">${esc(shortDest(String(r.destination_names).split(",")[0].trim()))}${String(r.destination_names).includes(",") ? ` +${String(r.destination_names).split(",").length - 1}` : ""}</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
         <div class="pvx-acts">${actions(r, true)}</div>
       </div>
     </article>`;
@@ -124,51 +136,72 @@
     if (ctx.archived) return "Không có khách đã ẩn.";
     return nFilters() ? "Không có khách khớp bộ lọc." : "Không có khách trong mục này.";
   }
-  function filterBar() {
-    const chips = [
-      ...(isPartner() ? [] : [["owner", "Phụ trách"]]),
-      ["open", "Ca đang mở"], ["source", "Nguồn"], ["dest", "Nước đến"],
-    ].map(([k, name]) => {
-      const on = Boolean(ctx[k]);
-      const val = on ? optLabel(optsFor(k), ctx[k]) : "Tất cả";
-      return `<button type="button" class="pv18-chip ${on ? "active" : ""}" data-ck="${k}" aria-haspopup="listbox" aria-expanded="false" aria-label="Lọc theo ${name}, đang chọn ${esc(val)}">${ico("filter", 14)} <span>${esc(name)}:</span> <b>${esc(val)}</b></button>`;
-    }).join("");
-    const n = nFilters();
-    return `<div class="pv18-filters" id="pvcFilters" role="toolbar" aria-label="Lọc danh sách khách">
-      <div class="pv18-chiprow">${chips}
-        ${isPartner() ? "" : `<button type="button" class="pv18-chip pva-unchip ${ctx.owner === "none" ? "active" : ""}" data-ck="unassigned" aria-pressed="${ctx.owner === "none" ? "true" : "false"}">${ico("alert", 14)} <span>Chưa giao</span></button>`}
-        <button type="button" class="pv18-chip pv18-archchip ${ctx.archived ? "active" : ""}" data-ck="archived" aria-pressed="${ctx.archived ? "true" : "false"}">${ico("inbox", 14)} <span>Đã ẩn</span>${archivedCount ? ` <b>${archivedCount}</b>` : ""}</button>
-        <button type="button" class="pv18-chip pv18-sortchip" data-ck="sort" aria-haspopup="listbox">${ico("sort", 14)} <span>Sắp xếp:</span> <b>${esc(optLabel(SORTS, ctx.sort))}</b></button>
-        ${canWrite() ? `<button type="button" class="pv18-chip ${state.custBulk ? "active" : ""}" id="pvcBulk" aria-pressed="${state.custBulk ? "true" : "false"}">${ico("check", 14)} <span>Chọn nhiều</span></button>` : ""}
-        ${n ? `<button type="button" class="pv18-clear" id="pvcClear">Xóa lọc (${n})</button>` : ""}
-      </div>
-    </div>`;
+  function filterSheetHtml() {
+    const sel = (opts, cur) => opts.map(([v, l]) => `<option value="${esc(v)}" ${String(cur || "") === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("");
+    return `<div class="pv18-fsheet" id="pvkSheet" hidden>
+        <div class="pv18-fsheet-card" role="dialog" aria-label="Lọc danh sách khách">
+          <div class="pv18-fsheet-head"><h3>Lọc khách</h3><button type="button" class="ghost pv-x" id="pvkSheetClose" aria-label="Đóng">×</button></div>
+          ${isPartner() ? "" : `<label>Phụ trách<select id="pvkf-owner">${sel(ownerOpts(), ctx.owner)}</select></label>`}
+          <label>Ca đang mở<select id="pvkf-open">${sel(OPEN_OPTS, ctx.open)}</select></label>
+          <label>Nguồn<select id="pvkf-source">${sel(sourceOpts(), ctx.source)}</select></label>
+          <label>Nước đến<select id="pvkf-dest">${sel(destOpts(), ctx.dest)}</select></label>
+          <label class="check"><input type="checkbox" id="pvkf-archived" ${ctx.archived ? "checked" : ""}/> Khách đã ẩn${archivedCount ? ` (${archivedCount})` : ""}</label>
+          <label>Sắp xếp<select id="pvkf-sort">${sel(SORTS, ctx.sort)}</select></label>
+          <div class="row-actions">
+            <button type="button" class="secondary" id="pvkSheetClear">Xóa lọc</button>
+            <button type="button" class="primary" id="pvkSheetApply">Xem kết quả</button>
+          </div>
+        </div>
+      </div>`;
   }
-
+  function filterNote() {
+    const labs = [];
+    if (ctx.owner && !["me", "none"].includes(ctx.owner)) labs.push("Phụ trách: " + optLabel(ownerOpts(), ctx.owner));
+    if (ctx.open) labs.push(optLabel(OPEN_OPTS, ctx.open));
+    if (ctx.source) labs.push("Nguồn: " + optLabel(sourceOpts(), ctx.source));
+    if (ctx.dest) labs.push("Nước đến: " + optLabel(destOpts(), ctx.dest));
+    if (!labs.length) return "";
+    return `<div class="pv18-filternote" role="status">${ico("filter", 15)} <span><b>Đang lọc:</b> ${labs.map(esc).join(" · ")}</span><button type="button" class="small secondary" id="pvkNoteClear">Xoá lọc</button></div>`;
+  }
   async function renderCustomersV18() {
     const el = $("view-customers");
     if (!ctx) ctx = readCtx();
     ctx.q = ""; // chỉ còn ô tìm chung ở đầu trang
     saveCtx();
     const sortDir = ctx.sort === "full_name" ? "asc" : "desc";
-    const p = new URLSearchParams(ctx.archived ? { archived: "1", sort: ctx.sort, dir: sortDir } : { status: ctx.tab, sort: ctx.sort, dir: sortDir });
+    const p = new URLSearchParams({ sort: ctx.sort, dir: sortDir });
+    if (ctx.archived) p.set("archived", "1");
+    else if (ctx.view === "lead") p.set("status", "lead");
+    else if (ctx.view === "active") p.set("kind", "customer");
     if (ctx.q) p.set("q", ctx.q);
     if (ctx.source) p.set("source", ctx.source);
     if (ctx.dest) p.set("destination_id", ctx.dest);
     if (ctx.open) p.set("has_open", ctx.open);
-    if (ctx.owner) p.set("owner", ctx.owner === "me" ? (state.me && state.me.id) || "" : ctx.owner);
+    const ownerQ = ctx.view === "mine" ? "me" : ctx.view === "unassigned" ? "none" : ctx.owner;
+    if (ownerQ) p.set("owner", ownerQ === "me" ? (state.me && state.me.id) || "" : ownerQ);
     const res = await api(`/api/customers?${p.toString()}`);
     rows = res.data || [];
     archivedCount = Number(res.archived_count || 0);
     const counts = res.counts || {};
-    const segs = CUST_TABS.map(([k, lab, ic]) =>
-      `<button type="button" data-ctab="${k}" class="${k === ctx.tab && !ctx.archived ? "active" : ""}" aria-pressed="${k === ctx.tab && !ctx.archived}">${ico(ic, 15)} ${esc(lab)}<span class="seg-n">${counts[k] || 0}</span></button>`).join("");
+    const fn = nFilters();
+    const views = VIEWS_C.filter(([k]) => !(isPartner() && (k === "unassigned" || k === "mine"))).map(([k, lab, ic]) => {
+      const nn = k === "lead" ? Number(counts.lead || 0) : k === "active" ? Number(counts.active || 0) + Number(counts.inactive || 0) : 0;
+      return `<button type="button" class="pvl-view ${ctx.view === k && !ctx.archived ? "active" : ""}" data-cview="${k}">${ico(ic, 14)}<span>${esc(lab)}</span>${nn ? `<b class="pvl-vn">${nn}</b>` : ""}</button>`;
+    }).join("");
     el.innerHTML = `
-      <div class="pv18-cases pvc">
-        <div class="crm-page-head pv18-head"><h2>Khách</h2><span class="pv18-count">${rows.length}${rows.length >= 200 ? "+" : ""} khách</span>
-          ${canWrite() ? `<button type="button" class="primary pvc-new" id="pvcNew">${ico("plus", 16)} Thêm khách</button>` : ""}</div>
-        <div class="crm-seg pv18-seg" role="group" aria-label="Nhóm khách">${segs}</div>
-        ${filterBar()}
+      <div class="pv18-cases pvc pvk">
+        <div class="pvl-head">
+          <h2>Khách</h2><span class="pvl-count">${rows.length}${rows.length >= 200 ? "+" : ""}</span>
+          <div class="pvl-tools">
+            <button type="button" class="pvl-tool" id="pvkSort" aria-haspopup="listbox">${ico("sort", 15)}<span class="pvl-tool-t">${esc(optLabel(SORTS, ctx.sort))}</span></button>
+            <button type="button" class="pvl-tool ${fn ? "active" : ""}" id="pvkFilter" aria-haspopup="dialog">${ico("filter", 15)}<span>Lọc</span>${fn ? `<b class="pv18-filter-n">${fn}</b>` : ""}</button>
+            ${canWrite() ? `<button type="button" class="pvl-tool ${state.custBulk ? "active" : ""}" id="pvcBulk" aria-pressed="${state.custBulk ? "true" : "false"}">${ico("check", 15)}<span class="pvl-tool-t">Chọn nhiều</span></button>` : ""}
+            ${canWrite() ? `<button type="button" class="primary pvc-new pvk-new" id="pvcNew">${ico("plus", 16)} Thêm khách</button>` : ""}
+          </div>
+        </div>
+        <div class="pvl-views" role="toolbar" aria-label="Xem nhanh">${views}</div>
+        ${filterSheetHtml()}
+        ${filterNote()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem khách đã ẩn. Khách đã ẩn không hiện trong danh sách và tìm kiếm.</span><button type="button" class="small secondary" id="pvcArchOff">Về danh sách đang dùng</button></div>` : ""}
         <div class="crm-bulkbar" id="custBulkBar">
           <span class="small muted" id="custBulkN">Đã chọn 0</span>
@@ -179,17 +212,29 @@
         <div class="pv18-table-wrap">${tableHtml()}</div>
       </div>`;
     bind(el);
-    mountHeadTools(`<button type="button" class="crm-icon-btn" id="crmSort" title="Sắp xếp" aria-label="Sắp xếp">${icoSort()}</button>
-      <button type="button" class="crm-icon-btn ${nFilters() ? "active" : ""}" id="crmFilter" title="Lọc" aria-label="Lọc">${icoFilter()}</button>`, (slot) => {
-      const sb = slot.querySelector("#crmSort");
-      const fb = slot.querySelector("#crmFilter");
-      if (sb) sb.addEventListener("click", (e) => { e.stopPropagation(); openPop(sb, SORTS.map(([value, label]) => ({ value, label })), ctx.sort, (v) => { ctx.sort = v; rerender(); }); });
-      if (fb) fb.addEventListener("click", () => { const bar = $("pvcFilters"); if (bar) { bar.scrollIntoView({ block: "center", behavior: "smooth" }); bar.classList.add("pulse"); setTimeout(() => bar.classList.remove("pulse"), 900); } });
-    });
+    if (typeof clearHeadTools === "function") clearHeadTools();
     document.body.classList.toggle("crm-bulk-on", Boolean(state.custBulk));
   }
   function rerender() { saveCtx(); Promise.resolve((VIEWS.customers || renderCustomersV18)()).catch(showError); }
   function bind(el) {
+    const on2 = (id, fn) => { const n = $(id); if (n) n.addEventListener("click", fn); };
+    el.querySelectorAll("[data-cview]").forEach((b) => b.addEventListener("click", () => { ctx.view = b.dataset.cview; ctx.archived = ""; if (ctx.view === "mine" || ctx.view === "unassigned") ctx.owner = ""; rerender(); }));
+    const sheet = $("pvkSheet");
+    const openSheet = (on) => { if (sheet) sheet.hidden = !on; document.body.classList.toggle("pv18-fsheet-open", !!on); };
+    on2("pvkFilter", () => openSheet(true));
+    on2("pvkSheetClose", () => openSheet(false));
+    if (sheet) sheet.addEventListener("click", (e) => { if (e.target === sheet) openSheet(false); });
+    on2("pvkSheetApply", () => {
+      const v = (id) => { const x = $(id); return x ? x.value : ""; };
+      if ($("pvkf-owner")) ctx.owner = v("pvkf-owner");
+      ctx.open = v("pvkf-open"); ctx.source = v("pvkf-source"); ctx.dest = v("pvkf-dest"); ctx.sort = v("pvkf-sort") || "updated_at";
+      ctx.archived = $("pvkf-archived") && $("pvkf-archived").checked ? "1" : "";
+      openSheet(false); rerender();
+    });
+    on2("pvkSheetClear", () => { ctx = { ...DEF, view: ctx.view, sort: ctx.sort }; openSheet(false); rerender(); });
+    on2("pvkNoteClear", () => { ctx = { ...DEF, view: ctx.view, sort: ctx.sort }; rerender(); });
+    const so = $("pvkSort");
+    if (so) so.addEventListener("click", (e) => { e.stopPropagation(); openPop(so, SORTS.map(([value, label]) => ({ value, label })), ctx.sort, (val) => { ctx.sort = val; rerender(); }); });
     el.querySelectorAll("[data-ctab]").forEach((b) => b.addEventListener("click", () => { ctx.tab = b.dataset.ctab; ctx.archived = ""; rerender(); }));
     el.querySelectorAll("[data-ck]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
