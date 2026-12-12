@@ -180,7 +180,11 @@
   }
 
   /* ---------- v1.65: ô tệp + xem trước ảnh / PDF ngay trong app ---------- */
-  const fileUrl = (a, inline) => `/api/attachments/${encodeURIComponent(a.id)}/download${inline ? "?inline=1" : ""}`;
+  const fileUrl = (a, inline) => {
+    const id = String(a.id || "");
+    if (id.startsWith("psp:")) { const [, cid, pid] = id.split(":"); return `/api/customers/${encodeURIComponent(cid)}/passports/${encodeURIComponent(pid)}/photo${inline ? "?inline=1" : ""}`; }
+    return `/api/attachments/${encodeURIComponent(id)}/download${inline ? "?inline=1" : ""}`;
+  };
   const isPdfA = (a) => /pdf/i.test(a.content_type || "") || /\.pdf$/i.test(a.file_name || "");
   const isImgA = (a) => /^image\//.test(a.content_type || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.file_name || "");
   function fileTile(a) {
@@ -247,6 +251,21 @@
     $("pvoBack").onclick = back;
     let rows = [];
     try { rows = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => ids.includes(a.checklist_item_id)); } catch { /* */ }
+    /* v1.75: giấy tờ tuỳ thân của ba mẹ nằm trong dữ liệu KHÁCH → lấy thêm tệp của khách + ảnh hộ chiếu đã lưu */
+    const it0 = (r.req_items || []).find((x) => ids.includes(x.i));
+    const g0 = it0 && window.pvReqGroupOf ? window.pvReqGroupOf(it0.k, it0.l) : null;
+    const idDoc = Boolean(g0 && g0.ic === "passport" && g0.owner);
+    if (idDoc && r.customer_id) {
+      try {
+        const cf = ((await api(`/api/attachments?customer_id=${encodeURIComponent(r.customer_id)}`)).data || [])
+          .filter((a) => a.kind !== "link" && (String(a.label || "").startsWith(it0.l) || /hộ chiếu|passport|cccd|căn cước|cmnd|tu[ỳy] thân/i.test(`${a.label || ""} ${a.file_name || ""}`)));
+        rows = rows.concat(cf);
+      } catch { /* */ }
+      try {
+        const ps = (await api(`/api/customers/${encodeURIComponent(r.customer_id)}/passports`)).data || [];
+        ps.filter((x) => x.has_photo).forEach((x) => rows.push({ id: `psp:${r.customer_id}:${x.id}`, file_name: `Hộ chiếu ${x.full_name || ""}`.trim(), content_type: x.photo_content_type || "image/jpeg", _psp: `/api/customers/${encodeURIComponent(r.customer_id)}/passports/${encodeURIComponent(x.id)}/photo` }));
+      } catch { /* */ }
+    }
     const canV = typeof can === "function" && can("checklist.verify") && canWrite();
     const canUp = typeof can === "function" && can("documents.upload") && canWrite();
     const isImg = (a) => /^image\//.test(a.content_type || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.file_name || "");

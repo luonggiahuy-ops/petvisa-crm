@@ -63,6 +63,16 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   return { case_id: caseId, pet_id: petId, document_id: documentId, checklist_item_id: checklistItemId, customer_id: null };
 }
 
+/** v1.75: mục giấy tờ tuỳ thân của ba mẹ (không phải của bé) */
+const IDENTITY_KEYS = new Set(["owner_passport", "imp_parent_id", "owner_id_card", "owner_cccd", "owner_identity"]);
+export function isIdentityItem(it: { item_key: string; label: string; pet_id?: string | null }): boolean {
+  /* mục của ba mẹ có thể vẫn gắn pet_id của bé chính (ca nhiều bé), nên xét theo mã mục + tên mục */
+  if (IDENTITY_KEYS.has(String(it.item_key))) return true;
+  const l = String(it.label || "").toLowerCase();
+  if (/thú cưng|pet passport|của bé|\bbé\b/.test(l)) return false;
+  return /hộ chiếu|passport|cccd|căn cước|cmnd|chứng minh nhân dân|giấy tờ tu[ỳy] thân/.test(l);
+}
+
 /** Gắn tệp vào mục checklist: mục đang "thiếu" tự chuyển "đã nhận". */
 async function markChecklistReceived(db: D1Database, user: AppUser, itemId: string | null): Promise<void> {
   if (!itemId) return;
@@ -176,6 +186,20 @@ attachments.post("/", requirePerm("documents.upload"), async (c) => {
       if (typeof v === "string" && v.trim()) input[k] = v.trim();
     }
     const target = await resolveTarget(c.env.DB, user, input);
+    /* v1.75: giấy tờ tuỳ thân của ba mẹ (hộ chiếu, CCCD…) thuộc dữ liệu KHÁCH, không phải dữ liệu ca:
+       tải lên từ mục checklist của ca thì lưu vào tệp của khách, vẫn đánh dấu mục checklist "đã nhận". */
+    let identityItem: string | null = null;
+    if (target.checklist_item_id && target.case_id) {
+      const it = await first<{ item_key: string; label: string; pet_id: string | null }>(c.env.DB,
+        "SELECT item_key, label, pet_id FROM case_checklist_items WHERE id = ?", target.checklist_item_id);
+      const cs = await first<{ customer_id: string; case_number: string }>(c.env.DB, "SELECT customer_id, case_number FROM cases WHERE id = ?", target.case_id);
+      if (it && cs && isIdentityItem(it)) {
+        identityItem = target.checklist_item_id;
+        input.label = `${it.label}${cs.case_number ? ` · ${cs.case_number}` : ""}`;
+        target.case_id = null; target.pet_id = null; target.document_id = null; target.checklist_item_id = null;
+        target.customer_id = cs.customer_id;
+      }
+    }
     const id = newId("att");
     const key = `attachments/${target.case_id ? `cases/${target.case_id}` : target.pet_id ? `pets/${target.pet_id}` : `customers/${target.customer_id}`}/${id}/${safeName(file.name)}`;
     await c.env.FILES.put(key, await file.arrayBuffer(), {
@@ -210,7 +234,7 @@ attachments.post("/", requirePerm("documents.upload"), async (c) => {
         id, rec.case_id, rec.pet_id, rec.document_id, rec.checklist_item_id, rec.label, key, rec.file_name, mime, rec.size_bytes, user.id, now,
       );
     }
-    await markChecklistReceived(c.env.DB, user, rec.checklist_item_id);
+    await markChecklistReceived(c.env.DB, user, rec.checklist_item_id || identityItem);
     await writeAudit(c.env.DB, {
       user, action: "upload", entityType: "attachment", entityId: id, caseId: rec.case_id,
       summary: `Tải tệp ${file.name} (${Math.round(file.size / 1024)} KB)`, after: { ...rec, r2_key: undefined }, request: c.req.raw,
