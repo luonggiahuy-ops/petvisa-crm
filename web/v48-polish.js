@@ -233,6 +233,72 @@
     box.querySelectorAll("[data-caltodo]").forEach((x) => x.addEventListener("click", () => { if (typeof pvOpenTodoDetail === "function") pvOpenTodoDetail(x.dataset.caltodo); }));
   }
 
+  /* ---------- v1.84: bấm giữ icon (điện thoại) → hiện chú thích ----------
+     Icon, nút chỉ có hình, ô trạng thái đều có title; trên điện thoại không rê chuột được nên
+     giữ ngón tay ~0,45 giây sẽ hiện bong bóng giải thích; thả tay không kích hoạt nút. */
+  const TIP_SEEN = "pv-tip-seen";
+  let tipEl = null, tipTimer = null, tipStart = null, suppressClick = false;
+  function hideTip() { if (tipEl) { tipEl.remove(); tipEl = null; } }
+  function showTip(target, text) {
+    hideTip();
+    const r = target.getBoundingClientRect();
+    tipEl = document.createElement("div");
+    tipEl.className = "pv-tip"; tipEl.setAttribute("role", "tooltip");
+    tipEl.textContent = text;
+    document.body.appendChild(tipEl);
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+    let top = r.top - h - 8; if (top < 8) top = r.bottom + 8;
+    tipEl.style.top = `${top}px`;
+    tipEl.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`;
+    try { localStorage.setItem(TIP_SEEN, "1"); } catch { /* */ }
+    document.querySelectorAll(".pv-tip-hint").forEach((x) => x.remove());
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch { /* */ }
+  }
+  function tipTarget(el) {
+    const t = el && el.closest && el.closest("[title], [aria-label]");
+    if (!t || t.closest("input, textarea, select, .pv-tip")) return null;
+    const text = (t.getAttribute("title") || t.getAttribute("aria-label") || "").trim();
+    if (!text) return null;
+    /* chỉ icon / nút ngắn chữ (chữ hiển thị đã nói đủ thì không cần) */
+    const visible = (t.innerText || "").trim();
+    if (visible.length > 14 && !t.closest(".pvd-tabs, .pvk-tabbar")) return null;
+    return [t, text];
+  }
+  document.addEventListener("touchstart", (ev) => {
+    hideTip();
+    if (ev.touches.length !== 1) return;
+    const hit = tipTarget(ev.target);
+    if (!hit) return;
+    const p = ev.touches[0];
+    tipStart = [p.clientX, p.clientY];
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { suppressClick = true; showTip(hit[0], hit[1]); }, 450);
+  }, { passive: true, capture: true });
+  document.addEventListener("touchmove", (ev) => {
+    if (!tipStart) return;
+    const p = ev.touches[0];
+    if (Math.abs(p.clientX - tipStart[0]) > 8 || Math.abs(p.clientY - tipStart[1]) > 8) { clearTimeout(tipTimer); tipStart = null; }
+  }, { passive: true, capture: true });
+  document.addEventListener("touchend", () => {
+    clearTimeout(tipTimer); tipStart = null;
+    if (tipEl) setTimeout(hideTip, 2200);
+  }, { passive: true, capture: true });
+  document.addEventListener("click", (ev) => {
+    if (suppressClick) { suppressClick = false; ev.preventDefault(); ev.stopPropagation(); }
+  }, true);
+  document.addEventListener("contextmenu", (ev) => { if (tipEl) ev.preventDefault(); }, true);
+  document.addEventListener("scroll", hideTip, { capture: true, passive: true });
+  /* lần đầu thấy hàng tab icon: một dòng mẹo nhỏ */
+  function tipHint() {
+    if (!mobile()) return;
+    let seen = ""; try { seen = localStorage.getItem(TIP_SEEN) || ""; } catch { /* */ }
+    if (seen) return;
+    document.querySelectorAll("#pvdTools, #pvkTabs").forEach((bar) => {
+      if (bar.querySelector(".pv-tip-hint")) return;
+      bar.insertAdjacentHTML("beforeend", `<p class="pv-tip-hint">Mẹo: giữ ngón tay trên một icon để xem giải thích · <b>đậm</b> = đã có · <span class="is-part">cam nhạt</span> = còn thiếu một phần · <span class="is-none">nhạt</span> = chưa có · <span class="is-alert">đỏ</span> = cần xử lý</p>`);
+    });
+  }
+
   /* ---------- chạy ---------- */
   let t = null;
   function run() {
@@ -243,6 +309,7 @@
       try { myWork(); } catch (err) { console.warn(err); }
       try { ticketsChips(); } catch (err) { console.warn(err); }
       try { calendarList(); } catch (err) { console.warn(err); }
+      try { tipHint(); } catch (err) { console.warn(err); }
     }, 80);
   }
   new MutationObserver(run).observe(document.body, { childList: true, subtree: true });

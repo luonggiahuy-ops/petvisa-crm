@@ -52,7 +52,7 @@ async function openInbox(status = "open") {
       <button class="${status === "all" ? "primary" : "secondary"} small" data-nst="all">Tất cả</button>
       <button class="ghost small" id="btnReadAll">Đánh dấu đã đọc hết</button>
     </div>
-    <p class="small muted">Việc được tính tự động mỗi sáng 07:30 (giờ Việt Nam) theo hồ sơ bạn phụ trách. Việc đã xử lý sẽ tự đóng ở lần chạy sau.</p>
+    <p class="small muted">Việc được tính tự động mỗi sáng 07:30 (giờ Việt Nam) theo ca bạn phụ trách. Việc đã xử lý sẽ tự đóng ở lần chạy sau.</p>
     ${list}`);
   const body = $("drawerBody");
   body.querySelectorAll("[data-nst]").forEach((b) => b.addEventListener("click", () => openInbox(b.dataset.nst).catch(showError)));
@@ -98,7 +98,7 @@ async function transitionWithGate(id, toStage, note, reopen) {
   }
 }
 
-/* ---------------------------------------------------------------- Khối mới trong hồ sơ */
+/* ---------------------------------------------------------------- Khối mới trong ca */
 function rulesBlock(c) {
   const r = c.rules;
   if (!r) return "";
@@ -159,10 +159,10 @@ function checklistBlock(c, ckOpts) {
   const idS = petId ? `-${esc(petId)}` : "";
   return `<h3${sid}>Checklist giấy tờ${c.applied_checklist_template_name ? ` · ${esc(c.applied_checklist_template_name)}` : ""} <span class="small muted">${done}/${shown.length} đã kiểm tra${hiddenN ? ` · ${hiddenN} mục không áp dụng` : ""}</span></h3>
     ${items.length ? `<table class="ck-table"><thead><tr><th>Giấy tờ</th><th>Trạng thái</th><th>Người kiểm tra</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
-      : `<p class="empty">Chưa có checklist cho hồ sơ này.</p>`}
+      : `<p class="empty">Chưa có checklist cho ca này.</p>`}
     ${canEdit ? `<div class="row-actions">
       <button class="secondary small" id="btnCkSync${idS}" data-ck-sync${sid}>${items.length ? "Cập nhật theo yêu cầu mới" : "Tạo checklist theo điểm đến"}</button>
-      <button class="secondary small" id="btnCkRequest${idS}" data-ck-request${sid}>Xin hồ sơ</button>
+      <button class="secondary small" id="btnCkRequest${idS}" data-ck-request${sid}>Xin giấy tờ</button>
       <input id="ckLabel${idS}" data-ck-label placeholder="Giấy tờ khác"${sid} /><label class="small"><input type="checkbox" id="ckCust${idS}" data-ck-cust${sid} /> Ba mẹ gửi</label><button class="secondary small" id="btnCkAdd${idS}" data-ck-add${sid}>Thêm giấy tờ</button>
     </div>` : ""}
     <p class="small muted">Chỉ chuyển sang giai đoạn Bay khi mọi giấy tờ bắt buộc đã kiểm tra hoặc không áp dụng.</p>`;
@@ -209,7 +209,7 @@ function quotesBlock(c) {
       </td></tr>`).join("");
   return `<h3>Báo giá và hợp đồng</h3>
     ${qs.length ? `<table class="q-table"><thead><tr><th>Số</th><th>Trạng thái</th><th class="num">Tổng</th><th>Hiệu lực</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">Chưa có báo giá.</p>`}
-    ${manage ? `<div class="row-actions"><button class="secondary small" id="btnQuoteNew">${qs.length ? "Tạo phiên bản mới" : "Lập báo giá"}</button><span class="small muted">PDF lưu vào tệp của hồ sơ. Phát hành sẽ cập nhật số báo giá của hồ sơ.</span></div>` : ""}`;
+    ${manage ? `<div class="row-actions"><button class="secondary small" id="btnQuoteNew">${qs.length ? "Tạo phiên bản mới" : "Lập báo giá"}</button><span class="small muted">PDF lưu vào tệp của ca. Phát hành sẽ cập nhật số báo giá của ca.</span></div>` : ""}`;
 }
 
 function portalBlock(c) {
@@ -338,7 +338,7 @@ function bindCaseV14(c, body, reopen) {
     b.disabled = true;
     try { await post(`/api/cases/${id}/quotes/${b.getAttribute(sel.slice(1, -1))}/${path}`, {}); toast(okMsg); reopen(); refresh(); } catch (err) { toast(err.message); b.disabled = false; }
   }));
-  qact("[data-qissue]", "issue", "Đã phát hành báo giá, PDF đã lưu vào tệp hồ sơ", "Phát hành báo giá? Báo giá sẽ khóa sửa, tạo PDF và cập nhật số báo giá của hồ sơ.");
+  qact("[data-qissue]", "issue", "Đã phát hành báo giá, PDF đã lưu vào tệp ca", "Phát hành báo giá? Báo giá sẽ khóa sửa, tạo PDF và cập nhật số báo giá của ca.");
   qact("[data-qaccept]", "accept", "Đã ghi nhận ba mẹ đồng ý");
   qact("[data-qcontract]", "contract", "Đã lập hợp đồng PDF");
   qact("[data-qcancel]", "cancel", "Đã hủy báo giá", "Hủy báo giá này?");
@@ -376,7 +376,7 @@ function openChecklistFile(c, itemId, reopen) {
       <div class="full row-actions"><button class="primary" type="submit">Tải lên</button></div></form>
     <form id="fCkLink" class="form-grid"><label class="full">Hoặc link (Tally, Google Drive...)<input type="url" name="url" required /></label>
       <div class="full row-actions"><button class="secondary" type="submit">Gắn link</button></div></form>
-    <p class="small muted">Mục đang thiếu sẽ chuyển sang Đã nhận. Nhân viên Hồ sơ kiểm tra rồi đánh dấu Đã kiểm tra.</p>`);
+    <p class="small muted">Mục đang thiếu sẽ chuyển sang Đã nhận. Nhân viên Giấy tờ kiểm tra rồi đánh dấu Đã kiểm tra.</p>`);
   $("fCkUp").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
@@ -504,7 +504,7 @@ function openQuoteEditor(c, q, reopen) {
   };
   form.addEventListener("submit", async (e) => { e.preventDefault(); try { await save(); closeModal(); toast("Đã lưu nháp báo giá"); reopen(); } catch (err) { modalError(err); } });
   $("qSaveIssue").addEventListener("click", async () => {
-    try { await save(); await post(`/api/cases/${c.id}/quotes/${q.id}/issue`, {}); closeModal(); toast("Đã phát hành, PDF đã lưu vào tệp hồ sơ"); reopen(); refresh(); } catch (err) { modalError(err); }
+    try { await save(); await post(`/api/cases/${c.id}/quotes/${q.id}/issue`, {}); closeModal(); toast("Đã phát hành, PDF đã lưu vào tệp ca"); reopen(); refresh(); } catch (err) { modalError(err); }
   });
 }
 
@@ -514,9 +514,9 @@ function dashboardV14Cards(x) {
   if (x.compliance) {
     const cc = x.compliance.counts;
     const list = x.compliance.list.length
-      ? `<table><thead><tr><th>Hồ sơ</th><th>Bé</th><th>Kết quả</th><th>Ngày bay / sớm nhất</th></tr></thead><tbody>${x.compliance.list.map((r) =>
+      ? `<table><thead><tr><th>Ca</th><th>Bé</th><th>Kết quả</th><th>Ngày bay / sớm nhất</th></tr></thead><tbody>${x.compliance.list.map((r) =>
           `<tr class="clickable" data-case="${esc(r.case_id)}"><td>${esc(r.case_number)}</td><td>${esc(r.pet_name)}<br><span class="small muted">${esc(r.destination || "")}</span></td><td>${ruleChip(r.rule_status)}<br><span class="small">${esc(r.issue || "")}</span></td><td>${d(r.travel_date)}<br><span class="small muted">sớm nhất ${d(r.earliest_flight)}</span></td></tr>`).join("")}</tbody></table>`
-      : `<p class="empty">Không có hồ sơ vướng điều kiện nhập cảnh.</p>`;
+      : `<p class="empty">Không có ca vướng điều kiện nhập cảnh.</p>`;
     cards.push(`<div class="card"><div class="card-head"><h2>Điều kiện nhập cảnh</h2><span>${chip(`Chưa đạt ${cc.red}`, "danger")} ${chip(`Chú ý ${cc.yellow}`, "warn")} ${chip(`Đạt ${cc.green}`, "ok")}</span></div>${list}<p class="disclaimer">Kết quả tự tính để nhắc việc; nhân viên phải kiểm tra lại quy định hiện hành.</p></div>`);
   }
   if (x.flights_not_ready) {
@@ -579,7 +579,7 @@ async function adminChecklist(box) {
   const byDst = {};
   res.data.forEach((r) => { (byDst[r.country_name] = byDst[r.country_name] || []).push(r); });
   box.innerHTML = `<div class="card"><h2 style="margin-top:0">Checklist giấy tờ mẫu theo điểm đến</h2>
-    <p class="small muted">Checklist được sao vào hồ sơ khi mở hồ sơ hoặc đổi điểm đến. Sửa mẫu không đổi checklist của hồ sơ đã tạo.</p>
+    <p class="small muted">Checklist được sao vào hồ sơ khi mở ca hoặc đổi điểm đến. Sửa mẫu không đổi checklist của ca đã tạo.</p>
     ${Object.entries(byDst).map(([dst, list]) => `<h3>${esc(dst)}</h3><table><thead><tr><th>Giấy tờ</th><th>Loài</th><th>Ba mẹ gửi</th><th>Bắt buộc</th><th>Bật</th>${manage ? "<th></th>" : ""}</tr></thead><tbody>
       ${list.map((i) => `<tr data-ci="${esc(i.id)}"><td>${manage ? `<input data-f="label" value="${esc(i.label)}" class="grow" />` : `<strong>${esc(i.label)}</strong>`}<br><span class="small muted">${esc(i.description || "")}</span></td>
         <td>${esc(L.species[i.species] || "Mọi loài")}</td>
@@ -653,7 +653,7 @@ async function adminReminders(box) {
   const num = (k, label) => `<label>${esc(label)}<input type="number" min="0" name="${k}" value="${esc(st[k])}" /></label>`;
   box.innerHTML = `
     <div class="card"><h2 style="margin-top:0">Nhắc việc hằng ngày</h2>
-      <p>Lịch chạy: <strong>${esc(s.data.cron)}</strong>. Mỗi người nhận thông báo cho hồ sơ mình phụ trách (chưa giao thì gửi Admin).</p>
+      <p>Lịch chạy: <strong>${esc(s.data.cron)}</strong>. Mỗi người nhận thông báo cho ca mình phụ trách (chưa giao thì gửi Admin).</p>
       <p class="small muted">Các loại: ${Object.values(s.data.kinds).map((k) => chip(k)).join(" ")}</p>
       <form id="fRem" class="form-grid">
         <label class="check"><input type="checkbox" name="enabled" ${st.enabled ? "checked" : ""} /> Bật nhắc việc</label>
@@ -696,7 +696,7 @@ async function openXinHoSo(c) {
   const phone = data.phone || c.customer_phone || "";
   const zaloId = data.zalo_id || c.customer_zalo_id || "";
   const zalo = typeof zaloHref === "function" ? zaloHref(phone, zaloId) : (phone ? `https://zalo.me/${String(phone).replace(/\D/g, "")}` : "");
-  openModal("Xin hồ sơ", `
+  openModal("Xin giấy tờ", `
     <p class="small muted">Nội dung liệt kê giấy tờ ba mẹ còn thiếu, lấy từ yêu cầu theo nước. Sao chép hoặc mở Zalo để gửi tay. Petvisa không tự gửi tin.</p>
     <label class="full">Nội dung
       <textarea id="xinText" rows="16" class="mono" style="width:100%;min-height:280px">${esc(text)}</textarea>

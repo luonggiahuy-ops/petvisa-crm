@@ -83,7 +83,7 @@ export const DEFAULT_COMPANY: CompanyProfile = {
 export const DEFAULT_FORBIDDEN = ["an toàn", "đảm bảo", "bảo đảm", "100%"];
 
 export const DEFAULT_DISCLAIMER =
-  "Quy tắc chỉ để nhắc việc nội bộ, dựa trên dữ liệu đã nhập. Nhân viên phải kiểm tra lại quy định hiện hành của nước đến, hãng bay và cơ quan thú y trước khi tư vấn hoặc nộp hồ sơ.";
+  "Quy tắc chỉ để nhắc việc nội bộ, dựa trên dữ liệu đã nhập. Nhân viên phải kiểm tra lại quy định hiện hành của nước đến, hãng bay và cơ quan thú y trước khi tư vấn hoặc nộp ca.";
 
 /** Ngày hôm nay theo giờ Việt Nam (UTC+7), dạng YYYY-MM-DD. */
 export function todayVN(now = Date.now()): string {
@@ -92,7 +92,7 @@ export function todayVN(now = Date.now()): string {
 
 export type SurveySettings = {
   enabled: boolean;
-  /** complete: khi hồ sơ Hoàn tất; after_flight: N ngày sau ngày bay; both: cái nào tới trước. */
+  /** complete: khi ca Hoàn tất; after_flight: N ngày sau ngày bay; both: cái nào tới trước. */
   trigger: "complete" | "after_flight" | "both";
   days_after_flight: number;
   google_review_url: string;

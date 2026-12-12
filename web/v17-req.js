@@ -41,7 +41,7 @@
     box.innerHTML = `
       <div class="crm-page-head">
         <h2>${icoSafe("file", 20)} Yêu cầu theo nước</h2>
-        <p>Bảng gốc các giấy tờ / yêu cầu theo từng nước đến. Hồ sơ mới lấy checklist từ đây. Sửa mẫu không tự đổi mục đã có trên hồ sơ — nhân viên bấm "Cập nhật theo yêu cầu mới" để thêm mục còn thiếu, không xóa mục đã nhận.</p>
+        <p>Bảng gốc các giấy tờ / yêu cầu theo từng nước đến. Ca mới lấy checklist từ đây. Sửa mẫu không tự đổi mục đã có trên ca — nhân viên bấm "Cập nhật theo yêu cầu mới" để thêm mục còn thiếu, không xóa mục đã nhận.</p>
       </div>
       ${destTabs}
       <div class="crm-tools" style="margin-bottom:var(--space-16,16px)">
@@ -182,7 +182,7 @@
           </select>
         </label>
         <label>Mốc (ngày trước bay)<input name="due_days_before_flight" type="number" min="0" max="730" placeholder="Không bắt mốc" value="${r.due_days_before_flight != null ? esc(String(r.due_days_before_flight)) : ""}" /></label>
-        <label class="full">Hướng dẫn cho ba mẹ (dùng khi xin hồ sơ)<textarea name="customer_guidance" rows="3" maxlength="2000">${esc(r.customer_guidance || "")}</textarea></label>
+        <label class="full">Hướng dẫn cho ba mẹ (dùng khi xin giấy tờ)<textarea name="customer_guidance" rows="3" maxlength="2000">${esc(r.customer_guidance || "")}</textarea></label>
         <label class="full">Ghi chú nội bộ<textarea name="internal_note" rows="2" maxlength="2000">${esc(r.internal_note || "")}</textarea></label>
         <label class="full">Nguồn / link quy định<input name="source_url" type="url" maxlength="500" placeholder="https://..." value="${esc(r.source_url || "")}" /></label>
         <label class="check"><input type="checkbox" name="needs_confirm" ${Number(r.needs_confirm) ? "checked" : ""} /> Cần xác nhận</label>

@@ -3,10 +3,10 @@
 (function () {
   const ROLE_OPTS = [
     ["sales", "Sales", "Tư vấn, chốt khách, báo giá"],
-    ["document_staff", "Giấy tờ", "Làm hồ sơ, checklist, giấy tờ của bé"],
-    ["operation", "Operation", "Lịch bay, vận chuyển, ngày đi"],
+    ["document_staff", "Giấy tờ", "Làm giấy tờ, checklist của bé"],
+    ["operation", "Vận hành", "Lịch bay, vận chuyển, ngày đi"],
   ];
-  const ROLE_VI = { sales: "Sales", document_staff: "Giấy tờ", operation: "Operation", viewer: "Viewer", admin: "Admin" };
+  const ROLE_VI = { sales: "Sales", document_staff: "Giấy tờ", operation: "Vận hành", viewer: "Viewer", admin: "Admin" };
   const GATE_CODES = ["signup_required", "signup_pending", "signup_rejected", "account_disabled"];
 
   function gateEl() {
@@ -191,7 +191,7 @@
 
   function openApprove(u, box) {
     const req = u.requested_role || "sales";
-    const roles = [["sales", "Sales"], ["document_staff", "Giấy tờ (Hồ sơ)"], ["operation", "Operation"], ["viewer", "Viewer (chỉ xem)"]].concat(isAdmin() ? [["admin", "Admin"]] : []);
+    const roles = [["sales", "Sales"], ["document_staff", "Giấy tờ (Ca)"], ["operation", "Vận hành"], ["viewer", "Viewer (chỉ xem)"]].concat(isAdmin() ? [["admin", "Admin"]] : []);
     openModal(`Duyệt tài khoản · ${u.name}`, `
       <form id="fSgOk" class="form-grid">
         <div class="full sg-who"><strong>${esc(u.name)}</strong><br><span class="small">${esc(u.email)} · ${esc(u.phone || "")}</span><br><span class="small muted">Xin vai trò: ${esc(ROLE_VI[req] || req)}</span></div>

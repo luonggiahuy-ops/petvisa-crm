@@ -19,7 +19,7 @@ const bad = (m: string) => Object.assign(new Error(m), { status: 400 });
 async function internalCase(db: D1Database, user: AppUser, id: string): Promise<Record<string, unknown>> {
   if (user.role === "viewer" && user.user_kind === "partner") throw Object.assign(new Error("Không có quyền"), { status: 403 });
   const row = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", id);
-  if (!row) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!row) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   return row;
 }
 

@@ -185,7 +185,7 @@ try {
   check("van hanh khong duoc nhan", false);
 } catch (e) {
   // already has owner or 403 — case already claimed by docs, so "Ca đã có người nhận"
-  check("van hanh khong nhan ca da co nguoi (hoac bi tu choi)", /Ca đã có người nhận|Chỉ Sales hoặc Hồ sơ/.test((e as Error).message), (e as Error).message);
+  check("van hanh khong nhan ca da co nguoi (hoac bi tu choi)", /Ca đã có người nhận|Chỉ Sales hoặc Giấy tờ/.test((e as Error).message), (e as Error).message);
 }
 
 insCase("c_ops");
@@ -193,7 +193,7 @@ try {
   await claimCase(env, ops, "c_ops");
   check("van hanh khong duoc nhan ca trong", false);
 } catch (e) {
-  check("van hanh khong duoc nhan ca trong", (e as Error).message.includes("Chỉ Sales hoặc Hồ sơ"), (e as Error).message);
+  check("van hanh khong duoc nhan ca trong", (e as Error).message.includes("Chỉ Sales hoặc Giấy tờ"), (e as Error).message);
 }
 
 // nhan ca cua chinh minh

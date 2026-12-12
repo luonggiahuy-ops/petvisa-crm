@@ -663,7 +663,7 @@ cases.get("/:id", async (c) => {
     first<{ customer_id: string }>(c.env.DB, `${CASE_LIST_SQL} WHERE cs.id = ?`, id),
     referredCustomerIds(c.env.DB, user),
   ]);
-  if (!row) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!row) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   await attachPrimaryOwners(c.env.DB, [row as Record<string, unknown>]);
   await attachCasePets(c.env.DB, [row as Record<string, unknown>]);
   try {
@@ -674,7 +674,7 @@ cases.get("/:id", async (c) => {
   }
   const hid = await getHidden(c.env.DB, id);
   if (hid && (!isAdminUser(user) || isExternalViewer(user))) {
-    return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+    return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   }
   const overdue = await isCaseOverdue(c.env.DB, id, todayVN());
   const rec = row as Record<string, unknown>;
@@ -881,7 +881,7 @@ cases.get("/:id/tasks", async (c) => {
 export async function createCaseInternal(c: Context<AppEnv>, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const user = c.get("user");
   if (!hasPerm(user, "cases.create")) {
-    throw httpError(403, "Tài khoản này không có quyền mở hồ sơ mới (quyền cases.create).");
+    throw httpError(403, "Tài khoản này không có quyền mở ca mới (quyền cases.create).");
   }
   const preCur = String(body.currency || "VND").toUpperCase();
   if (preCur !== "VND" && (body.quote_amount != null && body.quote_amount !== "") && hasPerm(user, "money.edit")) {
@@ -1011,7 +1011,7 @@ export async function createCaseInternal(c: Context<AppEnv>, body: Record<string
       stage,
       stage === "lead" ? "in_progress" : "pending",
       stage === "lead" ? now : null,
-      stage === "lead" ? "Mở hồ sơ" : null,
+      stage === "lead" ? "Mở ca" : null,
     );
   }
   await run(
@@ -1023,7 +1023,7 @@ export async function createCaseInternal(c: Context<AppEnv>, body: Record<string
     null,
     "lead",
     user.id,
-    "Mở hồ sơ",
+    "Mở ca",
     now,
   );
   const tracking = await applyInitialTracking(c.env.DB, record.id, body, user);
@@ -1036,7 +1036,7 @@ export async function createCaseInternal(c: Context<AppEnv>, body: Record<string
     entityType: "case",
     entityId: record.id,
     caseId: record.id,
-    summary: `Mở hồ sơ ${caseNumber}`,
+    summary: `Mở ca ${caseNumber}`,
     after: { ...record, ...tracking },
     request: c.req.raw,
   });
@@ -1106,7 +1106,7 @@ cases.patch("/:id/primary-owner", requireWrite, async (c) => {
   return c.json({ ok: true, data: r });
 });
 
-/** v1.17: giao người phụ trách (Sales / Hồ sơ / Vận hành) cho một ca. */
+/** v1.17: giao người phụ trách (Sales / Giấy tờ / Vận hành) cho một ca. */
 cases.patch("/:id/assign", requireWrite, async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const input: Record<string, unknown> = {};
@@ -1132,7 +1132,7 @@ cases.patch("/:id", requireWrite, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!existing) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const body = await c.req.json<Record<string, unknown>>();
   if ("stage" in body || "current_stage" in body) {
     return c.json({ ok: false, error: "Đổi giai đoạn phải dùng POST /api/cases/:id/transition" }, 400);
@@ -1156,7 +1156,7 @@ cases.patch("/:id", requireWrite, async (c) => {
   if (Number(existing.compensation_locked) === 1) {
     const attempted = Object.keys(body).filter((k) => FULL_LOCK_FIELDS.has(k));
     if (attempted.length) {
-      return c.json({ ok: false, error: "Hồ sơ đã khóa HH/CK lúc Hoàn tất, không sửa nguồn / vai trò / cấp độ / số liệu tính thù lao" }, 400);
+      return c.json({ ok: false, error: "Ca đã khóa HH/CK lúc Hoàn tất, không sửa nguồn / vai trò / cấp độ / số liệu tính thù lao" }, 400);
     }
   }
   // Đợt 3: nguồn / Sales / Ops chỉ khóa lúc Hoàn tất (compensation_locked), không khóa khi đặt cọc.
@@ -1371,7 +1371,7 @@ cases.patch("/:id", requireWrite, async (c) => {
     entityType: "case",
     entityId: id,
     caseId: id,
-    summary: `Cập nhật hồ sơ ${String(existing.case_number)}`,
+    summary: `Cập nhật ca ${String(existing.case_number)}`,
     before: existing,
     after,
     request: c.req.raw,
@@ -1382,23 +1382,23 @@ cases.patch("/:id", requireWrite, async (c) => {
 cases.post("/:id/transition", async (c) => {
   const user = c.get("user");
   if (user.role !== "admin" && !(user.permissions || []).some((p) => p.startsWith("workflow."))) {
-    return c.json({ ok: false, error: "Tài khoản này không được chuyển giai đoạn hồ sơ" }, 403);
+    return c.json({ ok: false, error: "Tài khoản này không được chuyển giai đoạn ca" }, 403);
   }
   const id = c.req.param("id");
   const body = await c.req.json<{ to_stage?: string; note?: string; override_reason?: string }>();
   const toStage = String(body.to_stage || "").trim();
   if (!toStage) return c.json({ ok: false, error: "Thiếu to_stage" }, 400);
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!existing) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (Number(existing.is_cancelled) === 1) {
-    return c.json({ ok: false, error: "Hồ sơ đã hủy, không chuyển giai đoạn được" }, 400);
+    return c.json({ ok: false, error: "Ca đã hủy, không chuyển giai đoạn được" }, 400);
   }
   if (existing.archived_at) {
-    return c.json({ ok: false, error: "Hồ sơ đã ẩn, khôi phục trước khi chuyển giai đoạn" }, 400);
+    return c.json({ ok: false, error: "Ca đã ẩn, khôi phục trước khi chuyển giai đoạn" }, 400);
   }
   const fromStage = String(existing.current_stage);
   if (fromStage === toStage) {
-    return c.json({ ok: false, error: "Hồ sơ đã ở giai đoạn này" }, 400);
+    return c.json({ ok: false, error: "Ca đã ở giai đoạn này" }, 400);
   }
   if (fromStage === "complete") {
     return c.json({ ok: false, error: "Không thể chuyển giai đoạn từ trạng thái hoàn tất" }, 400);
@@ -1633,7 +1633,7 @@ cases.post("/:id/tasks", requireWrite, async (c) => {
   const user = c.get("user");
   const caseId = c.req.param("id");
   const found = await first(c.env.DB, "SELECT id FROM cases WHERE id = ?", caseId);
-  if (!found) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!found) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const body = await c.req.json<{
     title?: string;
     description?: string;
@@ -1693,9 +1693,9 @@ cases.post("/:id/cancel", requirePerm("cases.cancel"), async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!existing) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (Number(existing.is_cancelled) === 1) {
-    return c.json({ ok: false, error: "Hồ sơ đã được hủy" }, 400);
+    return c.json({ ok: false, error: "Ca đã được hủy" }, 400);
   }
   const body = await c.req.json<{ reason?: string }>().catch(() => ({ reason: undefined }));
   const now = nowIso();
@@ -1710,14 +1710,14 @@ cases.post("/:id/cancel", requirePerm("cases.cancel"), async (c) => {
     now,
     id,
   );
-  const clawbacks = await clawbackForCase(c.env.DB, id, user, body.reason ? String(body.reason) : "hủy hồ sơ", c.req.raw);
+  const clawbacks = await clawbackForCase(c.env.DB, id, user, body.reason ? String(body.reason) : "hủy ca", c.req.raw);
   await writeAudit(c.env.DB, {
     user,
     action: "cancel",
     entityType: "case",
     entityId: id,
     caseId: id,
-    summary: `Hủy hồ sơ ${String(existing.case_number)}`,
+    summary: `Hủy ca ${String(existing.case_number)}`,
     before: { is_cancelled: 0 },
     after: { is_cancelled: 1, reason: body.reason ?? null },
     request: c.req.raw,
@@ -1732,8 +1732,8 @@ cases.post("/:id/payments", async (c) => {
   }
   const caseId = c.req.param("id");
   const found = await first<{ id: string; is_cancelled: number }>(c.env.DB, "SELECT id, is_cancelled FROM cases WHERE id = ?", caseId);
-  if (!found) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
-  if (Number(found.is_cancelled) === 1) return c.json({ ok: false, error: "Hồ sơ đã hủy" }, 400);
+  if (!found) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
+  if (Number(found.is_cancelled) === 1) return c.json({ ok: false, error: "Ca đã hủy" }, 400);
   const body = await c.req.json<{
     kind?: string;
     amount?: number;
@@ -1891,7 +1891,7 @@ async function applyInitialTracking(
   if (input.quote_amount != null && !input.quote_date) input.quote_date = new Date().toISOString().slice(0, 10);
   const keys = Object.keys(input);
   await run(db, `UPDATE cases SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`, ...keys.map((k) => input[k]), caseId);
-  await logTracking(db, caseId, {}, input, user, "Khi mở hồ sơ");
+  await logTracking(db, caseId, {}, input, user, "Khi mở ca");
   await refreshQuoteVnd(db, caseId, true);
   const snap = await first<Record<string, unknown>>(db, "SELECT quote_fx_rate, quote_amount_vnd, deposit_amount_vnd FROM cases WHERE id = ?", caseId);
   return { ...input, ...(snap || {}) };
@@ -1973,7 +1973,7 @@ cases.patch("/:id/tracking", async (c) => {
   }
   const id = c.req.param("id");
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!existing) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const input: Record<string, unknown> = {};
   for (const k of TRACKED_FIELDS) if (k in body) input[k] = body[k] === "" ? null : body[k];
@@ -2023,7 +2023,7 @@ cases.post("/:id/custody", requireWrite, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!existing) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const toType = String(body.to_type || "");
   if (!CUSTODY_TYPES.includes(toType as (typeof CUSTODY_TYPES)[number])) {
@@ -2085,7 +2085,7 @@ cases.get("/:id/custody", async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const cse = await first<{ customer_id: string }>(c.env.DB, "SELECT customer_id FROM cases WHERE id = ?", id);
-  if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const allowed = await referredCustomerIds(c.env.DB, user);
   try { assertViewerCanAccess(cse.customer_id, allowed); } catch (err) {
     return c.json({ ok: false, error: (err as Error).message }, 404);
@@ -2106,7 +2106,7 @@ cases.get("/:id/milestones", async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const cse = await first<{ customer_id: string }>(c.env.DB, "SELECT customer_id FROM cases WHERE id = ?", id);
-  if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const allowed = await referredCustomerIds(c.env.DB, user);
   try { assertViewerCanAccess(cse.customer_id, allowed); } catch (err) {
     return c.json({ ok: false, error: (err as Error).message }, 404);
@@ -2124,7 +2124,7 @@ cases.post("/:id/milestones/defaults", requireWrite, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const cse = await first<{ case_number: string }>(c.env.DB, "SELECT case_number FROM cases WHERE id = ?", id);
-  if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const created = await ensureDefaultMilestones(c.env.DB, id, user);
   if (created) {
     await writeAudit(c.env.DB, {
@@ -2139,7 +2139,7 @@ cases.post("/:id/milestones", requireWrite, async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const cse = await first<{ case_number: string }>(c.env.DB, "SELECT case_number FROM cases WHERE id = ?", id);
-  if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
   const key = String(body.milestone_key || "custom");
   if (!MILESTONE_KEYS.includes(key)) return c.json({ ok: false, error: "milestone_key không hợp lệ" }, 400);
@@ -2178,7 +2178,7 @@ cases.post("/:id/milestones", requireWrite, async (c) => {
       rec.notes, rec.sort_order, rec.created_by, rec.created_at, rec.updated_at,
     );
   } catch {
-    return c.json({ ok: false, error: "Mốc này đã có trong hồ sơ; sửa mốc cũ thay vì thêm mới" }, 409);
+    return c.json({ ok: false, error: "Mốc này đã có trong ca; sửa mốc cũ thay vì thêm mới" }, 409);
   }
   await writeAudit(c.env.DB, {
     user, action: "create", entityType: "milestone", entityId: rec.id, caseId: id,

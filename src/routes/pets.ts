@@ -76,7 +76,7 @@ pets.get("/", async (c) => {
     const like = `%${q}%`;
     params.push(like, like, like, like, like);
   }
-  // v1.49: danh sách Bé (tab riêng) cần thêm SĐT chủ chính và ca gần nhất của bé.
+  // v1.49: danh sách Bé (tab riêng) cần thêm SĐT ba mẹ chính và ca gần nhất của bé.
   const species = c.req.query("species");
   if (species === "dog" || species === "cat" || species === "other") { clauses.push("p.species = ?"); params.push(species); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
@@ -485,7 +485,7 @@ pets.delete("/:id/owners/:customerId", requireWrite, async (c) => {
     return c.json({ ok: false, error: "Không gỡ chủ chính. Chọn chủ chính khác trước." }, 400);
   }
   const usedInCase = await first(c.env.DB, "SELECT 1 AS x FROM cases WHERE pet_id = ? AND customer_id = ?", id, customerId);
-  if (usedInCase) return c.json({ ok: false, error: "Khách này đang đứng tên một hồ sơ của bé, không gỡ được" }, 400);
+  if (usedInCase) return c.json({ ok: false, error: "Khách này đang đứng tên một ca của bé, không gỡ được" }, 400);
   await run(c.env.DB, "DELETE FROM pet_owners WHERE pet_id = ? AND customer_id = ?", id, customerId);
   await writeAudit(c.env.DB, {
     user,

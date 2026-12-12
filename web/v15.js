@@ -1,4 +1,4 @@
-/* Petvisa CRM v1.5: thu chi theo hồ sơ + đề nghị thanh toán, khảo sát sau chuyến bay,
+/* Petvisa CRM v1.5: thu chi theo ca + đề nghị thanh toán, khảo sát sau chuyến bay,
    tìm nhanh toàn hệ thống, sao lưu hằng tuần. Dùng chung hàm của app.js và v14.js. */
 
 const L15 = {
@@ -14,7 +14,7 @@ const L15 = {
   rvSt: { none: "Chưa có", claimed: "Chờ Admin xác minh", verified: "Đã xác minh", rejected: "Không xác minh được" },
   rvCls: { none: "grey", claimed: "warn", verified: "ok", rejected: "danger" },
   channel: { zalo: "Zalo", email: "Email", sms: "SMS", facebook: "Facebook", other: "Khác" },
-  trigger: { complete: "Khi hồ sơ Hoàn tất", after_flight: "N ngày sau ngày bay", both: "Cái nào tới trước" },
+  trigger: { complete: "Khi ca Hoàn tất", after_flight: "N ngày sau ngày bay", both: "Cái nào tới trước" },
   bkSt: { running: "Đang chạy", done: "Hoàn tất", failed: "Lỗi", deleted: "Đã xóa" },
   bkCls: { running: "info", done: "ok", failed: "danger", deleted: "grey" },
 };
@@ -79,12 +79,12 @@ async function runSearch15(q) {
     if (seq !== s15Seq) return;
     const g = r.data.groups;
     const sec = [
-      ["cases", "Hồ sơ"], ["customers", "Khách hàng / ba mẹ"], ["pets", "Bé"], ["documents", "Giấy tờ"], ["quotes", "Báo giá / hợp đồng"], ["tickets", "Ticket"],
+      ["cases", "Ca"], ["customers", "Khách hàng / ba mẹ"], ["pets", "Bé"], ["documents", "Giấy tờ"], ["quotes", "Báo giá / hợp đồng"], ["tickets", "Phản ánh"],
     ].filter(([k]) => (g[k] || []).length);
     box.innerHTML = sec.length
       ? sec.map(([k, label]) => `<div class="sr-group"><div class="sr-head">${esc(label)}</div>${g[k].map((it) =>
           `<button type="button" class="sr-item" data-sr="${esc(it.kind)}" data-id="${esc(it.id)}" data-cid="${esc(it.case_id || "")}"><strong>${esc(it.title)}</strong><span>${esc(it.subtitle || "")}</span></button>`).join("")}</div>`).join("")
-      : `<div class="sr-empty">Không tìm thấy "${esc(q)}". Thử SĐT, email, microchip, tên bé, tên ba mẹ, mã hồ sơ, tên giấy tờ, số báo giá, mã phản ánh.</div>`;
+      : `<div class="sr-empty">Không tìm thấy "${esc(q)}". Thử SĐT, email, microchip, tên bé, tên ba mẹ, mã ca, tên giấy tờ, số báo giá, mã phản ánh.</div>`;
     box.classList.add("open");
     box.querySelectorAll("[data-sr]").forEach((b) => b.addEventListener("click", () => {
       box.classList.remove("open");
@@ -99,11 +99,11 @@ async function runSearch15(q) {
   }
 }
 
-/* ================================================================ Hồ sơ: thu chi + khảo sát */
+/* ================================================================ Ca: thu chi + khảo sát */
 function caseV15Html(c) {
   if (isPartner()) return "";
   const parts = [];
-  if (can("costs.view")) parts.push(`<h3>Thu chi của hồ sơ <span class="small muted">(VND)</span></h3><div id="v15Costs" class="v15-box"><p class="small muted">Đang tải...</p></div>`);
+  if (can("costs.view")) parts.push(`<h3>Thu chi của ca <span class="small muted">(VND)</span></h3><div id="v15Costs" class="v15-box"><p class="small muted">Đang tải...</p></div>`);
   if (can("surveys.view")) parts.push(`<h3>Khảo sát sau chuyến đi</h3><div id="v15Survey" class="v15-box"><p class="small muted">Đang tải...</p></div>`);
   return parts.join("");
 }
@@ -235,7 +235,7 @@ function openRequestForm15(ids, costs, done) {
     <ul class="list">${sel.map((k) => `<li><span>${esc(L15.cat[k.category])}${k.description ? ` · ${esc(k.description)}` : ""}<br><span class="small muted">${d(k.cost_date)}${k.vendor ? ` · ${esc(k.vendor)}` : ""}</span></span><strong>${vnd(k.amount_vnd)}</strong></li>`).join("")}</ul>
     <p><strong>Tổng: ${vnd(total)}</strong></p>
     <form id="fReq" class="form-grid">
-      <label class="full">Nội dung<input name="title" placeholder="${reimb ? "Hoàn ứng chi phí hồ sơ" : "Thanh toán chi phí hồ sơ"}" /></label>
+      <label class="full">Nội dung<input name="title" placeholder="${reimb ? "Hoàn ứng chi phí ca" : "Thanh toán chi phí ca"}" /></label>
       <label>Người nhận tiền<input name="payee_name" placeholder="${reimb ? "Để trống: tên nhân viên tạm ứng" : "Để trống: tên nhà cung cấp"}" /></label>
       <label>Tài khoản nhận<input name="payee_bank" placeholder="Ngân hàng, số tài khoản, chủ tài khoản" /></label>
       <label class="full">Ghi chú<textarea name="notes"></textarea></label>
@@ -267,7 +267,7 @@ async function openRequest15(rid, after) {
       ${x.reject_reason ? `<span class="k">Lý do từ chối</span><span>${esc(x.reject_reason)}</span>` : ""}
       ${x.notes ? `<span class="k">Ghi chú</span><span>${esc(x.notes)}</span>` : ""}
     </div>
-    <table style="margin-top:10px"><thead><tr><th>Hồ sơ</th><th>Khoản chi</th><th>Ngày</th><th class="num">Số tiền</th></tr></thead><tbody>${x.items.map((it) => `
+    <table style="margin-top:10px"><thead><tr><th>Ca</th><th>Khoản chi</th><th>Ngày</th><th class="num">Số tiền</th></tr></thead><tbody>${x.items.map((it) => `
       <tr class="clickable" data-case="${esc(it.case_id)}"><td>${esc(it.case_number)}</td><td>${esc(L15.cat[it.category] || it.category)}${it.description ? `<br><span class="small">${esc(it.description)}</span>` : ""}${it.vendor ? `<br><span class="small muted">${esc(it.vendor)}</span>` : ""}</td><td>${d(it.cost_date)}</td>
       <td class="num">${it.currency !== "VND" ? `${money(it.amount, it.currency)}<br><span class="small muted">${vnd(it.amount_vnd)}</span>` : vnd(it.amount_vnd)}</td></tr>`).join("")}
       <tr><td></td><td><strong>Tổng cộng</strong></td><td></td><td class="num"><strong>${vnd(x.total_vnd)}</strong></td></tr></tbody></table>
@@ -300,7 +300,7 @@ async function loadSurvey15(c) {
   const man = can("surveys.manage");
   const reload = () => loadSurvey15(c).catch(showError);
   if (!s || s.status === "cancelled") {
-    box.innerHTML = `<p class="small muted">${s ? "Khảo sát đã hủy cho hồ sơ này." : `Chưa có khảo sát. Hệ thống tự tạo ${cfg.trigger === "after_flight" ? `${cfg.days_after_flight} ngày sau ngày bay` : "khi hồ sơ chuyển sang Hoàn tất"}.`}</p>
+    box.innerHTML = `<p class="small muted">${s ? "Khảo sát đã hủy cho ca này." : `Chưa có khảo sát. Hệ thống tự tạo ${cfg.trigger === "after_flight" ? `${cfg.days_after_flight} ngày sau ngày bay` : "khi ca chuyển sang Hoàn tất"}.`}</p>
       ${man ? `<div class="row-actions"><button class="secondary small" id="svCreate">Tạo khảo sát ngay</button></div>` : ""}`;
     const b = $("svCreate");
     if (b) b.addEventListener("click", async () => { try { await post(`/api/cases/${c.id}/survey`); reload(); } catch (err) { toast(err.message); } });
@@ -346,7 +346,7 @@ async function loadSurvey15(c) {
     } catch (err) { toast(err.message); }
   });
   on("svSent", async () => { try { await post(`/api/cases/${c.id}/survey/sent`, { channel: $("svChannel").value }); toast("Đã ghi nhận đã gửi"); reload(); } catch (err) { toast(err.message); } });
-  on("svCancel", async () => { if (!confirm("Không gửi khảo sát cho hồ sơ này?")) return; try { await post(`/api/cases/${c.id}/survey/cancel`); reload(); } catch (err) { toast(err.message); } });
+  on("svCancel", async () => { if (!confirm("Không gửi khảo sát cho ca này?")) return; try { await post(`/api/cases/${c.id}/survey/cancel`); reload(); } catch (err) { toast(err.message); } });
   on("svShot", () => openBlob15(`/api/cases/${c.id}/survey/review/screenshot?inline=1`));
   on("svClaim", () => {
     openModal("Ba mẹ đã để lại đánh giá Google", `
@@ -384,7 +384,7 @@ async function loadSurvey15(c) {
 async function renderFinance() {
   const el = $("view-finance");
   const tabs = [["requests", "Đề nghị thanh toán / hoàn ứng"]];
-  if (can("finance.reports")) tabs.push(["report", "Báo cáo doanh thu, chi phí, lãi gộp"], ["cases", "Lãi gộp từng hồ sơ"]);
+  if (can("finance.reports")) tabs.push(["report", "Báo cáo doanh thu, chi phí, lãi gộp"], ["cases", "Lãi gộp từng ca"]);
   if (!state.finTab || !tabs.some(([k]) => k === state.finTab)) state.finTab = tabs[0][0];
   el.innerHTML = `<div class="subtabs">${tabs.map(([k, l]) => `<button type="button" class="subtab ${k === state.finTab ? "active" : ""}" data-ftab="${k}">${esc(l)}</button>`).join("")}</div><div id="finBody"></div>`;
   el.querySelectorAll("[data-ftab]").forEach((b) => b.addEventListener("click", () => { state.finTab = b.dataset.ftab; renderFinance().catch(showError); }));
@@ -400,7 +400,7 @@ async function finRequests(box, status) {
   const r = await api(`/api/payment-requests${st ? `?status=${st}` : ""}`);
   const counts = Object.fromEntries((r.counts || []).map((x) => [x.status, x]));
   box.innerHTML = `<div class="card">
-    <div class="card-head"><h2>${can("costs.approve") ? "Đề nghị thanh toán / hoàn ứng" : "Đề nghị của tôi"}</h2><span class="small muted">Lập đề nghị trong từng hồ sơ: mục Thu chi của hồ sơ, chọn các khoản rồi bấm "Lập đề nghị".</span></div>
+    <div class="card-head"><h2>${can("costs.approve") ? "Đề nghị thanh toán / hoàn ứng" : "Đề nghị của tôi"}</h2><span class="small muted">Lập đề nghị trong từng ca: mục Thu chi của ca, chọn các khoản rồi bấm "Lập đề nghị".</span></div>
     <div class="row-actions">${[["", "Tất cả"], ...Object.entries(L15.reqSt)].map(([k, l]) => `<button class="${k === st ? "primary" : "secondary"} small" data-rqst="${k}">${esc(l)}${k && counts[k] ? ` (${counts[k].n})` : ""}</button>`).join("")}</div>
     ${r.data.length ? `<table><thead><tr><th>Số phiếu</th><th>Loại</th><th>Người lập</th><th>Người nhận</th><th class="num">Tổng</th><th>Trạng thái</th><th>Ngày lập</th></tr></thead><tbody>${r.data.map((x) =>
       `<tr class="clickable" data-rq="${esc(x.id)}"><td><strong>${esc(x.request_number)}</strong></td><td>${esc(L15.reqKind[x.kind])}</td><td>${esc(x.requested_by_name || "")}</td><td>${esc(x.payee_name || "")}</td><td class="num">${vnd(x.total_vnd)}</td><td>${chip(L15.reqSt[x.status], L15.reqCls[x.status])}</td><td>${d(x.requested_at)}</td></tr>`).join("")}</tbody></table>`
@@ -435,7 +435,7 @@ async function finReport(box) {
       <div class="stat"><div class="label">HH/CK + CK phòng khám</div><div class="value">${vnd(x.total.commission_vnd + x.total.clinic_ck_vnd)}</div><div class="small muted">CK phòng khám ${vnd(x.total.clinic_ck_vnd)}</div></div>
       <div class="stat ${x.total.gross_profit_vnd < 0 ? "neg" : ""}"><div class="label">Lãi gộp</div><div class="value">${vnd(x.total.gross_profit_vnd)}</div><div class="small muted">biên ${pct(x.total.margin_pct)}</div></div>
     </div>
-    ${x.rows.length ? `<table class="fin-table"><thead><tr><th>${esc(head)}</th><th class="num">Hồ sơ</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">HH/CK</th><th class="num">CK phòng khám</th><th class="num">Lãi gộp</th><th class="num">Biên</th><th></th></tr></thead><tbody>${x.rows.map((row) =>
+    ${x.rows.length ? `<table class="fin-table"><thead><tr><th>${esc(head)}</th><th class="num">Ca</th><th class="num">Doanh thu</th><th class="num">Chi phí</th><th class="num">HH/CK</th><th class="num">CK phòng khám</th><th class="num">Lãi gộp</th><th class="num">Biên</th><th></th></tr></thead><tbody>${x.rows.map((row) =>
       `<tr><td><strong>${esc(group === "month" ? row.label.split("-").reverse().join("/") : row.label)}</strong></td><td class="num">${row.cases}</td><td class="num">${vnd(row.revenue_vnd)}</td><td class="num">${vnd(row.cost_vnd)}</td><td class="num">${vnd(row.commission_vnd)}</td><td class="num">${vnd(row.clinic_ck_vnd)}</td><td class="num ${row.gross_profit_vnd < 0 ? "neg" : ""}"><strong>${vnd(row.gross_profit_vnd)}</strong></td><td class="num">${pct(row.margin_pct)}</td>
       <td style="min-width:120px"><div class="bar-track"><div class="bar-fill" style="width:${(Math.max(0, row.revenue_vnd) / maxRev) * 100}%;background:var(--orange)"></div></div></td></tr>`).join("")}</tbody></table>`
       : `<p class="empty">Chưa có thu chi trong khoảng này.</p>`}
@@ -457,9 +457,9 @@ async function finCases(box) {
       <label class="small">Đến tháng <input type="month" id="fTo" value="${esc(to)}" /></label>
       <button class="secondary small" id="fApply">Xem</button><button class="ghost small" id="fCsv">Xuất CSV</button>
     </div>
-    ${rows.length ? `<table class="fin-table"><thead><tr><th>Hồ sơ</th><th>Bé / ba mẹ</th><th>Điểm đến</th><th class="num">Đã thu</th><th class="num">Chi phí</th><th class="num">HH/CK</th><th class="num">Lãi gộp</th><th class="num">Biên</th></tr></thead><tbody>${rows.map((x) =>
+    ${rows.length ? `<table class="fin-table"><thead><tr><th>Ca</th><th>Bé / ba mẹ</th><th>Điểm đến</th><th class="num">Đã thu</th><th class="num">Chi phí</th><th class="num">HH/CK</th><th class="num">Lãi gộp</th><th class="num">Biên</th></tr></thead><tbody>${rows.map((x) =>
       `<tr class="clickable" data-case="${esc(x.id)}"><td><strong>${esc(x.case_number)}</strong><br>${stageChip(x.current_stage)}</td><td>${esc(x.pet_name)}<br><span class="small muted">${esc(x.customer_name)}</span></td><td>${esc(x.destination || "")}</td><td class="num">${vnd(x.revenue_vnd)}</td><td class="num">${vnd(x.cost_vnd)}${x.cost_pending_vnd ? `<br><span class="small muted">chờ duyệt ${vnd(x.cost_pending_vnd)}</span>` : ""}</td><td class="num">${vnd(x.commission_vnd)}</td><td class="num ${x.gross_profit_vnd < 0 ? "neg" : ""}"><strong>${vnd(x.gross_profit_vnd)}</strong></td><td class="num">${pct(x.margin_pct)}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="empty">Chưa có hồ sơ phát sinh thu chi trong khoảng này.</p>`}
+      : `<p class="empty">Chưa có ca phát sinh thu chi trong khoảng này.</p>`}
   </div>`;
   bindRowLinks(box);
   $("fApply").addEventListener("click", () => { state.finFrom = $("fFrom").value; state.finTo = $("fTo").value; finCases(box).catch(showError); });
@@ -504,7 +504,7 @@ function dashboardV15Cards(x) {
         <div class="stat"><div class="label">Tỷ lệ phản hồi</div><div class="value">${s.response_rate != null ? `${s.response_rate}%` : "—"}</div></div>
         <div class="stat"><div class="label">Đánh giá Google</div><div class="value">${s.review_verified || 0}</div><div class="small muted">${s.review_claimed || 0} chờ xác minh</div></div>
       </div>
-      ${s.pending ? `<p class="small">${chip(`${s.pending} hồ sơ chưa gửi khảo sát`, "warn")}</p>` : ""}</div>`);
+      ${s.pending ? `<p class="small">${chip(`${s.pending} ca chưa gửi khảo sát`, "warn")}</p>` : ""}</div>`);
   }
   return cards;
 }
@@ -533,7 +533,7 @@ async function adminSurveys(box, filter) {
         <div class="stat"><div class="label">Bấm nút Google</div><div class="value">${s.review_clicks || 0}</div><div class="small muted">${s.review_verified || 0} đã xác minh</div></div>
       </div>
       <div class="row-actions">${[["", "Tất cả"], ["pending", "Chưa gửi"], ["sent", "Đã gửi"], ["responded", "Đã phản hồi"], ["claimed", "Đánh giá chờ xác minh"]].map(([k, l]) => `<button class="${k === f ? "primary" : "secondary"} small" data-svf="${k}">${esc(l)}</button>`).join("")}</div>
-      ${list.data.length ? `<table><thead><tr><th>Hồ sơ</th><th>Bé / ba mẹ</th><th>Trạng thái</th><th>Điểm</th><th>Góp ý</th><th>Đánh giá Google</th></tr></thead><tbody>${list.data.map((r) =>
+      ${list.data.length ? `<table><thead><tr><th>Ca</th><th>Bé / ba mẹ</th><th>Trạng thái</th><th>Điểm</th><th>Góp ý</th><th>Đánh giá Google</th></tr></thead><tbody>${list.data.map((r) =>
         `<tr class="clickable" data-case="${esc(r.case_id)}"><td><strong>${esc(r.case_number)}</strong><br><span class="small muted">${esc(r.sales_name || "")}</span></td><td>${esc(r.pet_name)}<br><span class="small muted">${esc(r.customer_name)}</span></td>
         <td>${chip(L15.srvSt[r.status], L15.srvCls[r.status])}<br><span class="small muted">${r.responded_at ? dt(r.responded_at) : r.sent_at ? `gửi ${dt(r.sent_at)}` : `tạo ${dt(r.created_at)}`}</span></td>
         <td>${r.rating ? `<strong>${esc(r.rating)}/5</strong>` : "—"}${r.nps != null ? `<br><span class="small muted">NPS ${esc(r.nps)}</span>` : ""}</td><td class="small">${esc((r.comment || "").slice(0, 160))}</td>

@@ -162,7 +162,7 @@ tickets.post("/", async (c) => {
   }
   if (caseId) {
     const cse = await first<{ customer_id: string; pet_id: string }>(c.env.DB, "SELECT customer_id, pet_id FROM cases WHERE id = ?", caseId);
-    if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+    if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
     customerId = cse.customer_id;
     petId = petId || cse.pet_id;
   } else if (petId) {
@@ -170,7 +170,7 @@ tickets.post("/", async (c) => {
     if (!pet) return c.json({ ok: false, error: "Không tìm thấy thú cưng" }, 404);
     customerId = pet.customer_id;
   } else {
-    return c.json({ ok: false, error: "Ticket cần gắn với một hồ sơ hoặc một bé" }, 400);
+    return c.json({ ok: false, error: "Phản ánh cần gắn với một ca hoặc một bé" }, 400);
   }
   let dueDate: string | null;
   try {

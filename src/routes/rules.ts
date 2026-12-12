@@ -276,14 +276,14 @@ checklistAdmin.post("/reorder", requirePerm("rules.manage"), async (c) => {
   return c.json({ ok: true, data: { ids } });
 });
 
-/* ------------------------------------------------------------- Checklist + quy tắc của hồ sơ */
+/* ------------------------------------------------------------- Checklist + quy tắc của ca */
 export const caseChecklist = new Hono<AppEnv>();
 
 async function caseForUser(c: { env: Env; get: (k: "user") => AppUser }, id: string): Promise<Record<string, unknown>> {
   const user = c.get("user");
   if (isPartner(user)) throw Object.assign(new Error("Không có quyền"), { status: 403 });
   const row = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
-  if (!row) throw Object.assign(new Error("Không tìm thấy hồ sơ"), { status: 404 });
+  if (!row) throw Object.assign(new Error("Không tìm thấy ca"), { status: 404 });
   return row;
 }
 
@@ -334,7 +334,7 @@ caseChecklist.get("/:id/checklist/request-message", requirePerm("checklist.edit"
   const id = c.req.param("id");
   await caseForUser(c, id);
   const data = await buildRequestMessage(c.env.DB, id);
-  if (!data) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!data) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   return c.json({ ok: true, data });
 });
 
@@ -343,7 +343,7 @@ caseChecklist.get("/:id/checklist/template-target", async (c) => {
   const id = c.req.param("id");
   await caseForUser(c, id);
   const target = await caseTemplateTarget(c.env.DB, id);
-  if (!target) return c.json({ ok: false, error: "Không thấy hồ sơ" }, 404);
+  if (!target) return c.json({ ok: false, error: "Không thấy ca" }, 404);
   return c.json({ ok: true, data: target });
 });
 

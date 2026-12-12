@@ -16,7 +16,7 @@ type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
  * v1.47 "Hôm nay của tôi": việc quá hạn, đến hạn hôm nay, ca sắp bay 14 ngày, lead chờ nhận.
  * "Hạn" = việc nội bộ (todos.due_date), mốc chưa xong (case_milestones.planned_date),
  * việc trong ca (tasks.due_at) và phản ánh đang mở (tickets.due_date, khi có quyền xem phản ánh).
- * Phạm vi "của tôi" giống Việc của tôi: ca tôi phụ trách (Sales / Hồ sơ / Vận hành / phụ trách chính)
+ * Phạm vi "của tôi" giống Việc của tôi: ca tôi phụ trách (Sales / Giấy tờ / Vận hành / phụ trách chính)
  * hoặc mục giao thẳng cho tôi. Admin bật "Xem cả nhóm" (scope=team) để xem toàn bộ.
  */
 export const today = new Hono<AppEnv>();
@@ -145,7 +145,7 @@ async function feed(db: D1Database, user: AppUser, team: boolean, t: string, hor
     const due = String(it.due || "").slice(0, 10);
     it.due = due;
     it.days_overdue = due < t ? dayDiff(t, due) : 0;
-    // Xong / Dời: việc nội bộ (mọi nhân viên), mốc và việc trong ca (cần quyền sửa hồ sơ).
+    // Xong / Dời: việc nội bộ (mọi nhân viên), mốc và việc trong ca (cần quyền sửa ca).
     // Mốc "Ngày bay" không dời ở đây vì sẽ đổi ngày bay của ca. Phản ánh: mở phản ánh để xử lý.
     it.can_done = it.kind === "todo" || ((it.kind === "milestone" || it.kind === "task") && write);
     it.can_snooze = it.kind === "todo" || (it.kind === "task" && write) || (it.kind === "milestone" && write && it.milestone_key !== "flight");
@@ -290,7 +290,7 @@ function permFor(user: AppUser, kind: string): string | null {
   if (!staffOnly(user)) return "Chỉ nhân viên Petvisa thao tác được";
   if (kind === "todo") return null;
   if ((kind === "milestone" || kind === "task") && hasPerm(user, "records.edit")) return null;
-  if (kind === "milestone" || kind === "task") return "Tài khoản này không được sửa hồ sơ";
+  if (kind === "milestone" || kind === "task") return "Tài khoản này không được sửa ca";
   return "Loại mục không hỗ trợ";
 }
 const KIND_VI: Record<string, string> = { todo: "việc", milestone: "mốc", task: "việc trong ca" };
@@ -356,7 +356,7 @@ today.post("/snooze", async (c) => {
 /** Nhận lead một chạm. Ca: dùng claimCase (cập nhật có điều kiện). Khách: chỉ gán khi chưa có phụ trách. */
 today.post("/claim", async (c) => {
   const user = c.get("user");
-  if (!staffOnly(user) || !canClaimLead(user)) return c.json({ ok: false, error: "Chỉ Sales, Hồ sơ hoặc Admin nhận được lead" }, 403);
+  if (!staffOnly(user) || !canClaimLead(user)) return c.json({ ok: false, error: "Chỉ Sales, Giấy tờ hoặc Admin nhận được lead" }, 403);
   const body = await c.req.json<{ case_id?: string; customer_id?: string }>().catch(() => ({} as { case_id?: string; customer_id?: string }));
   const db = c.env.DB;
   const name = user.name || user.email;

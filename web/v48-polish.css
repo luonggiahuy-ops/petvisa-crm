@@ -110,3 +110,15 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 
 /* v1.83: báo giá nhanh khác báo giá PDF đã phát hành */
 .pvo-qwarn { margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #8a5300; border: 1px solid #f3d29b; line-height: 1.45; }
+
+/* v1.84: bong bóng chú thích khi giữ ngón tay trên icon */
+.pv-tip { position: fixed; z-index: 4000; max-width: min(300px, calc(100vw - 16px)); padding: 8px 12px; border-radius: 10px; background: #3b2516; color: #fff; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); pointer-events: none; animation: pvTipIn .12s ease-out; }
+@keyframes pvTipIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pv-tip-hint { margin: 2px 4px 6px; font-size: 12px; line-height: 1.45; color: var(--muted, #8f7f70); }
+.pv-tip-hint b { color: #c2410c; }
+.pv-tip-hint .is-part { color: #e8915a; font-weight: 700; }
+.pv-tip-hint .is-none { color: #c9b8a8; font-weight: 700; }
+.pv-tip-hint .is-alert { color: #c62828; font-weight: 700; }
+.pvd-tabs, .pvk-tabbar, .pv-pet-icons, .pvx-card { -webkit-touch-callout: none; }
+.pvd-tabbar { flex-wrap: wrap; }
+.pvd-tabbar > .pv-tip-hint { flex: 0 0 100%; order: 9; margin: 2px 2px 0; }

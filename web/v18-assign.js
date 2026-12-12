@@ -111,7 +111,7 @@ function pvRenderCaseOwners(c) {
     <div class="pva-people">
       <span class="pva-p pva-primary"><small>Phụ trách chính</small>${prim}</span>
       <span class="pva-p"><small>Sales</small>${pvPerson(c.owner_sales_id, c.owner_sales_name)}</span>
-      <span class="pva-p"><small>Hồ sơ</small>${pvPerson(c.owner_document_id, c.owner_document_name)}</span>
+      <span class="pva-p"><small>Giấy tờ</small>${pvPerson(c.owner_document_id, c.owner_document_name)}</span>
       <span class="pva-p"><small>Vận hành</small>${pvPerson(c.owner_operation_id, c.owner_operation_name)}</span>
     </div>`;
   const anchor = body.querySelector(".pvn-box") || null;
@@ -132,10 +132,10 @@ function pvOpenCaseAssign(c) {
   openModal(`Phụ trách · ${esc(c.case_number || "")}`, `<form id="fPvaCase" class="form-grid">
       ${primField}
       <label class="full">Sales phụ trách ca<select name="owner_sales_id" ${locked ? "disabled" : ""}>${pvOwnerOptions("sales", c.owner_sales_id || "")}</select></label>
-      <label class="full">Phụ trách hồ sơ (giấy tờ)<select name="owner_document_id">${pvOwnerOptions("document_staff", c.owner_document_id || "")}</select></label>
+      <label class="full">Phụ trách giấy tờ<select name="owner_document_id">${pvOwnerOptions("document_staff", c.owner_document_id || "")}</select></label>
       <label class="full">Vận hành<select name="owner_operation_id" ${locked ? "disabled" : ""}>${pvOwnerOptions("operation", c.owner_operation_id || "")}</select></label>
       ${locked ? `<p class="small muted full">Ca đã hoàn tất, Sales / Vận hành và nguồn chia HH đã khóa.</p>` : ""}
-      <p class="small muted full">Người phụ trách chính và người được giao Sales, Hồ sơ, Vận hành đều thấy ca trong "Việc của tôi". Chỉ Admin đổi phụ trách chính. Thay đổi được ghi vào nhật ký.</p>
+      <p class="small muted full">Người phụ trách chính và người được giao Sales, Giấy tờ, Vận hành đều thấy ca trong "Việc của tôi". Chỉ Admin đổi phụ trách chính. Thay đổi được ghi vào nhật ký.</p>
       <div class="full row-actions"><button class="primary" type="submit">Lưu</button></div></form>`);
   $("fPvaCase").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -201,7 +201,7 @@ function pvBulkAssign(kind, ids, done) {
   openModal(`Gán phụ trách cho ${ids.length} ${isCase ? "ca" : "khách"}`, `<form id="fPvaBulk" class="form-grid">
       ${isCase
         ? `<label class="full">Sales phụ trách ca<select name="owner_sales_id">${pvOwnerOptions("sales", "", { keep: true })}</select></label>
-           <label class="full">Phụ trách hồ sơ (giấy tờ)<select name="owner_document_id">${pvOwnerOptions("document_staff", "", { keep: true })}</select></label>`
+           <label class="full">Phụ trách giấy tờ<select name="owner_document_id">${pvOwnerOptions("document_staff", "", { keep: true })}</select></label>`
         : `<label class="full">Nhân viên phụ trách khách<select name="owner_user_id">${pvOwnerOptions("sales", "", { keep: true })}</select></label>`}
       <p class="small muted full">${pvIsAdmin() ? "Áp dụng cho mọi mục đã chọn." : "Chỉ áp dụng cho mục bạn phụ trách hoặc chưa giao; mục khác sẽ được bỏ qua."} Thay đổi được ghi vào nhật ký.</p>
       <div class="full row-actions"><button class="primary" type="submit">Gán</button></div></form>`);

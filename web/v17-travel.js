@@ -61,7 +61,7 @@ function mountCustomerTravel(c, reopen) {
             <strong>${esc(s.origin || "?")} → ${esc(s.destination || "?")}</strong>
             ${s.owner_ticket_status ? chip(LTravel.tix[s.owner_ticket_status] || s.owner_ticket_status, LTravel.tixCls[s.owner_ticket_status] || "") : ""}
           </div>
-          <p class="small muted" style="margin:4px 0 8px">${esc(s.airline_code || "")}${esc(s.flight_number || "")} · ${d(s.depart_date)}${s.depart_time ? " " + esc(s.depart_time) : ""} · hồ sơ ${esc(s.case_number || "")}${s.pet_name ? " · bé " + esc(s.pet_name) : ""}</p>
+          <p class="small muted" style="margin:4px 0 8px">${esc(s.airline_code || "")}${esc(s.flight_number || "")} · ${d(s.depart_date)}${s.depart_time ? " " + esc(s.depart_time) : ""} · ca ${esc(s.case_number || "")}${s.pet_name ? " · bé " + esc(s.pet_name) : ""}</p>
           <dl class="travel-kv">
             ${s.owner_pnr ? `<dt>PNR</dt><dd>${esc(s.owner_pnr)}</dd>` : ""}
             ${s.owner_eticket ? `<dt>Số vé</dt><dd>${esc(s.owner_eticket)}</dd>` : ""}
@@ -75,7 +75,7 @@ function mountCustomerTravel(c, reopen) {
             ${canEditFlights ? `<button type="button" class="crm-icon-btn pvc-ico-btn" data-custsegedit="${esc(s.case_id)}" data-sid="${esc(s.id)}" title="Sửa vé" aria-label="Sửa vé">${typeof ico === "function" ? ico("pencil", 16) : "Sửa"}</button>` : ""}
           </div>
         </article>`).join("")}</div>`
-    : `<p class="empty">Chưa có vé máy bay của ba mẹ trên hồ sơ.</p>`;
+    : `<p class="empty">Chưa có vé máy bay của ba mẹ trên ca.</p>`;
 
   const showPsp = canViewPsp && (passports.length || canEditPsp);
   const showFlights = canViewFlights && flights.length;
@@ -90,7 +90,7 @@ function mountCustomerTravel(c, reopen) {
     ${showFlights ? `<section class="travel-sec pvc-sec" id="secOwnerFlights">
       <div class="travel-head pvc-sec-head"><h3>Vé máy bay ba mẹ</h3></div>
       ${flCards}
-      <p class="small muted">Vé máy bay gắn với từng chặng bay của hồ sơ (cùng chỗ PETC/AVIH của bé). Thêm hoặc sửa từ trang hồ sơ.</p>
+      <p class="small muted">Vé máy bay gắn với từng chặng bay của ca (cùng chỗ PETC/AVIH của bé). Thêm hoặc sửa từ trang ca.</p>
     </section>` : ""}`;
   const petsSec = body.querySelector("#pvcPets");
   const infoSec = body.querySelector("#pvcInfo");
@@ -106,7 +106,7 @@ function mountCustomerTravel(c, reopen) {
     openPassportForm(c, passports.find((p) => p.id === b.dataset.pspedit), reopen);
   }));
   body.querySelectorAll("[data-pspdel]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Xóa hộ chiếu này khỏi hồ sơ khách?")) return;
+    if (!confirm("Xóa hộ chiếu này khỏi trang khách?")) return;
     try {
       await api(`/api/customers/${c.id}/passports/${b.dataset.pspdel}`, { method: "DELETE" });
       toast("Đã xóa hộ chiếu");

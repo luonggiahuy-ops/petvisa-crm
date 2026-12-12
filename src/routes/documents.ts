@@ -16,7 +16,7 @@ documents.get("/", async (c) => {
   if (!caseId) return c.json({ ok: false, error: "Thiếu case_id" }, 400);
   const user = c.get("user");
   const cse = await first<{ customer_id: string }>(c.env.DB, "SELECT customer_id FROM cases WHERE id = ?", caseId);
-  if (!cse) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cse) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const allowed = await referredCustomerIds(c.env.DB, user);
   try { assertViewerCanAccess(cse.customer_id, allowed); } catch (err) {
     return c.json({ ok: false, error: (err as Error).message }, 404);
@@ -93,7 +93,7 @@ documents.post("/", requirePerm("documents.upload"), async (c) => {
     "SELECT id, pet_id FROM cases WHERE id = ?",
     caseId,
   );
-  if (!caseRow) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!caseRow) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (!petId) petId = caseRow.pet_id;
 
   const id = newId("doc");

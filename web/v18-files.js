@@ -176,7 +176,7 @@
   }
   window.openQuickUpload = openQuickUpload;
 
-  /* ---------- Tệp của khách trong hồ sơ khách ---------- */
+  /* ---------- Tệp của khách trong trang khách ---------- */
   const origCust = openCustomer;
   openCustomer = async function (id) {
     await origCust(id);

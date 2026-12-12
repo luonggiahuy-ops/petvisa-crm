@@ -215,7 +215,7 @@
     body.innerHTML = mode === "new-dm"
       ? `<div class="pvc-pick">${staff.map((u) => `<button type="button" class="pvc-room" data-dm="${esc(u.id)}">${avatar(u.name)}<span class="pvc-room-main"><b>${esc(u.name)}</b><span class="pvc-room-last">${esc((L.role && L.role[u.role]) || u.role || "")}</span></span></button>`).join("") || `<p class="pvc-empty">Chưa có nhân viên khác.</p>`}</div>`
       : `<div class="pvc-group-form">
-          <label>Tên nhóm<input type="text" id="pvcGroupName" maxlength="80" placeholder="Ví dụ: Nhóm Sales, Hồ sơ châu Âu" /></label>
+          <label>Tên nhóm<input type="text" id="pvcGroupName" maxlength="80" placeholder="Ví dụ: Nhóm Sales, Giấy tờ châu Âu" /></label>
           <div class="pvc-pick">${staff.map((u) => `<label class="pvc-check">${avatar(u.name)}<span>${esc(u.name)}</span><input type="checkbox" value="${esc(u.id)}" /></label>`).join("")}</div>
           <button type="button" class="primary" data-act="create-group">Tạo nhóm</button>
         </div>`;

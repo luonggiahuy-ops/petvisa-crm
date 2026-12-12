@@ -148,7 +148,7 @@
   }
   /* Chuyển giai đoạn ngay + thông báo có nút Hoàn tác (thay cho hộp hỏi lại) */
   async function quickTransition(r, to, isUndo) {
-    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
+    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn ca"); return; }
     const from = r.stage || r.current_stage;
     try {
       const tr = await post(`/api/cases/${r.id}/transition`, { to_stage: to });
@@ -201,7 +201,7 @@
     return `<span class="pvl-ownertxt">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
   }
   /* v1.63: người chăm sóc ca = các hình tròn nhỏ chồng nhau cạnh tên khách, mỗi người 1 màu cố định.
-     Thứ tự: phụ trách chính, Sales, Hồ sơ, Vận hành (bỏ trùng). Admin bấm để giao / đổi phụ trách chính. */
+     Thứ tự: phụ trách chính, Sales, Giấy tờ, Vận hành (bỏ trùng). Admin bấm để giao / đổi phụ trách chính. */
   function staffOf(r) {
     const out = [];
     const add = (id, name, role) => {
@@ -212,7 +212,7 @@
     };
     add(r.primary_owner_id, r.primary_owner_name, "phụ trách chính");
     add(r.owner_sales_id, r.owner_sales_name, "Sales");
-    add(r.owner_document_id, r.owner_document_name, "Hồ sơ");
+    add(r.owner_document_id, r.owner_document_name, "Giấy tờ");
     add(r.owner_operation_id, r.owner_operation_name, "Vận hành");
     return out;
   }
@@ -369,7 +369,7 @@
   function goNextStage(r) {
     const fwd = suggestStages(r.stage || r.current_stage)[0];
     if (!fwd) { openStageQuick(r); return; }
-    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
+    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn ca"); return; }
     quickTransition(r, fwd);
   }
 
@@ -1124,7 +1124,7 @@
 
   /* ---------- chuyển giai đoạn nhanh ---------- */
   function openStageQuick(r) {
-    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
+    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn ca"); return; }
     const cur = r.stage || r.current_stage;
     const nexts = suggestStages(cur);
     if (!nexts.length) { toast("Ca này không chuyển tiếp được từ màn danh sách"); return; }

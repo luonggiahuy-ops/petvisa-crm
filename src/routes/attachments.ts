@@ -30,13 +30,13 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   if (checklistItemId) {
     const it = await first<{ case_id: string }>(db, "SELECT case_id FROM case_checklist_items WHERE id = ?", checklistItemId);
     if (!it) throw httpError(404, "Không tìm thấy mục checklist");
-    if (caseId && caseId !== it.case_id) throw httpError(400, "Mục checklist không thuộc hồ sơ này");
+    if (caseId && caseId !== it.case_id) throw httpError(400, "Mục checklist không thuộc ca này");
     caseId = it.case_id;
   }
   if (documentId) {
     const doc = await first<{ case_id: string; pet_id: string | null }>(db, "SELECT case_id, pet_id FROM documents WHERE id = ?", documentId);
     if (!doc) throw httpError(404, "Không tìm thấy mục tài liệu");
-    if (caseId && caseId !== doc.case_id) throw httpError(400, "Mục tài liệu không thuộc hồ sơ này");
+    if (caseId && caseId !== doc.case_id) throw httpError(400, "Mục tài liệu không thuộc ca này");
     caseId = doc.case_id;
     petId = petId || doc.pet_id;
   }
@@ -52,8 +52,8 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
   }
   if (caseId) {
     const cs = await first<{ customer_id: string; pet_id: string }>(db, "SELECT customer_id, pet_id FROM cases WHERE id = ?", caseId);
-    if (!cs) throw httpError(404, "Không tìm thấy hồ sơ");
-    if (petId && petId !== cs.pet_id) throw httpError(400, "Bé không thuộc hồ sơ này");
+    if (!cs) throw httpError(404, "Không tìm thấy ca");
+    if (petId && petId !== cs.pet_id) throw httpError(400, "Bé không thuộc ca này");
     petId = petId || cs.pet_id;
     assertViewerCanAccessAny([cs.customer_id], allowed);
   } else if (petId) {
@@ -290,7 +290,7 @@ attachments.post("/", requirePerm("documents.upload"), async (c) => {
   await markChecklistReceived(c.env.DB, user, rec.checklist_item_id);
   await writeAudit(c.env.DB, {
     user, action: "link", entityType: "attachment", entityId: id, caseId: rec.case_id,
-    summary: `Gắn link hồ sơ: ${label}`, after: rec, request: c.req.raw,
+    summary: `Gắn link ca: ${label}`, after: rec, request: c.req.raw,
   });
   return c.json({ ok: true, data: rec }, 201);
 });

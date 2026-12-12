@@ -34,7 +34,7 @@ function flowOf(c) { return (c && c.stage_flow) || null; }
     if (!flow) return "";
     const parts = flow.stages.map((s, i) => btnHtml(s, flow, i, flow.stages.length));
     return `<div class="pv-stagebar-inner${flow.locked ? " is-locked-inner" : ""}">
-      <div class="pv-stg-row" role="list" aria-label="Giai đoạn hồ sơ">${parts.join("")}</div>
+      <div class="pv-stg-row" role="list" aria-label="Giai đoạn ca">${parts.join("")}</div>
       ${reasonLine(flow)}
     </div>`;
   }

@@ -313,7 +313,7 @@ const FORM_IDS: Record<string, { code: FormSourceCode; label: string }> = {
   x55epv: { code: "tally_checklist", label: "Tally checklist" },
 };
 
-/** MeZzyE = form tiếng Việt, pexZzZ = form tiếng Anh, X55EpV = form "Nhận checklist hồ sơ". Form khác → tally_other. */
+/** MeZzyE = form tiếng Việt, pexZzZ = form tiếng Anh, X55EpV = form "Nhận checklist ca". Form khác → tally_other. */
 export function formSource(formId?: string | null, formName?: string | null): FormSource {
   const id = String(formId || "").trim();
   const known = FORM_IDS[id.toLowerCase()];

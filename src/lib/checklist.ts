@@ -35,7 +35,7 @@ function modeMatches(travelModes: unknown, caseMode: string | null | undefined):
 export type InstantiateResult = { created: number; labels: string[] };
 
 /**
- * Sinh / bổ sung checklist cho hồ sơ từ mẫu điểm đến.
+ * Sinh / bổ sung checklist cho ca từ mẫu điểm đến.
  * Chỉ THÊM mục chưa có (cùng item_key); không xóa, không ghi đè mục đã nhận / đã kiểm tra.
  */
 
@@ -213,7 +213,7 @@ export async function checklistGaps(db: D1Database, caseId: string): Promise<Che
   );
 }
 
-/** Tóm tắt checklist cho danh sách hồ sơ. */
+/** Tóm tắt checklist cho danh sách ca. */
 export async function checklistSummaries(db: D1Database, caseIds: string[]): Promise<Record<string, { total: number; required_open: number; customer_missing: number }>> {
   const out: Record<string, { total: number; required_open: number; customer_missing: number }> = {};
   if (!caseIds.length) return out;

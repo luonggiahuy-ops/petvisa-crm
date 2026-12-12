@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.49 · Bé là một mục riêng:
    - Tab "Bé": tìm theo tên bé, chip, tên / SĐT ba mẹ; thẻ có ảnh, chủ, ca gần nhất. Bấm vào mở trang bé.
-   - Trang bé: ảnh đại diện (thêm / đổi ảnh, tự thu nhỏ trước khi tải lên), gọi / Zalo chủ chính, mở ca hiện tại.
+   - Trang bé: ảnh đại diện (thêm / đổi ảnh, tự thu nhỏ trước khi tải lên), gọi / Zalo ba mẹ chính, mở ca hiện tại.
    Ảnh lưu như một tệp của bé, nhãn "Ảnh đại diện bé" (không cần migration). */
 (function () {
   "use strict";
@@ -39,7 +39,7 @@
          [ảnh]  Mochi ♀  🐱 Anh lông ngắn            BE-0053
                 👤 Ngô Thị Smoke · 0900…          [📞][💬]
                 ─────────────────────────────────────────
-                [Lead / tiếp nhận]  BG261212-65 · Liên minh… · bay 22/12 */
+                [Tiếp nhận]  BG261212-65 · Liên minh… · bay 22/12 */
     const t = tel(p.customer_phone);
     const z = zalo(p.customer_phone, p.customer_zalo_id);
     const info = { customer_id: p.customer_id, customer_name: p.customer_name, case_id: p.last_case_id || "", case_number: (p.last_case && p.last_case.case_number) || "", phone: p.customer_phone };
@@ -60,7 +60,7 @@
       <div class="pvp-main">
         <div class="pvp-l1"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong>${sex}<span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span>${pid}</div>
         <div class="pvp-l2"><span class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</span>
-          <span class="pvp-acts2">${t ? `<a class="pvp-mini" href="${e(t)}" data-direct ${ca} aria-label="Gọi ${e(p.customer_name || "")}" title="Gọi chủ">${icon("phone", 15)}</a>` : ""}${z ? `<a class="pvp-mini" href="${e(z)}" target="_blank" rel="noopener" data-direct ${za} aria-label="Zalo ${e(p.customer_name || "")}" title="Zalo chủ">${icon("message", 15)}</a>` : ""}</span></div>
+          <span class="pvp-acts2">${t ? `<a class="pvp-mini" href="${e(t)}" data-direct ${ca} aria-label="Gọi ${e(p.customer_name || "")}" title="Gọi ba mẹ">${icon("phone", 15)}</a>` : ""}${z ? `<a class="pvp-mini" href="${e(z)}" target="_blank" rel="noopener" data-direct ${za} aria-label="Zalo ${e(p.customer_name || "")}" title="Zalo ba mẹ">${icon("message", 15)}</a>` : ""}</span></div>
         <div class="pvp-case">${caseRow}</div>
       </div>
     </article>`;

@@ -40,7 +40,7 @@
         }
         if (act === "case") {
           const r = await (typeof pvPostCase === "function" ? pvPostCase : (b) => post("/api/cases", b))({ customer_id: opts.customerId, pet_id: p.id, destination_id: opts.destinationId });
-          closeModal(); toast(`Đã mở hồ sơ ${r.data.case_number} cho ${pvbe(p.name)}`); refresh();
+          closeModal(); toast(`Đã mở ca ${r.data.case_number} cho ${pvbe(p.name)}`); refresh();
           openCase(r.data.id).catch(showError);
         }
         if (act === "force" && opts.onForce) opts.onForce();
@@ -63,14 +63,14 @@
   /* ---------- Thêm / sửa bé: kiểm trùng ---------- */
   openPetForm = function (p) {
     const editing = Boolean(p.id);
-    openModal(editing ? `Sửa thông tin ${pvbe(p.name)}` : "+ Pet", `
+    openModal(editing ? `Sửa thông tin ${pvbe(p.name)}` : "+ Bé", `
       <form id="fPet" class="form-grid">
         <div class="full" id="petDupSlot"></div>
         ${petFields(p)}
         <label>Ngày cấy chip<input type="date" name="microchip_date" value="${esc(p.microchip_date || "")}" /></label>
         <label class="full">Ghi chú<textarea name="notes">${esc(p.notes || "")}</textarea></label>
-        ${editing ? "" : `<p class="full small muted">Bé đã có trong hệ thống (ví dụ bé của vợ / chồng)? Bấm + Pet trong hồ sơ khách, chọn Không, để không tạo trùng.</p>`}
-        <div class="full row-actions"><button class="primary" type="submit">${editing ? "Lưu" : "+ Pet"}</button></div>
+        ${editing ? "" : `<p class="full small muted">Bé đã có trong hệ thống (ví dụ bé của vợ / chồng)? Bấm + Bé trong trang khách, chọn Không, để không tạo trùng.</p>`}
+        <div class="full row-actions"><button class="primary" type="submit">${editing ? "Lưu" : "+ Bé"}</button></div>
       </form>`);
     const form = $("fPet");
     const submit = async (force) => {
@@ -124,7 +124,7 @@
       <div class="cpet-other">
         <h4>Link Pet của ba mẹ khác</h4>
         <p class="small muted" style="margin:0 0 6px">Ví dụ bé đứng tên vợ / chồng. Ba mẹ của ca sẽ được thêm làm đồng chủ của bé; không tạo bé mới. Mỗi ca có một bé; bé có thể có nhiều ca.</p>
-        <div class="toolbar"><input class="grow" id="cpetQ" placeholder="Tên bé, số microchip, tên / SĐT chủ" /><button class="secondary" id="cpetFind" type="button">Tìm</button></div>
+        <div class="toolbar"><input class="grow" id="cpetQ" placeholder="Tên bé, số microchip, tên / SĐT ba mẹ" /><button class="secondary" id="cpetFind" type="button">Tìm</button></div>
         <div id="cpetResults"></div>
       </div>
       <p class="small muted">Đổi bé không xóa giấy tờ đã có trong ca. Nếu bé khác loài, hệ thống sẽ hỏi cập nhật checklist theo loài.</p>`);

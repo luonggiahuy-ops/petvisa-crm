@@ -469,10 +469,10 @@
   function quickOwner(r) {
     const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
     openModal(`${sn.prefix ? sn.prefix + " " : ""}${sn.name}`, `<div class="pvq" id="pvqBox"></div>`);
-    /* v1.68: bấm tên khách trên đầu bảng → mở hồ sơ khách */
+    /* v1.68: bấm tên khách trên đầu bảng → mở trang khách */
     const mt = $("modalTitle");
     if (mt && r.customer_id) {
-      mt.innerHTML = `<button type="button" class="pvq-titlelink" title="Mở hồ sơ khách">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)} ${ico("chevron-right", 18)}</button>`;
+      mt.innerHTML = `<button type="button" class="pvq-titlelink" title="Mở trang khách">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)} ${ico("chevron-right", 18)}</button>`;
       mt.querySelector("button").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
     }
     const paint = () => {
@@ -509,7 +509,7 @@
         </ul>
         <div class="row-actions pvq-acts">
           <button type="button" class="secondary" id="pvqOpenCase">Mở ca</button>
-          <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ khách</button>
+          <button type="button" class="primary" id="pvqOpenFull">Mở trang khách</button>
         </div>`;
       bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
       bindUp(box, r, () => { paint(); relist(); });

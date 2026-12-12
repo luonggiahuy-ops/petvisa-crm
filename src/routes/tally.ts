@@ -313,7 +313,7 @@ tally.post("/submissions/:id/reprocess", async (c) => {
   if (!found) return c.json({ ok: false, error: "Không tìm thấy bài nộp" }, 404);
   const body = await c.req.json<{ customer_id?: string; destination_id?: string; create_case?: boolean }>().catch(() => ({} as Record<string, never>));
   if (body.customer_id || body.destination_id || body.create_case) {
-    if (!hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Cần quyền sửa khách / hồ sơ" }, 403);
+    if (!hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Cần quyền sửa khách / ca" }, 403);
   }
   if (body.destination_id) {
     const d = await first(c.env.DB, "SELECT id FROM destination_templates WHERE id = ?", body.destination_id);
@@ -333,14 +333,14 @@ tally.post("/submissions/:id/reprocess", async (c) => {
   return c.json({ ok: true, data: await loadSubmission(c, id) });
 });
 
-/** Gắn bài nộp vào một hồ sơ có sẵn. */
+/** Gắn bài nộp vào một ca có sẵn. */
 tally.post("/submissions/:id/link-case", async (c) => {
   const user = c.get("user");
-  if (!hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Cần quyền sửa hồ sơ" }, 403);
+  if (!hasPerm(user, "records.edit")) return c.json({ ok: false, error: "Cần quyền sửa ca" }, 403);
   const id = c.req.param("id");
   const body = await c.req.json<{ case_id?: string }>().catch(() => ({} as { case_id?: string }));
   const cs = await first<{ id: string; customer_id: string; pet_id: string }>(c.env.DB, "SELECT id, customer_id, pet_id FROM cases WHERE id = ?", body.case_id || "");
-  if (!cs) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cs) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   const sub = await first(c.env.DB, "SELECT id FROM tally_submissions WHERE id = ?", id);
   if (!sub) return c.json({ ok: false, error: "Không tìm thấy bài nộp" }, 404);
   await run(

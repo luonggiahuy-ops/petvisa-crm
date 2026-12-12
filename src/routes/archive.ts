@@ -35,7 +35,7 @@ archiveCases.post("/:id/archive", async (c) => {
   const cs = await first<{ id: string; case_number: string; owner_sales_id: string | null; archived_at: string | null; customer_id: string }>(
     c.env.DB, "SELECT id, case_number, owner_sales_id, archived_at, customer_id FROM cases WHERE id = ?", id,
   );
-  if (!cs) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cs) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (!canArchive(user, cs.owner_sales_id)) return c.json({ ok: false, error: DENY }, 403);
   if (cs.archived_at) return c.json({ ok: false, error: "Ca đã được ẩn" }, 400);
   const body = await c.req.json<Record<string, unknown>>().catch(() => ({} as Record<string, unknown>));
@@ -52,7 +52,7 @@ archiveCases.post("/:id/restore", async (c) => {
   const cs = await first<{ id: string; case_number: string; owner_sales_id: string | null; archived_at: string | null; archive_reason: string | null; customer_id: string }>(
     c.env.DB, "SELECT id, case_number, owner_sales_id, archived_at, archive_reason, customer_id FROM cases WHERE id = ?", id,
   );
-  if (!cs) return c.json({ ok: false, error: "Không tìm thấy hồ sơ" }, 404);
+  if (!cs) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (!canArchive(user, cs.owner_sales_id)) return c.json({ ok: false, error: DENY }, 403);
   if (!cs.archived_at) return c.json({ ok: false, error: "Ca chưa được ẩn" }, 400);
   const cust = await first<{ archived_at: string | null }>(c.env.DB, "SELECT archived_at FROM customers WHERE id = ?", cs.customer_id);

@@ -19,7 +19,7 @@ const httpErr = (status: number, m: string) => Object.assign(new Error(m), { sta
 async function internalCase(db: D1Database, user: AppUser, id: string): Promise<Record<string, unknown>> {
   if (user.role === "viewer" && user.user_kind === "partner") throw httpErr(403, "Không có quyền");
   const row = await first<Record<string, unknown>>(db, "SELECT id, case_number, currency FROM cases WHERE id = ?", id);
-  if (!row) throw httpErr(404, "Không tìm thấy hồ sơ");
+  if (!row) throw httpErr(404, "Không tìm thấy ca");
   return row;
 }
 
@@ -90,7 +90,7 @@ async function putReceipt(env: Env, user: AppUser, caseId: string, costId: strin
   return { receipt_r2_key: key, receipt_file_name: file.name, receipt_content_type: mime, receipt_size: file.size };
 }
 
-/* ================================================================= Chi phí theo hồ sơ */
+/* ================================================================= Chi phí theo ca */
 export const caseCosts = new Hono<AppEnv>();
 
 caseCosts.get("/:id/costs", requirePerm("costs.view"), async (c) => {
@@ -474,7 +474,7 @@ finance.get("/report", requirePerm("finance.reports"), async (c) => {
   if (q.format === "csv") {
     const head = { month: "Tháng", destination: "Điểm đến", source: "Nguồn khách" }[group];
     const body = csv([
-      [head, "Số hồ sơ", "Doanh thu (VND)", "Chi phí (VND)", "HH/CK (VND)", "CK phòng khám (VND)", "Lãi gộp (VND)", "Biên lãi (%)"],
+      [head, "Số ca", "Doanh thu (VND)", "Chi phí (VND)", "HH/CK (VND)", "CK phòng khám (VND)", "Lãi gộp (VND)", "Biên lãi (%)"],
       ...rep.rows.map((r) => [r.label, r.cases, r.revenue_vnd, r.cost_vnd, r.commission_vnd, r.clinic_ck_vnd, r.gross_profit_vnd, r.margin_pct]),
       ["Tổng", "", rep.total.revenue_vnd, rep.total.cost_vnd, rep.total.commission_vnd, rep.total.clinic_ck_vnd, rep.total.gross_profit_vnd, rep.total.margin_pct],
     ]);
@@ -490,7 +490,7 @@ finance.get("/cases", requirePerm("finance.reports"), async (c) => {
   const rows = await casesReport(c.env.DB, from, to);
   if (q.format === "csv") {
     const body = csv([
-      ["Mã hồ sơ", "Bé", "Khách", "Điểm đến", "Nguồn", "Giai đoạn", "Doanh thu (VND)", "Chi phí (VND)", "Chi phí chờ duyệt (VND)", "Ba mẹ tự trả (VND)", "HH/CK (VND)", "Lãi gộp (VND)", "Biên lãi (%)"],
+      ["Mã ca", "Bé", "Khách", "Điểm đến", "Nguồn", "Giai đoạn", "Doanh thu (VND)", "Chi phí (VND)", "Chi phí chờ duyệt (VND)", "Ba mẹ tự trả (VND)", "HH/CK (VND)", "Lãi gộp (VND)", "Biên lãi (%)"],
       ...rows.map((r) => [r.case_number, r.pet_name, r.customer_name, r.destination, SOURCE_LABELS[String(r.primary_source)] || r.primary_source, r.current_stage,
         r.revenue_vnd, r.cost_vnd, r.cost_pending_vnd, r.cost_customer_direct_vnd, r.commission_vnd, r.gross_profit_vnd, r.margin_pct] as (string | number | null)[]),
     ]);
