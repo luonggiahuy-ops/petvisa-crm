@@ -271,6 +271,13 @@ async function attachCardMeta(db: D1Database, rows: Record<string, unknown>[]): 
     r.route_from = origin || null;
     r.route_to = dest || null;
     r.round_trip = roundTrip ? 1 : 0;
+    // v1.58: mã sân bay (IATA) dưới cờ: sân bay đi, sân bay đến (chặng đầu tiên chạm nước đến)
+    const up = (v: unknown) => (v ? String(v).toUpperCase() : "");
+    r.route_from_iata = up(r.origin_airport) || up(list[0]?.origin) || null;
+    r.route_to_iata = up(r.destination_airport)
+      || up(list.find((g) => dest && c(g.destination) === dest)?.destination)
+      || up(roundTrip ? list[0]?.destination : list[list.length - 1]?.destination)
+      || null;
     const s = sal.get(String(r.customer_id || ""));
     r.customer_salutation = s === "mr" || s === "ms" ? s : guessSalutation(String(r.customer_name || ""));
   }
@@ -280,7 +287,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
   if (!rows.length) return;
   await ensurePetCodes(db); // v1.54
   const ids = [...new Set(rows.map((r) => String(r.id)))];
-  type PetRow = { case_id: string; pet_id: string; name: string; species: string | null; role: string; microchip_number: string | null; pet_code: string | null };
+  type PetRow = { case_id: string; pet_id: string; name: string; species: string | null; sex?: string | null; role: string; microchip_number: string | null; pet_code: string | null };
   const found: PetRow[] = [];
   const docs = new Map<string, { total: number; done: number }>();
   const reqItems = new Map<string, { k: string; p: string | null; s: string; l: string; d: number | null }[]>();
@@ -289,7 +296,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
     const ph = chunk.map(() => "?").join(",");
     const part = await all<PetRow>(
       db,
-      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, cp.role, p.microchip_number, p.pet_code
+      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, p.sex, cp.role, p.microchip_number, p.pet_code
        FROM case_pets cp
        JOIN pets p ON p.id = cp.pet_id
        WHERE cp.removed_at IS NULL AND cp.case_id IN (${ph})
@@ -297,7 +304,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
       ...chunk,
     ).catch(async () => (await all<PetRow>(
       db,
-      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, cp.role, p.microchip_number, NULL AS pet_code
+      `SELECT cp.case_id, p.id AS pet_id, p.name, p.species, p.sex, cp.role, p.microchip_number, NULL AS pet_code
        FROM case_pets cp JOIN pets p ON p.id = cp.pet_id
        WHERE cp.removed_at IS NULL AND cp.case_id IN (${ph})
        ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END, p.name`,
@@ -335,7 +342,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
   for (const p of found) {
     const list = byCase.get(p.case_id) || [];
     const dd = docs.get(`${p.case_id}|${p.pet_id}`) || (p.role === "primary" ? docs.get(`${p.case_id}|`) : undefined);
-    list.push({ id: p.pet_id, name: p.name, species: p.species, role: p.role, microchip_number: p.microchip_number, pet_code: p.pet_code,
+    list.push({ id: p.pet_id, name: p.name, species: p.species, sex: p.sex ?? null, role: p.role, microchip_number: p.microchip_number, pet_code: p.pet_code,
       docs_total: dd ? dd.total : null, docs_done: dd ? dd.done : null });
     byCase.set(p.case_id, list);
   }
