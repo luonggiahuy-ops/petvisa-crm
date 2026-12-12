@@ -77,7 +77,7 @@
       const chip = String(p.microchip_number || "").trim();
       const docs = p.docs_total ? `<span class="pv-tree-docs${Number(p.docs_done) >= Number(p.docs_total) ? " ok" : ""}" title="Giấy tờ đã có ${p.docs_done}/${p.docs_total}">📄 ${p.docs_done}/${p.docs_total}</span>` : "";
       return `<li class="pv-tree-pet"${opts.clickable && p.id ? ` data-pet="${escH(p.id)}" role="button" tabindex="0"` : ""}>
-        ${pvSpeciesIcon(p.species) || "🐾"} <b>${escH(p.name)}</b>${id ? ` <span class="pv-pid${chip ? " is-chip" : ""}" title="${chip ? "Số microchip" : "Mã tạm (chưa có chip)"}">${escH(id)}</span>` : ""}${docs}
+        ${pvSpeciesIcon(p.species) || "🐾"} <b>${escH(p.name)}</b>${id ? ` <span class="pv-pid${chip ? " is-chip" : ""}" title="${chip ? "Số microchip" : "Mã tạm (chưa có chip)"}">${escH(id)}</span>` : ""}${docs}${opts.caseRow && typeof root.pvReqPetHtml === "function" && (opts.caseRow.req_items || []).length ? ` ${root.pvReqPetHtml(opts.caseRow, p)}` : ""}
       </li>`;
     }).join("")}</ul>`;
   }

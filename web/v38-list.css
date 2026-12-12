@@ -227,3 +227,7 @@
 .pvq-petreq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 #rtTplWrap[hidden] { display: none !important; }
 .pvq-photo .pv-sp-ico { font-size: 34px; }
+.pvq-caseicons { display: block; margin-top: 4px; }
+.pv-tree-pet .pvr { margin-left: 6px; vertical-align: middle; }
+.pv-tree-pet .pvr-i { width: 19px; height: 19px; }
+.pv-tree-pet .pvr-i svg { width: 12px; height: 12px; }

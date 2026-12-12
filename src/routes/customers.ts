@@ -270,6 +270,21 @@ customers.get("/:id", async (c) => {
     const ids = cpRows.filter((x) => x.case_id === cs.id).map((x) => x.pet_id);
     cs.pet_ids = ids.length ? ids : (cs.pet_id ? [cs.pet_id] : []);
   }
+  // v1.59: giấy tờ từng bé theo từng ca (biểu tượng chip / tiêm / xét nghiệm… trên sơ đồ cây)
+  const caseIds = (cases as Record<string, unknown>[]).map((x) => String(x.id)).slice(0, 60);
+  if (caseIds.length) {
+    const items = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }>(
+      c.env.DB,
+      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight FROM case_checklist_items
+       WHERE case_id IN (${caseIds.map(() => "?").join(",")}) AND IFNULL(pet_hidden, 0) = 0 AND IFNULL(kind_hidden, 0) = 0
+         AND IFNULL(tpl_hidden, 0) = 0 AND IFNULL(species_hidden, 0) = 0 AND IFNULL(rule_hidden, 0) = 0
+       ORDER BY sort_order`,
+      ...caseIds,
+    ).catch(() => []);
+    for (const cs of cases as Record<string, unknown>[]) {
+      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null }));
+    }
+  }
   return c.json({ ok: true, data: redactForViewer({ ...presentCustomer(row as Record<string, unknown>), pets, cases, passports, flights, next_flight_date: flightDate }, user) });
 });
 
