@@ -62,7 +62,15 @@ html[data-theme="dark"] .desk-sidebar .side-brand strong .side-label::after {
 }
 
 /* v1.81: hàng tab icon — icon chưa có thông tin phải nhạt rõ */
-html[data-theme="dark"] .pvd-tab.is-none { opacity: .42; }
-html[data-theme="dark"] .pvd-tab.is-none.is-active { opacity: .75; }
-html[data-theme="dark"] .pvd-tab.is-full { color: #ff9a5c; }
-html[data-theme="dark"] .pvd-tab.is-part { color: #c98a5e; }
+/* v1.85: tông xanh / vàng / đỏ / xám trên nền tối */
+html[data-theme="dark"] .pvd-tab { background: #2a221d !important; }
+html[data-theme="dark"] .pvd-tab.is-full { color: #4ade80 !important; background: #13291b !important; }
+html[data-theme="dark"] .pvd-tab.is-full .pvd-tab-l { color: #86efac !important; }
+html[data-theme="dark"] .pvd-tab.is-part { color: #fbbf24 !important; background: #2d2410 !important; }
+html[data-theme="dark"] .pvd-tab.is-part .pvd-tab-l { color: #fcd34d !important; }
+html[data-theme="dark"] .pvd-tab.is-alert { color: #f87171 !important; background: #331616 !important; }
+html[data-theme="dark"] .pvd-tab.is-alert .pvd-tab-l { color: #fca5a5 !important; }
+html[data-theme="dark"] .pvd-tab.is-none { color: #7d746c !important; background: #241e1a !important; opacity: 1; }
+html[data-theme="dark"] .pvd-tab.is-none .pvd-tab-l { color: #8f867d !important; }
+html[data-theme="dark"] .pvd-tab.is-active { border-color: #e8c9a8 !important; box-shadow: 0 0 0 1px #e8c9a8 inset !important; }
+html[data-theme="dark"] .pvd-tab-dot { box-shadow: 0 0 0 2px #331616 !important; }

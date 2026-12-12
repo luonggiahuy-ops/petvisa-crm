@@ -1279,6 +1279,23 @@ html[data-theme="dark"] .pv-tip-hint b { color: #ef6e39; }
 html[data-theme="dark"] .pv-tip-hint .is-part { color: #e8915a; }
 html[data-theme="dark"] .pv-tip-hint .is-none { color: #beaa97; }
 html[data-theme="dark"] .pv-tip-hint .is-alert { color: #db4d4d; }
+html[data-theme="dark"] .pvd-tab.is-full { color: #47e180 !important; background: #112016 !important; }
+html[data-theme="dark"] .pvd-tab.is-full .pvd-tab-l { color: #b9ddc7 !important; }
+html[data-theme="dark"] .pvd-tab.is-full .pvd-tab-n { background: #16a34a !important; color: #ffffff !important; }
+html[data-theme="dark"] .pvd-tab.is-part { color: #efad39 !important; background: #221d12 !important; }
+html[data-theme="dark"] .pvd-tab.is-part .pvd-tab-l { color: #efac39 !important; }
+html[data-theme="dark"] .pvd-tab.is-part .pvd-tab-n { background: #e0a912 !important; color: #e8e1d0 !important; }
+html[data-theme="dark"] .pvd-tab.is-alert { color: #e14747 !important; background: #1e1010 !important; }
+html[data-theme="dark"] .pvd-tab.is-alert .pvd-tab-l { color: #e34545 !important; }
+html[data-theme="dark"] .pvd-tab.is-alert .pvd-tab-n { background: #dc2323 !important; color: #ffffff !important; }
+html[data-theme="dark"] .pvd-tab.is-none { color: #b3aba4 !important; background: #17130f !important; }
+html[data-theme="dark"] .pvd-tab.is-none .pvd-tab-l { color: #b6afa9 !important; }
+html[data-theme="dark"] .pvd-tab.is-none .pvd-tab-n { background: #25201a !important; color: #c4b2a3 !important; }
+html[data-theme="dark"] .pvd-tab.is-active { border-color: #e1cfc1 !important; box-shadow: 0 0 0 1px #000000 inset, 0 2px 6px rgba(0, 0, 0, 0.264) !important; }
+html[data-theme="dark"] .pv-tip-hint b { color: #47e180 !important; }
+html[data-theme="dark"] .pv-tip-hint .is-part { color: #efad39 !important; }
+html[data-theme="dark"] .pv-tip-hint .is-none { color: #b6afa9 !important; }
+html[data-theme="dark"] .pv-tip-hint .is-alert { color: #e14747 !important; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }

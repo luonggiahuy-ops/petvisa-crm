@@ -247,7 +247,7 @@
     const cnt = (q) => el.querySelectorAll(q).length;
     if (key === "todos") {
       const open = cnt(".pvd-todo:not(.is-done)"); const late = cnt(".pvd-todo:not(.is-done) .pvd-due.is-late");
-      return { st: late ? "alert" : open ? "full" : "none", n: open, tip: late ? `${late} việc trễ hạn` : open ? `${open} việc đang mở` : "Không có việc đang mở" };
+      return { st: late ? "alert" : open ? "part" : "none", n: open, tip: late ? `${late} việc trễ hạn` : open ? `${open} việc đang mở, chưa xong` : "Không còn việc đang mở" };
     }
     if (key === "cases") {
       const all = (c.cases || []).filter((x) => !x.archived_at); const open = all.filter(isOpenCase).length;

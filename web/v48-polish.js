@@ -295,7 +295,7 @@
     if (seen) return;
     document.querySelectorAll("#pvdTools, #pvkTabs").forEach((bar) => {
       if (bar.querySelector(".pv-tip-hint")) return;
-      bar.insertAdjacentHTML("beforeend", `<p class="pv-tip-hint">Mẹo: giữ ngón tay trên một icon để xem giải thích · <b>đậm</b> = đã có · <span class="is-part">cam nhạt</span> = còn thiếu một phần · <span class="is-none">nhạt</span> = chưa có · <span class="is-alert">đỏ</span> = cần xử lý</p>`);
+      bar.insertAdjacentHTML("beforeend", `<p class="pv-tip-hint">Mẹo: giữ ngón tay trên một icon để xem giải thích · <b>xanh</b> = đã đủ · <span class="is-part">vàng</span> = còn thiếu một phần · <span class="is-alert">đỏ</span> = cần xử lý · <span class="is-none">xám</span> = chưa có</p>`);
     });
   }
 
