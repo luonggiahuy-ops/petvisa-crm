@@ -2,12 +2,13 @@
    thao tác nhanh (Gọi, Zalo, Mở chi tiết, Chuyển giai đoạn), giữ ngữ cảnh qua URL + localStorage. */
 (function () {
   "use strict";
-  const CTX_KEY = "petvisa-cases-ctx-v1";
+  const CTX_KEY = "petvisa-cases-ctx-v2"; /* v1.56: v2 để mặc định mới (Tất cả + nhóm theo giai đoạn) */
+  const COLLAPSE_KEY = "petvisa-cases-collapsed-v1";
   const LIST_CACHE_KEY = "petvisa-cases-list-v1";
   const LIST_CACHE_MS = 6 * 60 * 60 * 1000;
   const ANCHOR_KEY = "petvisa-cases-anchor-v1";
-  const CTX_FIELDS = ["tab", "q", "sort", "dest", "sales", "docs", "flight", "due", "archived", "hidden", "kind", "unclaimed"];
-  const DEFAULT_CTX = { tab: "tu_van", q: "", sort: "updated_at", dest: "", sales: "", docs: "", flight: "", due: "", archived: "", hidden: "", kind: "", unclaimed: "" };
+  const CTX_FIELDS = ["view", "tab", "q", "sort", "dest", "sales", "docs", "flight", "due", "archived", "hidden", "kind", "unclaimed"];
+  const DEFAULT_CTX = { view: "all", tab: "all", q: "", sort: "updated_at", dest: "", sales: "", docs: "", flight: "", due: "", archived: "", hidden: "", kind: "", unclaimed: "" };
   const KIND_OPTS = [["", "Tất cả"], ["export", "Ca xuất"], ["import", "Ca nhập"], ["domestic", "Bay nội địa"]];
   let archivedCount = 0;
   let hiddenCount = 0;
@@ -50,6 +51,9 @@
     if (out.tab !== "all" && !WORK_TABS.some((t) => t[0] === out.tab)) out.tab = DEFAULT_CTX.tab;
     if (!fromUrl && stored.tab == null && typeof isDesk === "function" && !isDesk()) out.tab = "all";
     if (!SORTS.some((s) => s[0] === out.sort)) out.sort = DEFAULT_CTX.sort;
+    /* v1.56: "Việc hôm nay / Quá hạn" nay là tab xem */
+    if (out.due) { out.view = out.due === "today" ? "today" : "overdue"; out.due = ""; }
+    if (!viewDefs().some((v) => v[0] === out.view)) out.view = "all";
     return out;
   }
   function saveCtx() {
@@ -57,6 +61,7 @@
     const sp = new URLSearchParams();
     for (const k of CTX_FIELDS) if (ctx[k] && ctx[k] !== DEFAULT_CTX[k]) sp.set(k, ctx[k]);
     if (ctx.tab !== DEFAULT_CTX.tab) sp.set("tab", ctx.tab);
+    if (ctx.view !== DEFAULT_CTX.view) sp.set("view", ctx.view);
     const qs = sp.toString();
     const url = `${location.pathname}${qs ? "?" + qs : ""}#cases`;
     if (location.hash === "#cases" && url !== location.pathname + location.search + location.hash) {
@@ -69,13 +74,14 @@
     state.caseDir = ctx.sort === "updated_at" ? "desc" : "asc";
   }
   function activeFilterCount() {
-    return ["dest", "sales", "docs", "flight", "due", "archived", "hidden", "kind", "unclaimed"].filter((k) => ctx[k]).length;
+    return ["dest", "sales", "docs", "flight", "archived", "hidden", "kind", "unclaimed"].filter((k) => ctx[k]).length + (ctx.tab && ctx.tab !== "all" ? 1 : 0);
   }
 
   /* v1.48: dòng "Đang lọc: …" ở đầu danh sách để người dùng không quên bộ lọc đang bật (ví dụ ?sales=none). */
   function activeFilterLabels() {
     const out = [];
     const lab = (opts, v) => { const o = opts.find((x) => String(x[0]) === String(v)); return o ? o[1] : v; };
+    if (ctx.tab && ctx.tab !== "all") out.push("Giai đoạn: " + lab(WORK_TABS.map((t) => [t[0], t[1]]), ctx.tab));
     if (ctx.kind) out.push(lab(KIND_OPTS, ctx.kind));
     if (ctx.dest) out.push("Nước đến: " + lab(destOptions(), ctx.dest));
     if (ctx.sales) out.push("Phụ trách: " + lab(salesOptions(), ctx.sales));
@@ -90,6 +96,127 @@
     const labs = activeFilterLabels();
     if (!labs.length) return "";
     return `<div class="pv18-filternote" role="status">${ico("filter", 15)} <span><b>Đang lọc:</b> ${labs.map(esc).join(" · ")}</span><button type="button" class="small secondary" id="pv18NoteClear">Xoá lọc</button></div>`;
+  }
+
+  /* ---------- v1.56 (Đợt A): tab xem có sẵn + nhóm theo giai đoạn, kiểu ClickUp / monday ---------- */
+  function viewDefs() {
+    const out = [["all", "Tất cả", "layout"], ["mine", "Của tôi", "user"], ["today", "Hôm nay", "calendar"], ["overdue", "Quá hạn", "alert"], ["flight7", "Bay 7 ngày", "plane"]];
+    if (!(typeof isPartner === "function" && isPartner())) out.push(["unassigned", "Chưa giao", "user-plus"]);
+    return out;
+  }
+  function viewParams(v) {
+    return ({ mine: { sales: "me" }, today: { due: "today" }, overdue: { due: "overdue" }, flight7: { flight: "7d" }, unassigned: { sales: "none" } })[v] || {};
+  }
+  const TAB_STAGES = { tu_van: ["lead", "consult_quote"], da_coc: ["deposit"], giay_to: ["documents"], cho_bay: ["operation", "flight"], da_bay: ["complete"] };
+  function groupKey(r) {
+    const st = r.stage || r.current_stage;
+    for (const k of Object.keys(TAB_STAGES)) if (TAB_STAGES[k].includes(st)) return k;
+    return "tu_van";
+  }
+  function readCollapsed() {
+    try { const o = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "null"); if (o && typeof o === "object") return o; } catch { /* */ }
+    return { da_bay: true };
+  }
+  function saveCollapsed(o) { try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(o)); } catch { /* */ } }
+  function groupsOf(rows) {
+    const m = new Map(WORK_TABS.map((t) => [t[0], []]));
+    rows.forEach((r) => m.get(groupKey(r)).push(r));
+    const col = readCollapsed();
+    return WORK_TABS.map(([k, lab, ic]) => ({ k, lab, ic, rows: m.get(k), collapsed: Boolean(col[k]) })).filter((g) => g.rows.length);
+  }
+  function groupHeadHtml(g) {
+    const st = TAB_STAGES[g.k][TAB_STAGES[g.k].length - 1];
+    const color = (L.stageColor && L.stageColor[st]) || "#e8823f";
+    return `<button type="button" class="pvl-gtoggle" data-gk="${g.k}" aria-expanded="${g.collapsed ? "false" : "true"}">
+      <span class="pvl-gchev">${ico("chevron-down", 14)}</span><span class="pvl-gdot" style="--st:${color}"></span>
+      <span class="pvl-glab">${esc(g.lab)}</span><span class="pvl-gn">${g.rows.length}</span></button>`;
+  }
+  /* bấm vào giai đoạn trên dòng / thẻ → chọn bước luôn, không cần mở ca */
+  function stagePickHtml(r) {
+    const st = r.stage || r.current_stage;
+    const ok = canStage() && !r.archived_at && !Number(r.is_cancelled || 0) && st !== "complete" && suggestStages(st).length;
+    return ok
+      ? `<button type="button" class="pvl-stage" data-stagepick="${esc(r.id)}" aria-haspopup="listbox" aria-label="Đổi giai đoạn ${esc(r.case_number || "")}" title="Bấm để đổi giai đoạn">${stagePill(r)}<span class="pvl-stage-chev">${ico("chevron-down", 12)}</span></button>`
+      : stagePill(r);
+  }
+  function openStagePick(btn, r) {
+    const nexts = suggestStages(r.stage || r.current_stage);
+    if (!nexts.length) { openStageQuick(r); return; }
+    const items = nexts.map((s, i) => ({ value: s, label: `${i === 0 ? "→" : "←"} ${L.stage[s] || s}` }));
+    items.push({ value: "__note", label: "Chuyển kèm ghi chú…" });
+    openPop(btn, items, "", (val) => { if (val === "__note") openStageQuick(r); else quickTransition(r, val); });
+  }
+  /* Chuyển giai đoạn ngay + thông báo có nút Hoàn tác (thay cho hộp hỏi lại) */
+  async function quickTransition(r, to, isUndo) {
+    if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
+    const from = r.stage || r.current_stage;
+    try {
+      const tr = await post(`/api/cases/${r.id}/transition`, { to_stage: to });
+      const warns = (((tr && tr.warnings) || [])[0] || {}).text || ""; // chỉ lưu ý đầu tiên cho gọn
+      const msg = `${r.case_number || r.pet_name || "Ca"}: ${L.stage[from] || from} → ${L.stage[to] || to}${warns ? ` · ${warns}` : ""}`;
+      if (isUndo) toast("Đã hoàn tác");
+      else if (to === "complete") toast(msg);
+      else pvUndoToast(msg, () => quickTransition({ ...r, stage: to, current_stage: to }, from, true));
+      rerender(false);
+    } catch (err) {
+      const dta = (err && err.data) || {};
+      if (dta.code === "checklist_incomplete") { transitionWithGate(r.id, to, undefined, () => rerender(false)); return; }
+      toast(err.message || "Không chuyển được giai đoạn");
+    }
+  }
+  function pvUndoToast(msg, onUndo) {
+    let el = $("pvlUndo");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "pvlUndo";
+      el.className = "pvl-undo";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+    }
+    clearTimeout(el._t);
+    el.innerHTML = `<span class="pvl-undo-msg">${esc(msg)}</span><button type="button" class="pvl-undo-btn">Hoàn tác</button><button type="button" class="pvl-undo-x" aria-label="Đóng">×</button>`;
+    const hide = () => el.classList.remove("show");
+    el.querySelector(".pvl-undo-btn").onclick = () => { hide(); onUndo(); };
+    el.querySelector(".pvl-undo-x").onclick = hide;
+    requestAnimationFrame(() => el.classList.add("show"));
+    el._t = setTimeout(hide, 7000);
+  }
+  window.pvUndoToast = pvUndoToast;
+  /* phụ trách: Admin đổi ngay trên dòng; người khác thấy nút Nhận ca nếu ca chưa ai nhận */
+  function ownerAv(name) {
+    if (!name) return `<span class="pvl-av none" aria-hidden="true">?</span>`;
+    let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const color = AVATAR_COLORS[h % AVATAR_COLORS.length];
+    return `<span class="pvl-av" style="--av:${color}" aria-hidden="true">${esc(initials(name))}</span>`;
+  }
+  function ownerCellHtml(r) {
+    if (isPartner()) return "";
+    const name = r.primary_owner_name || "";
+    if (typeof pvIsAdmin === "function" && pvIsAdmin() && canWrite() && !r.archived_at) {
+      return `<button type="button" class="pvl-ownerbtn" data-ownerpick="${esc(r.id)}" aria-haspopup="listbox" title="Bấm để đổi người phụ trách">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa giao")}</span><span class="pvl-stage-chev">${ico("chevron-down", 12)}</span></button>`;
+    }
+    if (typeof pvCanClaimCase === "function" && pvCanClaimCase(r)) {
+      return `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} Nhận ca</button>`;
+    }
+    return `<span class="pvl-ownertxt">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
+  }
+  function ownerChoices() {
+    return (state.staff || []).filter((u) => u.is_active !== 0 && (u.user_kind || "internal") === "internal" && u.role !== "viewer" && (u.signup_status || "approved") === "approved");
+  }
+  function openOwnerPick(btn, r) {
+    const items = [{ value: "", label: "Chưa giao" }].concat(ownerChoices().map((u) => ({ value: u.id, label: u.name || u.full_name || u.email })));
+    openPop(btn, items, r.primary_owner_id || "", (val) => { if ((r.primary_owner_id || "") !== val) setOwner(r, val, false); });
+  }
+  async function setOwner(r, val, isUndo) {
+    const prev = r.primary_owner_id || "";
+    const prevName = r.primary_owner_name || "Chưa giao";
+    try {
+      const res = await patch(`/api/cases/${r.id}/primary-owner`, { user_id: val || null });
+      const nm = (res && res.data && res.data.primary_owner_name) || "Chưa giao";
+      if (isUndo) toast("Đã hoàn tác");
+      else pvUndoToast(`${r.case_number || "Ca"}: phụ trách ${prevName} → ${nm}`, () => setOwner({ ...r, primary_owner_id: val, primary_owner_name: nm }, prev, true));
+      rerender(false);
+    } catch (err) { toast(err.message || "Không đổi được người phụ trách"); }
   }
 
   /* ---------- quyền ---------- */
@@ -198,7 +325,7 @@
     const fwd = suggestStages(r.stage || r.current_stage)[0];
     if (!fwd) { openStageQuick(r); return; }
     if (!canStage()) { toast("Tài khoản này không được chuyển giai đoạn hồ sơ"); return; }
-    transitionWithGate(r.id, fwd, undefined, () => {});
+    quickTransition(r, fwd);
   }
 
   /* v1.48: gắn dữ liệu để bấm Gọi / Zalo xong quay lại app thì mời ghi chú nhanh (v34-call). */
@@ -263,25 +390,50 @@
 
   /* ---------- bảng / thẻ ---------- */
   function tableHtml(rows, today) {
-    if (!rows.length) return emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.");
-    return `<table class="pv18-table pvx-table"><thead><tr>
-      <th class="pvc-th-bulk"><span class="sr-only">Chọn</span></th><th class="pvx-c-pet">Khách · bé</th><th class="pvx-c-dest">Điểm đến · tuyến bay</th><th class="pvx-c-st">Trạng thái · phụ trách</th><th class="pvx-th-docs" title="Giấy tờ còn thiếu">Giấy tờ</th><th class="pvx-c-next">Việc tiếp theo</th><th class="pvx-c-upd">Cập nhật</th>
-      <th class="pv18-th-acts">Thao tác</th>
-    </tr></thead><tbody>${rows.map((r, i) => {
-      const na = nextAction(r, today);
-      const up = relTime(r.updated_at);
-      const fl = flightInfo(r, today);
-      return `<tr class="pv18-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
+    if (!rows.length) return emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() || ctx.view !== "all" ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.");
+    /* v1.56: bảng gọn kiểu ClickUp — nhóm theo giai đoạn, dòng thấp, nút phụ chỉ hiện khi rê chuột */
+    const groups = groupsOf(rows);
+    return `<table class="pv18-table pvl-table"><thead><tr>
+      <th class="pvc-th-bulk"><span class="sr-only">Chọn</span></th><th class="pvl-c-pet">Khách · bé</th><th class="pvl-c-route">Tuyến bay</th><th class="pvl-c-stage">Giai đoạn</th>${isPartner() ? "" : `<th class="pvl-c-owner">Phụ trách</th>`}<th class="pvl-c-next">Việc tiếp theo</th><th class="pvl-c-docs" title="Giấy tờ còn thiếu">Giấy tờ</th>
+      <th class="pv18-th-acts pvl-c-acts"><span class="sr-only">Thao tác</span></th>
+    </tr></thead>${groups.map((g) => `<tbody class="pvl-group ${g.collapsed ? "is-collapsed" : ""}" data-group="${g.k}">
+      <tr class="pvl-ghead"><td colspan="${isPartner() ? 7 : 8}">${groupHeadHtml(g)}</td></tr>
+      ${g.rows.map((r, i) => rowHtml(r, i, g.rows, today)).join("")}
+    </tbody>`).join("")}</table>`;
+  }
+  function rowHtml(r, i, rows, today) {
+    const na = nextAction(r, today);
+    const up = relTime(r.updated_at);
+    const fl = flightInfo(r, today);
+    const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
+    const kind = r.case_kind === "import" ? `<span class="pv-kind-pill import">Nhập</span>` : r.case_kind === "domestic" ? `<span class="pv-kind-pill domestic">Nội địa</span>` : "";
+    const hhMiss = !isPartner() && !r.primary_source && (r.stage || r.current_stage) !== "complete" && !Number(r.is_cancelled || 0);
+    return `<tr class="pv18-row pvl-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}" title="Cập nhật ${esc(up.text)}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
-        <td class="pvx-td-pet">${(() => { const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" }; return `<div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>`; })()}${petsListHtml(r)}</td>
-        <td><div class="pvx-route-inline">${flagRouteHtml(r)}${destPill(r.destination_name) || ""}</div>${routeHtml(r)}<div class="pv18-mt">${fl.html}</div></td>
-        <td>${archPill(r)}${stagePill(r)}${opsPills(r)}${priorityTag(r) ? `<div class="pv18-mt">${priorityTag(r)}</div>` : ""}<div class="pv18-mt">${ptLine(r, "row")}</div></td>
-        <td>${docsBadge(r)}</td>
-        <td>${na ? `<div class="pvx-remind ${na.cls}">${ico(na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell", 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>` : `<span class="pv18-sub">—</span>`}</td>
-        <td><span class="pv18-upd" title="${esc(up.title)}">${esc(up.text)}</span></td>
-        <td class="pv18-td-acts">${quickActions(r, "row")}</td>
+        <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${petsListHtml(r)}</td>
+        <td><div class="pvx-route-inline">${flagRouteHtml(r)}<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>${kind}</div><div class="pvl-sub">${fl.html}</div></td>
+        <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${hhMiss ? `<span class="pvl-warn" title="Thiếu nguồn chia HH (cần trước khi Hoàn tất)">${ico("alert", 13)}</span>` : ""}</div></td>
+        ${isPartner() ? "" : `<td>${ownerCellHtml(r)}</td>`}
+        <td>${na ? `<div class="pvx-remind ${na.cls}">${ico(na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell", 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>` : `<span class="pvl-sub">—</span>`}</td>
+        <td>${Number(r.checklist_total || 0) ? docsBadge(r) : `<span class="pvl-sub" title="Chưa có checklist giấy tờ">—</span>`}</td>
+        <td class="pv18-td-acts pvl-td-acts">${hoverActions(r)}</td>
       </tr>`;
-    }).join("")}</tbody></table>`;
+  }
+  function hoverActions(r) {
+    const tel = telHref(r.customer_phone);
+    const z = zaloHref(r.customer_phone, r.customer_zalo_id);
+    const who = esc(r.pet_name || r.customer_name || "");
+    const st = r.stage || r.current_stage;
+    const stageOk = canStage() && st !== "complete" && !Number(r.is_cancelled || 0) && suggestStages(st).length && !r.archived_at;
+    const nx = stageOk ? nextStageText(r) : "";
+    return `<div class="pvl-acts">
+      ${tel ? `<a class="pvl-ab" href="${esc(tel)}" data-direct ${contactAttrs(r, "call")} aria-label="Gọi ${who}" title="Gọi">${ico("phone", 15)}</a>` : ""}
+      ${z ? `<a class="pvl-ab" href="${esc(z)}" target="_blank" rel="noopener" data-direct ${contactAttrs(r, "zalo")} aria-label="Zalo ${who}" title="Zalo">${ico("message", 15)}</a>` : ""}
+      ${stageOk ? `<button type="button" class="pvl-ab pvl-next" data-act="stagenext" data-id="${esc(r.id)}" title="Chuyển sang bước ${esc(nx)}" aria-label="Chuyển ${who} sang ${esc(nx)}">→ ${esc(nx)}</button>` : ""}
+      ${r.can_hide ? `<button type="button" class="pvl-ab danger" data-act="hide" data-id="${esc(r.id)}" title="Xoá ca quá hạn" aria-label="Xoá ${who}">${ico("trash", 15)}</button>` : ""}
+      ${r.can_restore ? `<button type="button" class="pvl-ab" data-act="unhide" data-id="${esc(r.id)}" title="Khôi phục" aria-label="Khôi phục ${who}">${ico("inbox", 15)}</button>` : ""}
+      <button type="button" class="pvl-ab crm-kebab-btn" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác ${who}" title="Thêm" aria-haspopup="menu">${ico("more", 15)}</button>
+    </div>`;
   }
   function cardPrimary(r) {
     const who = esc(r.pet_name || r.customer_name || "");
@@ -322,7 +474,9 @@
     const pets = Array.isArray(r.pets) && r.pets.length ? r.pets : [{ id: r.pet_id, name: r.pet_name, species: r.pet_species }];
     return `<ul class="pvx-pets">${pets.filter((p) => p && p.name).map((p) => {
       const sid = typeof pvPetShortId === "function" ? pvPetShortId(p) : { text: "" };
-      const sp = typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "";
+      const sp = p.photo_id
+        ? `<img class="pvl-petpic" src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" loading="lazy" width="20" height="20" />`
+        : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
       return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
         ${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
       </button></li>`;
@@ -343,7 +497,7 @@
           <button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button>
           <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
           ${petsListHtml(r)}
-          <div class="pvx-row pvx-status">${archPill(r)}${stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
+          <div class="pvx-row pvx-status">${archPill(r)}${stagePickHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
           ${reminderHtml(r, today)}
           <div class="pv18-acts labeled pvx-acts">${cardPrimary(r)}</div>
         </div>
@@ -400,11 +554,11 @@
     </article>`;
   }
   function cardsHtml(rows, today) {
-    return tripGroups(rows).map((list) => {
-      if (list.length > 1) return tripCardHtml(list, today, "");
-      const r = list[0];
-      return cardHtml(r, today, "");
-    }).join("");
+    /* v1.56: thẻ chia nhóm theo giai đoạn, gập/mở được (nhóm Đã bay gập sẵn) */
+    return groupsOf(rows).map((g) => `<section class="pvl-cgroup ${g.collapsed ? "is-collapsed" : ""}" data-group="${g.k}">
+      <div class="pvl-cghead">${groupHeadHtml(g)}</div>
+      <div class="pvl-cgbody">${tripGroups(g.rows).map((list) => (list.length > 1 ? tripCardHtml(list, today, "") : cardHtml(list[0], today, ""))).join("")}</div>
+    </section>`).join("");
   }
   /* v1.52: gộp các ca của cùng chuyến thành 1 ca (giữ ca ở bước xa nhất, rồi ca tạo sớm nhất) */
   const STAGE_ORDER = ["lead", "consult_quote", "deposit", "documents", "operation", "flight", "complete"];
@@ -491,7 +645,6 @@
         <div class="pv18-fsheet-card" role="dialog" aria-label="Lọc danh sách ca">
           <div class="pv18-fsheet-head"><h3>Lọc</h3><button type="button" class="ghost pv-x" id="pv18FilterClose" aria-label="Đóng">×</button></div>
           <label>Giai đoạn<select id="pv18f-tab">${sel(tabOpts, ctx.tab)}</select></label>
-          <label>Việc hạn<select id="pv18f-due">${sel([["", "Tất cả"], ["today", "Việc hôm nay"], ["overdue", "Quá hạn"]], ctx.due)}</select></label>
           <label>Loại ca<select id="pv18f-kind">${sel(KIND_OPTS, ctx.kind)}</select></label>
           <label>Nước đến<select id="pv18f-dest">${sel(destOptions(), ctx.dest)}</select></label>
           ${isPartner() ? "" : `<label>Phụ trách<select id="pv18f-sales">${sel(salesOptions(), ctx.sales)}</select></label>`}
@@ -519,7 +672,7 @@
   function applyFilterSheet() {
     const val = (id) => { const el = $(id); return el ? el.value : ""; };
     ctx.tab = val("pv18f-tab") || "all";
-    ctx.due = val("pv18f-due");
+    ctx.due = "";
     ctx.kind = val("pv18f-kind");
     ctx.dest = val("pv18f-dest");
     if ($("pv18f-sales")) ctx.sales = val("pv18f-sales");
@@ -534,7 +687,6 @@
     ctx.hidden = hid && hid.checked ? "1" : "";
     if (ctx.hidden) ctx.archived = "";
     if (ctx.archived) ctx.hidden = "";
-    if (ctx.due) ctx.tab = "all";
     openFilterSheet(false);
     rerender(true);
   }
@@ -591,6 +743,8 @@
     const params = new URLSearchParams({ sort: ctx.sort, dir: ctx.sort === "updated_at" || ctx.sort === "priority" ? "desc" : "asc" });
     if (ctx.tab && ctx.tab !== "all") params.set("work_tab", ctx.tab);
     for (const k of ["q", "dest", "sales", "docs", "flight", "due", "kind"]) if (ctx[k]) params.set(k === "kind" ? "case_kind" : k, ctx[k]);
+    const vp = viewParams(ctx.view);
+    for (const k of Object.keys(vp)) params.set(k, vp[k]); // v1.56: tab xem ghi đè bộ lọc cùng loại
     if (ctx.archived) params.set("archived", "1");
     if (ctx.hidden) params.set("hidden", "1");
     if (ctx.unclaimed) params.set("unclaimed", "1");
@@ -609,35 +763,40 @@
     const today = todayVNClient();
     const todayN = Number((res.due_counts && res.due_counts.today) || 0);
     const overdue = Number((res.due_counts && res.due_counts.overdue) || 0);
-    const segs = WORK_TABS.map(([k, lab, ic]) =>
-      `<button type="button" data-wtab="${k}" class="${k === ctx.tab ? "active" : ""}" aria-pressed="${k === ctx.tab}">${ico(ic, 15)} ${esc(lab)}<span class="seg-n">${counts[k] || 0}</span></button>`).join("");
-    const focusQ = document.activeElement && document.activeElement.id === "pv18Q";
     const fn = activeFilterCount();
-    const deskChrome = `<div class="crm-strip">
-          <button type="button" class="crm-stat ${ctx.due === "today" ? "active" : ""}" data-due="today" aria-pressed="${ctx.due === "today" ? "true" : "false"}"><span class="k">${ico("calendar", 14)} Việc hôm nay</span><span class="v">${todayN}</span></button>
-          <button type="button" class="crm-stat ${overdue ? "overdue" : ""} ${ctx.due === "overdue" ? "active" : ""}" data-due="overdue" aria-pressed="${ctx.due === "overdue" ? "true" : "false"}"><span class="k">${ico("alert", 14)} Quá hạn</span><span class="v">${overdue}</span></button>
-        </div>
-        <div class="crm-seg pv18-seg" role="group" aria-label="Giai đoạn">${segs}</div>
-        ${filterBar()}`;
-    const mobChrome = `<div class="pv18-mobbar">
-        <span class="pv18-count">${rows.length}${rows.length >= 200 ? "+" : ""} ca</span>
-        <button type="button" class="pv18-filter-btn" id="pv18FilterBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pv18FilterSheet">${ico("filter", 16)} Lọc${fn ? `<span class="pv18-filter-n">${fn}</span>` : ""}</button>
-      </div>${filterSheetHtml()}`;
+    const nRows = `${rows.length}${rows.length >= 200 ? "+" : ""}`;
+    /* v1.56: một thanh chung cho máy tính và điện thoại: tiêu đề + tab xem + nút Lọc / Sắp xếp */
+    const views = viewDefs().map(([k, lab, ic]) => {
+      const n = k === "today" ? todayN : k === "overdue" ? overdue : 0;
+      return `<button type="button" class="pvl-view ${ctx.view === k ? "active" : ""}" data-viewk="${k}" aria-pressed="${ctx.view === k ? "true" : "false"}">${ico(ic, 14)}<span>${esc(lab)}</span>${n ? `<b class="pvl-vn ${k === "overdue" ? "over" : ""}">${n}</b>` : ""}</button>`;
+    }).join("");
+    const bulkOk = canBulkAssign() && !ctx.archived && !ctx.hidden;
     el.innerHTML = `
-      <div class="pv18-cases">
-        <div class="crm-page-head pv18-head"><h2>Ca</h2><span class="pv18-count">${rows.length}${rows.length >= 200 ? "+" : ""} ca</span></div>
-        <div class="pv18-desk-chrome">${deskChrome}</div>
-        <div class="pv18-mob-chrome">${mobChrome}</div>
+      <div class="pv18-cases pvl">
+        <div class="pvl-head">
+          <h2>Ca</h2><span class="pvl-count">${nRows}</span>
+          <div class="pvl-tools">
+            <button type="button" class="pvl-tool" id="pvlSort" aria-haspopup="listbox" aria-label="Sắp xếp: ${esc(optLabel(SORTS, ctx.sort))}">${ico("sort", 15)}<span class="pvl-tool-t">${esc(optLabel(SORTS, ctx.sort))}</span></button>
+            <button type="button" class="pvl-tool ${fn ? "active" : ""}" id="pv18FilterBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pv18FilterSheet">${ico("filter", 15)}<span>Lọc</span>${fn ? `<b class="pv18-filter-n">${fn}</b>` : ""}</button>
+            ${bulkOk ? `<button type="button" class="pvl-tool pvl-bulkbtn ${state.caseBulk ? "active" : ""}" id="pv18Bulk" aria-pressed="${state.caseBulk ? "true" : "false"}">${ico("check", 15)}<span class="pvl-tool-t">Chọn nhiều</span></button>` : ""}
+          </div>
+        </div>
+        <div class="pvl-views" role="toolbar" aria-label="Xem nhanh">${views}</div>
+        ${filterSheetHtml()}
+        <div class="crm-bulkbar" id="caseBulkBar">
+          <span class="small muted" id="caseBulkN">Đã chọn 0</span>
+          <button type="button" class="secondary small" id="caseBulkAll">Chọn tất cả</button>
+          <button type="button" class="primary small" id="caseBulkAssign">${ico("user", 14)} Gán phụ trách</button>
+        </div>
         ${filterNoteHtml()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem ca đã ẩn. Ca đã ẩn không hiện trong danh sách, lịch, nhắc việc; tiền vẫn tính ở Thu chi.</span><button type="button" class="small secondary" id="pv18ArchOff">Về danh sách đang dùng</button></div>` : ""}
         ${ctx.hidden ? `<div class="pv18-hidnote">${ico("trash", 15)} <span>Đang xem ca đã xoá. Ca ẩn không hiện trong danh sách, việc của tôi, nhắc việc và thông báo. Tệp trên OneDrive giữ nguyên.</span><button type="button" class="small secondary" id="pv18HidOff">Về danh sách đang dùng</button></div>` : ""}
-        <div class="pv18-cards">${rows.length ? cardsHtml(rows, today) : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
+        <div class="pv18-cards">${rows.length ? cardsHtml(rows, today) : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() || ctx.view !== "all" ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
         <div class="pv18-table-wrap">${tableHtml(rows, today)}</div>
       </div>`;
     bindAll(el);
     document.body.classList.toggle("crm-bulk-on", Boolean(state.caseBulk && canBulkAssign() && !ctx.archived && !ctx.hidden && !ctx.hidden));
     mountCaseHeadTools();
-    if (focusQ) { const qi = $("pv18Q"); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
     lastDesk = isDesk();
     if (!opts || opts.restore !== false) requestAnimationFrame(restoreAnchor);
     };
@@ -669,7 +828,8 @@
     } catch { /* quota */ }
   }
   function mountCaseHeadTools() {
-    if (!isDesk()) { clearHeadTools(); return; }
+    clearHeadTools(); return; /* v1.56: Lọc / Sắp xếp đã nằm ngay trên đầu danh sách */
+    // eslint-disable-next-line no-unreachable
     mountHeadTools(`<button type="button" class="crm-icon-btn" id="crmSort" title="Sắp xếp" aria-label="Sắp xếp">${icoSort()}</button>
       <button type="button" class="crm-icon-btn ${activeFilterCount() ? "active" : ""}" id="crmFilter" title="Lọc" aria-label="Lọc">${icoFilter()}</button>`, (slot) => {
       const s = slot.querySelector("#crmSort");
@@ -755,7 +915,7 @@
   }
   function bindFilterSheet(el) {
     const btn = el.querySelector("#pv18FilterBtn");
-    if (btn) btn.addEventListener("click", () => openFilterSheet(true));
+    if (btn && !btn._pvl) { btn._pvl = true; btn.addEventListener("click", () => openFilterSheet(true)); }
     const cl = el.querySelector("#pv18FilterClose");
     if (cl) cl.addEventListener("click", () => openFilterSheet(false));
     const sheet = el.querySelector("#pv18FilterSheet");
@@ -763,7 +923,7 @@
     const ap = el.querySelector("#pv18FilterApply");
     if (ap) ap.addEventListener("click", applyFilterSheet);
     const clr = el.querySelector("#pv18FilterClear");
-    if (clr) clr.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, tab: "all", sort: ctx.sort }; openFilterSheet(false); rerender(true); });
+    if (clr) clr.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, view: ctx.view, sort: ctx.sort }; openFilterSheet(false); rerender(true); });
   }
   function bindAll(el) {
     bindFilterSheet(el);
@@ -771,6 +931,28 @@
     const row = el.querySelector(".pv18-chiprow");
     const act = row && row.querySelector(".pv18-chip.active");
     if (row && act) row.scrollLeft = Math.max(0, act.offsetLeft - row.offsetLeft - 12);
+    el.querySelectorAll("[data-viewk]").forEach((b) => b.addEventListener("click", () => { ctx.view = b.dataset.viewk; ctx.due = ""; rerender(true); }));
+    const so = $("pvlSort");
+    if (so) so.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openChip(so, "sort"); });
+    el.querySelectorAll(".pvl-gtoggle").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const k = b.dataset.gk;
+      const col = readCollapsed();
+      col[k] = !col[k];
+      saveCollapsed(col);
+      el.querySelectorAll(`[data-group="${k}"]`).forEach((g) => g.classList.toggle("is-collapsed", col[k]));
+      el.querySelectorAll(`.pvl-gtoggle[data-gk="${k}"]`).forEach((t) => t.setAttribute("aria-expanded", col[k] ? "false" : "true"));
+    }));
+    el.querySelectorAll("[data-stagepick]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const r = findRow(b.dataset.stagepick);
+      if (r) openStagePick(b, r);
+    }));
+    el.querySelectorAll("[data-ownerpick]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const r = findRow(b.dataset.ownerpick);
+      if (r) openOwnerPick(b, r);
+    }));
     el.querySelectorAll("[data-wtab]").forEach((b) => b.addEventListener("click", () => { ctx.tab = b.dataset.wtab; rerender(true); }));
     el.querySelectorAll("[data-due]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();
@@ -807,7 +989,7 @@
     const ho = $("pv18HidOff");
     if (ho) ho.addEventListener("click", () => { ctx.hidden = ""; rerender(true); });
     const nc = $("pv18NoteClear");
-    if (nc) nc.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, tab: ctx.tab, sort: ctx.sort, archived: ctx.archived, hidden: ctx.hidden }; rerender(true); });
+    if (nc) nc.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, view: ctx.view, sort: ctx.sort, archived: ctx.archived, hidden: ctx.hidden }; rerender(true); });
     const clr = $("pv18Clear");
     if (clr) clr.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, tab: ctx.tab, sort: ctx.sort }; rerender(true); });
     const qi = $("pv18Q");
@@ -912,26 +1094,16 @@
   /* ---------- gắn vào ứng dụng ---------- */
 
   document.addEventListener("pv-meta-ready", () => {
-    if (state.view !== "cases") return;
+    /* danh sách nước đến / nhân viên vừa tải xong: dựng lại ô Lọc để có đủ lựa chọn */
+    if (state.view !== "cases" || !ctx) return;
     const sheet = $("pv18FilterSheet");
-    if (!sheet) return;
-    const wrap = document.querySelector("#view-cases .pv18-mob-chrome");
-    if (wrap && ctx) {
-      const fn = activeFilterCount();
-      wrap.innerHTML = `<div class="pv18-mobbar">
-        <span class="pv18-count">${(lastRows || []).length}${(lastRows || []).length >= 200 ? "+" : ""} ca</span>
-        <button type="button" class="pv18-filter-btn" id="pv18FilterBtn" aria-haspopup="dialog" aria-expanded="${!sheet.hidden ? "true" : "false"}" aria-controls="pv18FilterSheet">${ico("filter", 16)} Lọc${fn ? `<span class="pv18-filter-n">${fn}</span>` : ""}</button>
-      </div>${filterSheetHtml()}`;
-      bindFilterSheet($("view-cases"));
-    }
-    const desk = document.querySelector("#view-cases .pv18-desk-chrome .crm-filters, #view-cases .pv18-filterbar, #view-cases .pv18-desk-chrome");
-    if (desk && typeof filterBar === "function" && isDesk()) {
-      /* filterBar is already in desk chrome; a light rerender keeps option labels */
-    }
+    if (!sheet || !sheet.hidden) return;
+    sheet.outerHTML = filterSheetHtml();
+    bindFilterSheet($("view-cases"));
   });
   function install() {
     window.renderCasesV18 = renderCasesV18;
-    window.pvCasesFilter = (k, v) => { if (!ctx) ctx = readCtx(); ctx[k] = v; saveCtx(); };
+    window.pvCasesFilter = (k, v) => { if (!ctx) ctx = readCtx(); ctx.view = "all"; if (k === "due") { ctx.view = v === "today" ? "today" : v === "overdue" ? "overdue" : "all"; ctx.due = ""; } else ctx[k] = v; saveCtx(); };
     try { renderCasesV17 = renderCasesV18; } catch { /* */ }
     window.renderCasesV17 = renderCasesV18;
     document.body.classList.add("pv18");

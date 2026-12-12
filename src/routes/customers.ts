@@ -14,6 +14,7 @@ import { assignCustomer, bulkAssign, checkAssignee } from "../lib/assign";
 import { createCaseInternal } from "./cases";
 import { findPetDuplicate, normChip, petDuplicateBody } from "../lib/pet-dup";
 import { parsePetsJson } from "../lib/pet-line-core";
+import { attachPetPhotos } from "./pets";
 import { CASE_NOT_HIDDEN_SQL } from "../lib/case-hidden";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
@@ -182,6 +183,7 @@ customers.get("/", async (c) => {
   for (const r of presented) {
     r.pets = petRows.filter((p) => p.customer_id === r.id).map(({ customer_id: _c, ...p }) => p);
   }
+  await attachPetPhotos(c.env.DB, presented.flatMap((r) => (r.pets as Record<string, unknown>[]) || [])); // v1.56
   return c.json({ ok: true, data: redactForViewer(presented, user), counts, archived_count: archRow?.n ?? 0 });
 });
 
