@@ -30,6 +30,13 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.79 — Việc cần làm hiện trong trang khách; ngày bay dưới máy bay
+
+- Trang khách có mục **Việc cần làm** (đầu trang, gập / mở, tuỳ chỉnh được): việc đang mở xếp theo hạn, tô đỏ khi trễ; vòng tròn bên trái để đánh dấu xong; bấm vào việc để sửa (nội dung, ghi chú, hạn, người làm), mở lại hoặc huỷ việc. Việc đã xong gom trong "Đã xong (n)".
+- Thêm việc bằng "+ Việc" xong là danh sách tự cập nhật. Mục chỉ hiện khi khách có ít nhất một việc.
+- Chi tiết việc (Hôm nay, Lịch, phản ánh) có thêm nút **Sửa**.
+- Ngày bay chuyển từ hàng nhãn xuống ngay dưới cờ + máy bay ở cột trái thẻ đầu.
+
 ## v1.78 — Ảnh hộ chiếu ở tab Ca thông sang mục Hộ chiếu của khách
 
 - Tải ảnh hộ chiếu ba mẹ ở tab Ca: ngoài "Tệp của khách", ảnh được gắn luôn vào mục "Hộ chiếu" của khách (hộ chiếu ba mẹ chưa có ảnh thì gắn; chưa có hộ chiếu thì tạo mới với tên khách không dấu, ghi chú "bổ sung số hộ chiếu, ngày hết hạn"). Dùng chung tệp trên R2, không chép.

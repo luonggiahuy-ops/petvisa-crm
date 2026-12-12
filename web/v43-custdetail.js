@@ -13,6 +13,7 @@
   "use strict";
   const KEY = "pv-cust-layout-v1";
   const SECS = [
+    ["todos", "#pvdTodos", "Việc cần làm"],
     ["cases", "#pvcCases", "Chuyến & bé"],
     ["passports", "#secPassports", "Hộ chiếu / người đi cùng"],
     ["notes", "#pvnSec", "Ghi chú"],
@@ -32,7 +33,7 @@
     p = p && typeof p === "object" ? p : {};
     const keys = SECS.map((s) => s[0]);
     const order = (Array.isArray(p.order) ? p.order : []).filter((k) => keys.includes(k));
-    keys.forEach((k) => { if (!order.includes(k)) order.push(k); });
+    keys.forEach((k) => { if (!order.includes(k)) { if (k === "todos") order.unshift(k); else order.push(k); } });
     return { order, hidden: Array.isArray(p.hidden) ? p.hidden : [], closed: Array.isArray(p.closed) ? p.closed : DEF_CLOSED.slice() };
   }
   function savePrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* chế độ riêng tư */ } }
@@ -71,16 +72,18 @@
       : `<span class="pvd-staff is-none" title="Chưa giao"><span class="pvx-sdot is-none">?</span><span class="pvd-staff-n">Chưa giao</span></span>`;
     const src = (typeof L === "object" && L.source && L.source[c.source]) || c.source || "";
     const statusChip = typeof pvcStatusChip === "function" ? pvcStatusChip(c) : "";
-    const flight = c.next_flight_date ? `<span class="pvd-pill is-flight">✈ ${e(typeof d === "function" ? d(c.next_flight_date) : c.next_flight_date)}</span>` : "";
+    /* v1.79: ngày bay nằm dưới hình máy bay (cột trái) */
+    const fm = String(c.next_flight_date || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const flight = fm ? `<span class="pvd-fdate" title="Ngày bay ${fm[3]}/${fm[2]}/${fm[1]}"><b>${fm[3]}/${fm[2]}</b><small>${fm[1]}</small></span>` : "";
     const travel = t.length ? `<div class="pvk-travel pvd-travel">${t.filter((x) => x.r !== "proxy").map((x) => `<span title="Người đi cùng">${icon("user-plus", 14)}<b>${e(x.n)}</b></span>`).join("")}${t.filter((x) => x.r === "proxy").map((x) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ">${icon("hand", 14)}<b>${e(x.n)}</b></span>`).join("")}</div>` : "";
     return `<div class="pvd-hero" id="pvdHero">
-      <div class="pvd-rail">${flagDir(lastCaseOf(c))}</div>
+      <div class="pvd-rail">${flagDir(lastCaseOf(c))}${flight}</div>
       <div class="pvd-main">
         <div class="pvd-l1"><h3 class="pvd-name">${sn.prefix ? `<span class="pvx-sal">${e(sn.prefix)}</span>` : ""}${e(sn.name)}</h3><span class="pvd-jump" id="pvdJumpSlot"></span></div>
         <div class="pvd-l1b">${staff}${canGive ? `<button type="button" class="pvq-swap" id="pvdGive" title="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}" aria-label="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}">${icon("refresh", 15)}</button>` : ""}</div>
         ${travel}
         <div class="pvd-meta">${c.phone ? `<span>${icon("phone", 13)} <b class="mono">${e(c.phone)}</b></span>` : ""}${src ? `<span>Nguồn: ${e(src)}</span>` : ""}${c.city ? `<span>${e(c.city)}</span>` : ""}${c.referrer_name ? `<span class="pvd-ref" title="Người giới thiệu">🤝 GT: <b>${e(c.referrer_name)}</b>${c.referrer_phone ? ` · <a class="mono" href="${e(typeof telHref === "function" ? telHref(c.referrer_phone) : "tel:" + c.referrer_phone)}" data-direct>${e(c.referrer_phone)}</a>` : ""}</span>` : ""}</div>
-        <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}${pets.length ? `<span class="pvd-pill">🐾 ${pets.length} bé</span>` : ""}${flight}</div>
+        <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}${pets.length ? `<span class="pvd-pill">🐾 ${pets.length} bé</span>` : ""}</div>
       </div>
     </div>`;
   }
@@ -104,6 +107,7 @@
     if (key === "files") { const n = el.querySelectorAll(".att-list > li:not(.deleted)").length; return n ? `${n} tệp` : ""; }
     if (key === "calls") { const n = el.querySelectorAll(".pvcall-item, .pvcall-row, li").length; return n ? String(n) : ""; }
     if (key === "staff") return c.owner_name || "";
+    if (key === "todos") { const n = el.querySelectorAll(".pvd-todo:not(.is-done)").length; return n ? `${n} việc` : "Xong hết"; }
     return "";
   }
   function headOf(el) { return el.querySelector(":scope > .pv-topic-head, :scope > .pvc-sec-head, :scope > .travel-head, :scope > .pva-head, :scope > h3"); }
@@ -193,13 +197,22 @@
           body.querySelector("#pvdTune").addEventListener("click", openTune);
         }
       }
+      /* v1.79: việc cần làm của khách */
+      if (!body.querySelector("#pvdTodos") && !(typeof isPartner === "function" && isPartner())) {
+        const tools = body.querySelector("#pvdTools");
+        const box = document.createElement("section");
+        box.id = "pvdTodos"; box.className = "pvd-todos"; box.hidden = true; box.dataset.cust = c.id;
+        box.innerHTML = `<h3>Việc cần làm</h3><div class="pvd-todo-body"></div>`;
+        if (tools) tools.insertAdjacentElement("afterend", box); else body.appendChild(box);
+        loadTodos(box);
+      }
       /* sắp xếp + gập / mở + ẩn mục */
       SECS.forEach(([key, sel, title]) => {
         const el = body.querySelector(sel);
         if (!el) return;
         el.classList.add("pvd-sec");
         el.style.order = String(10 + prefs.order.indexOf(key));
-        el.hidden = prefs.hidden.includes(key);
+        el.hidden = prefs.hidden.includes(key) || (key === "todos" && !el.dataset.has);
         const sum = ensureAcc(el, key, prefs, title);
         if (sum) { const t = sumFor(key, el, c); if (sum.textContent !== t) sum.textContent = t; }
       });
@@ -207,6 +220,57 @@
       if (pets) pets.hidden = true;
     } finally { busy = false; }
   }
+
+  /* ---------- việc cần làm ---------- */
+  function dm(iso) { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}` : ""; }
+  function todayVN() { return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); }
+  function todoRow(t) {
+    const done = t.status === "done";
+    const who = (t.assignees || []).map((a) => a.name).join(", ") || "Chưa giao";
+    const late = !done && t.due_date && String(t.due_date).slice(0, 10) < todayVN();
+    const today = !done && t.due_date && String(t.due_date).slice(0, 10) === todayVN();
+    return `<li class="pvd-todo ${done ? "is-done" : ""}">
+      <button type="button" class="pvd-tick ${done ? "is-on" : ""}" data-tdone="${e(t.id)}" data-st="${e(t.status)}" aria-label="${done ? "Mở lại việc" : "Đánh dấu xong"}" title="${done ? "Mở lại" : "Đánh dấu xong"}">${done ? "✓" : ""}</button>
+      <button type="button" class="pvd-todo-main" data-tedit="${e(t.id)}" title="Sửa việc">
+        <b>${e(t.title)}</b>
+        <span class="small muted">${t.due_date ? `<span class="pvd-due ${late ? "is-late" : today ? "is-today" : ""}">${late ? "Trễ · " : today ? "Hôm nay · " : ""}${e(dm(t.due_date))}</span> · ` : ""}${e(who)}${t.case_number ? ` · ${e(t.case_number)}` : ""}</span>
+      </button>
+      <span class="pvd-todo-pen" aria-hidden="true">${icon("pencil", 15)}</span>
+    </li>`;
+  }
+  async function loadTodos(box) {
+    const id = box.dataset.cust;
+    let rows = [];
+    try { rows = (await api(`/api/todos?customer_id=${encodeURIComponent(id)}&status=all`)).data || []; } catch { return; }
+    if (!box.isConnected) return;
+    rows = rows.filter((t) => t.status !== "cancelled");
+    const open = rows.filter((t) => t.status !== "done");
+    const done = rows.filter((t) => t.status === "done");
+    const b = box.querySelector(".pvd-todo-body");
+    b.innerHTML = `${open.length ? `<ul class="pvd-todo-list">${open.map(todoRow).join("")}</ul>` : `<p class="small muted pvd-todo-empty">Không còn việc nào đang mở.</p>`}
+      ${done.length ? `<details class="pvd-todo-done"><summary>Đã xong (${done.length})</summary><ul class="pvd-todo-list">${done.slice(0, 20).map(todoRow).join("")}</ul></details>` : ""}`;
+    b.querySelectorAll("[data-tdone]").forEach((x) => x.addEventListener("click", async () => {
+      const wasDone = x.dataset.st === "done";
+      x.disabled = true;
+      try {
+        await patch(`/api/todos/${x.dataset.tdone}`, { status: wasDone ? "open" : "done" });
+        toast(wasDone ? "Đã mở lại việc" : "Đã xong việc");
+        document.dispatchEvent(new CustomEvent("pv:todos-changed"));
+      } catch (err) { x.disabled = false; toast(err.message || "Không cập nhật được"); }
+    }));
+    b.querySelectorAll("[data-tedit]").forEach((x) => x.addEventListener("click", () => {
+      if (typeof pvEditTodo === "function") pvEditTodo(x.dataset.tedit).catch(showError);
+    }));
+    box.dataset.has = rows.length ? "1" : "";
+    const prefs = loadPrefs();
+    box.hidden = prefs.hidden.includes("todos") || !rows.length;
+    const sum = box.querySelector(".pvd-sum");
+    if (sum) sum.textContent = sumFor("todos", box, {});
+  }
+  document.addEventListener("pv:todos-changed", () => {
+    const box = document.getElementById("pvdTodos");
+    if (box) loadTodos(box);
+  });
 
   /* ---------- tấm Tuỳ chỉnh ---------- */
   function openTune() {

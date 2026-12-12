@@ -91,3 +91,26 @@
 .pv-tree-head .pv-tree-addpet:hover { background: var(--orange-soft, #fff1e6); }
 .pvd-l1 .pvd-pen { flex: none; width: 32px !important; height: 32px !important; min-height: 0; padding: 0 !important; border-radius: 50% !important; display: inline-grid !important; place-items: center; }
 .pvd-l1 .pvd-pen svg { width: 15px; height: 15px; }
+
+/* v1.79: ngày bay dưới hình máy bay */
+.pvd-rail { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pvd-fdate { display: flex; flex-direction: column; align-items: center; line-height: 1.05; color: #2d5f8a; background: #eef4fa; border-radius: 8px; padding: 3px 5px; min-width: 40px; }
+.pvd-fdate b { font-size: 12.5px; font-weight: 800; }
+.pvd-fdate small { font-size: 10px; opacity: .75; }
+
+/* v1.79: việc cần làm trong trang khách */
+.pvd-todos > h3 { margin: 0; }
+.pvd-todo-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pvd-todo { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #f0e4d8; border-radius: 12px; background: #fffdfb; }
+.pvd-todo.is-done .pvd-todo-main b { text-decoration: line-through; color: #9a8b7d; font-weight: 600; }
+.pvd-tick { flex: 0 0 auto; align-self: center; width: 28px !important; height: 28px !important; min-width: 28px !important; min-height: 28px !important; max-height: 28px; box-sizing: border-box; border-radius: 50%; border: 2px solid #d9c3ae; background: #fff; color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.pvd-tick:hover { border-color: #16a34a; }
+.pvd-tick.is-on { background: #16a34a; border-color: #16a34a; }
+.pvd-todo-main { flex: 1 1 auto; min-width: 0; text-align: left; background: none; border: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; color: inherit; }
+.pvd-todo-main b { font-size: 14px; overflow-wrap: anywhere; }
+.pvd-todo-pen { color: #b49a84; flex: 0 0 auto; display: inline-flex; }
+.pvd-due.is-late { color: #c62828; font-weight: 700; }
+.pvd-due.is-today { color: #c2410c; font-weight: 700; }
+.pvd-todo-done { margin-top: 8px; }
+.pvd-todo-done summary { cursor: pointer; font-size: 13px; color: #8f7f70; font-weight: 600; }
+.pvd-todo-empty { margin: 6px 0 0; }
