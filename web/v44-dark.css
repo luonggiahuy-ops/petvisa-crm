@@ -1154,6 +1154,8 @@ html[data-theme="dark"] .pvq-staffbtn { color: var(--heading); }
 html[data-theme="dark"] .pvq-staffbtn:hover { color: var(--primary, #ef6e39); }
 html[data-theme="dark"] .pvq-swap { border: 1px solid var(--line, #30251a); background: #17130f; color: #bdb3ab; }
 html[data-theme="dark"] .pvq-swap:hover { color: var(--primary, #ef6e39); border-color: rgba(191, 66, 15, 0.45); }
+html[data-theme="dark"] .pv-side-skel .pv-skel-btn { background: linear-gradient(135deg, #e46b1b, #bf420f); }
+html[data-theme="dark"] .pv-side-skel .pv-skel-list i { background: rgba(218, 196, 179, 0.08); }
 /* ---- v43-custdetail.css ---- */
 html[data-theme="dark"] .pvc-head.pvd-head-card { background: #17130f; border: 1px solid var(--line, #30251a); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.11); }
 html[data-theme="dark"] .pvd-name { color: var(--heading); }

@@ -34,6 +34,8 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 
 - Mọi chỗ xem ảnh / PDF trong app (👁 ở Việc của khách, tệp của ca / khách / bé, ảnh hộ chiếu, vé máy bay…) dùng chung trình xem mới (web/v47-viewer.js): nút − / % / +, chụm 2 ngón, chạm 2 lần (100% ↔ 250%), Ctrl + lăn chuột, kéo để di chuyển; PDF vẽ lại nét khi phóng to.
 - Nút In: dựng trang in riêng từ ảnh hoặc các trang PDF (chạy cả trên iPhone / Android / máy tính). Nút Tải về giữ nguyên.
+- Máy tính: chữ "Petvisa CRM / Khách hàng, hồ sơ thú cưng…" cạnh ô tìm kiếm chỉ hiện khi thu gọn thanh bên.
+- Thanh bên hiện ngay khi mở trang (khung có sẵn trong index.html, body có sẵn class crm-ui và trạng thái thu gọn), không còn chờ tải dữ liệu rồi mới bật ra / đẩy nội dung sang phải.
 
 ## v1.75 — Giấy tờ tuỳ thân lưu trong dữ liệu khách
 
