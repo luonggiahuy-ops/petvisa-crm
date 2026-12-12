@@ -79,7 +79,7 @@
         <div class="pvd-l1"><h3 class="pvd-name">${sn.prefix ? `<span class="pvx-sal">${e(sn.prefix)}</span>` : ""}${e(sn.name)}</h3><span class="pvd-jump" id="pvdJumpSlot"></span></div>
         <div class="pvd-l1b">${staff}${canGive ? `<button type="button" class="pvq-swap" id="pvdGive" title="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}" aria-label="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}">${icon("refresh", 15)}</button>` : ""}</div>
         ${travel}
-        <div class="pvd-meta">${c.phone ? `<span>${icon("phone", 13)} <b class="mono">${e(c.phone)}</b></span>` : ""}${src ? `<span>Nguồn: ${e(src)}</span>` : ""}${c.city ? `<span>${e(c.city)}</span>` : ""}</div>
+        <div class="pvd-meta">${c.phone ? `<span>${icon("phone", 13)} <b class="mono">${e(c.phone)}</b></span>` : ""}${src ? `<span>Nguồn: ${e(src)}</span>` : ""}${c.city ? `<span>${e(c.city)}</span>` : ""}${c.referrer_name ? `<span class="pvd-ref" title="Người giới thiệu">🤝 GT: <b>${e(c.referrer_name)}</b>${c.referrer_phone ? ` · <a class="mono" href="${e(typeof telHref === "function" ? telHref(c.referrer_phone) : "tel:" + c.referrer_phone)}" data-direct>${e(c.referrer_phone)}</a>` : ""}</span>` : ""}</div>
         <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}${pets.length ? `<span class="pvd-pill">🐾 ${pets.length} bé</span>` : ""}${flight}</div>
       </div>
     </div>`;

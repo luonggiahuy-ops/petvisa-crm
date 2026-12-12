@@ -242,7 +242,7 @@ chat.get("/rooms/:id/messages", async (c) => {
 
 /** Đẩy thông báo cho thành viên (trừ người gửi, người tắt thông báo); tin thường chỉ đẩy 1 lần / 2 phút / phòng. */
 async function pushToMembers(env: Env, room: Room, sender: AppUser, title: string, body: string, buzz: boolean) {
-  if (room.kind === "company" && !buzz) return; // phòng chung: không đẩy tin thường để khỏi làm phiền
+  /* v1.72: phòng chung cũng đẩy (vẫn giới hạn 1 lần / 2 phút / người) để tin nhắn mặc định báo về điện thoại */
   const now = nowIso();
   const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
   const members = await all<{ user_id: string; last_push_at: string | null; muted: number }>(env.DB,

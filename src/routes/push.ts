@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { sendPushToUser } from "../lib/notify";
 import type { AppUser } from "../lib/types";
 import { first, run } from "../lib/db";
 import { newId, nowIso } from "../lib/ids";
@@ -75,4 +76,12 @@ push.post("/unsubscribe", async (c) => {
   if (!endpoint) return c.json({ ok: false, error: "Thiếu endpoint" }, 400);
   const res = await run(c.env.DB, "DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?", user.id, endpoint);
   return c.json({ ok: true, data: { removed: res.meta?.changes ?? 0 } });
+});
+
+/* v1.72: gửi thử 1 thông báo về chính máy mình để kiểm tra */
+push.post("/test", async (c) => {
+  const user = c.get("user");
+  if (!vapidConfigured(c.env)) return c.json({ ok: false, error: "Máy chủ chưa cấu hình thông báo đẩy" }, 503);
+  const r = await sendPushToUser(c.env, user.id, { title: "Petvisa CRM", body: "🔔 Thông báo thử: điện thoại này đã nhận được tin nhắn & Buzz.", url: "/#today", tag: "push-test" });
+  return c.json({ ok: true, data: r });
 });

@@ -1447,6 +1447,7 @@ function buildSidebar() {
       ${link("customers", "customers", "user", "Khách")}
       ${!isPartner() ? link("pets", "pets", "paw", "Bé") : ""}
       ${link("cases", "cases", "folder", "Ca")}
+      ${!isPartner() ? link("partners", "partners", "hand", "Đối tác") : ""}
       ${canMoney ? link("finance", "finance", "coins", "Thu chi") : ""}
     </div>
     <div class="side-group"><h3>Việc</h3>

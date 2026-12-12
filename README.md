@@ -30,6 +30,22 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.72 — Xếp tệp chat vào hồ sơ, thông báo bật mặc định
+
+- Chat: mỗi ảnh / tệp có nút "📁 Xếp vào hồ sơ" → chọn Ca / Bé / Khách, tìm, chọn mục (giấy tờ checklist của ca, tệp chung, ảnh đại diện bé, tệp của bé, tệp của khách), mô tả → lưu. Mục giấy tờ đang thiếu tự chuyển "Đã nhận"; phòng chat nhận tin "📁 Đã xếp … vào …". Phòng chat của ca tự chọn sẵn ca đó.
+- Thông báo đẩy: máy đã cho phép thì mỗi lần mở app tự đăng ký lại (im lặng); máy chưa hỏi thì hiện thanh "Bật thông báo" 1 chạm; iPhone chưa thêm vào Màn hình chính thì hướng dẫn thêm; máy đã chặn thì hướng dẫn mở cài đặt. Trang Thông báo có nút "Gửi thử" (POST /api/push/test).
+- Phòng chat "Cả công ty" giờ cũng đẩy thông báo tin thường (giới hạn 1 lần / 2 phút / người như các phòng khác).
+- Tiếng BUZZ: phát tệp web/sounds/buzz.mp3 (tệp anh Huy cung cấp, 0,65 giây, 11 KB, có trong bộ nhớ đệm offline); nếu tệp lỗi thì dùng tiếng mèo kêu tự tạo bằng WebAudio (không dùng tệp âm thanh của bên khác); app mở khoá âm thanh ở lần chạm đầu tiên để Buzz kêu được.
+
+## v1.71 — Danh bạ đối tác & người giới thiệu
+
+- Trang mới "Đối tác" (menu Thêm → Công việc; máy tính: thanh bên, nhóm Dữ liệu): thêm / sửa / gỡ / khôi phục người giới thiệu nguồn khách, phòng khám thú y, đại lý / CTV, hãng bay / đại lý vé, vận chuyển / cargo… kèm SĐT, Zalo, công ty, email, địa chỉ, ghi chú. Lọc theo loại, tìm theo tên / SĐT; mỗi thẻ có Gọi / Zalo, số khách đã giới thiệu và số ca.
+- "Gỡ" là ẩn khỏi danh sách (giữ liên kết khách cũ), xem lại ở mục "Đã gỡ" để khôi phục. Nút gỡ bấm 2 lần để xác nhận.
+- Form sửa khách và form nhận khách mới có ô "Người giới thiệu (danh bạ)" + nút "＋ Mới" để thêm người mới ngay tại chỗ. Trang chi tiết khách hiện "🤝 GT: tên · SĐT".
+- Dữ liệu: bảng partners + cột customers.referrer_partner_id (migration 0039, chỉ thêm). API /api/partners (đối tác có tài khoản đăng nhập không xem được).
+- Admin xoá được phản ánh (nút "Xoá phản ánh này" cuối trang phản ánh, bấm 2 lần): xoá kèm trao đổi + nhắc việc liên quan, việc cần làm gắn với phản ánh được giữ lại; ghi nhật ký audit. API DELETE /api/tickets/:id (chỉ admin).
+- Bảng Ca trên máy tính: mã sân bay viết ngang, nằm dưới lá cờ; mã quá cảnh nằm dưới máy bay.
+
 ## v1.70 — Chế độ tối (night mode)
 
 - Chọn giao diện Sáng / Tối / Theo máy: điện thoại ở menu Thêm (mục "Giao diện" trên cùng), máy tính ở cuối thanh bên trái. Lưu trên từng máy; "Theo máy" tự đổi theo cài đặt sáng / tối của điện thoại / máy tính.

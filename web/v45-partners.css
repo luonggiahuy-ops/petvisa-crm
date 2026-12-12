@@ -1,0 +1,43 @@
+/* Petvisa CRM v1.71 · Danh bạ đối tác / người giới thiệu */
+.pvb-sub { margin: -4px 0 10px; }
+.pvb-search input { width: 100%; box-sizing: border-box; min-height: 44px; font-size: 16px; border-radius: 12px; }
+.pvb .pvl-views { margin: 10px 0 12px; }
+.pvb-add { height: 36px; min-height: 0; padding: 0 14px; border-radius: 10px; }
+.pvb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 10px; }
+.pvb-card { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--card-strong, #fff); border: 1px solid var(--line, #eadfd4); border-radius: 16px; cursor: pointer; min-width: 0; }
+.pvb-card:hover { border-color: rgba(194, 65, 12, .35); }
+.pvb-card.is-off { opacity: .6; }
+.pvb-ava { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: var(--orange-soft, #fde7d6); }
+.pvb-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pvb-l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pvb-name { font-size: 16px; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pvb-kind { flex: none; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f4efea; color: #7c6a5a; }
+.pvb-kind.k-referrer { background: #fff1e6; color: #a8501a; }
+.pvb-kind.k-clinic { background: #e9f7ef; color: #1f7a4a; }
+.pvb-kind.k-agent { background: #f3ecff; color: #6d28d9; }
+.pvb-kind.k-airline { background: #eef4fa; color: #2d5f8a; }
+.pvb-co { font-size: 13px; color: var(--muted, #8a6f5a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvb-l3 { display: flex; align-items: center; gap: 8px; }
+.pvb-phone { flex: 1; min-width: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.pvb-acts { display: inline-flex; gap: 6px; flex: none; }
+.pvb-stats { display: flex; gap: 12px; font-size: 12.5px; color: var(--muted, #8a6f5a); border-top: 1px solid var(--line, #f1ebe4); padding-top: 6px; margin-top: 2px; }
+.pvb-stats span { display: inline-flex; align-items: center; gap: 4px; }
+.pvb-notes { white-space: pre-wrap; background: var(--orange-soft, #fff6ee); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; }
+.pvb-custs { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.pvb-custs button { all: unset; cursor: pointer; display: grid; grid-template-columns: 1fr auto auto; gap: 8px; width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line, #eadfd4); border-radius: 10px; font-size: 13.5px; }
+.pvb-ref-row { display: flex; gap: 6px; align-items: center; }
+.pvb-ref-row select { flex: 1; min-width: 0; }
+.pvb-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border: 1.5px dashed #e3c9b3; border-radius: 12px; background: var(--orange-soft, #fffaf5); }
+.pvb-quick button { grid-column: 1 / -1; }
+.pvd-ref b { font-weight: 700; }
+button.is-armed { background: #b42318 !important; color: #fff !important; }
+.pvt-del-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 22px; padding-top: 14px; border-top: 1px dashed var(--line, #eadfd4); }
+.pvt-del-zone .danger { color: #b42318; border-color: rgba(180, 35, 24, .35); }
+
+/* v1.72: thanh nhắc bật thông báo */
+.pv-pushbar { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--card-strong, #fff); border: 1px solid rgba(194, 65, 12, .3); box-shadow: 0 12px 30px rgba(60, 30, 10, .18); animation: pvPushIn .25s ease; }
+.pv-pushbar-ic { font-size: 24px; }
+.pv-pushbar p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--ink, #2b1d12); }
+.pv-pushbar-acts { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+@media (min-width: 1024px) { .pv-pushbar { left: auto; right: 24px; bottom: 24px; width: 380px; } }
+@keyframes pvPushIn { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }

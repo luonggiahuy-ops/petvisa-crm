@@ -44,24 +44,82 @@
     document.documentElement.classList.add("pvc-shake");
     setTimeout(() => document.documentElement.classList.remove("pvc-shake"), 900);
     try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 600]); } catch { /* */ }
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      const t0 = audio.currentTime;
-      [0, 0.18, 0.36].forEach((dt) => {
-        const o = audio.createOscillator();
-        const g = audio.createGain();
-        o.type = "square";
-        o.frequency.setValueAtTime(140, t0 + dt);
-        o.frequency.linearRampToValueAtTime(90, t0 + dt + 0.14);
-        g.gain.setValueAtTime(0.18, t0 + dt);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.15);
-        o.connect(g).connect(audio.destination);
-        o.start(t0 + dt);
-        o.stop(t0 + dt + 0.16);
-      });
-    } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ }
+    playBuzzFile().catch(() => { try { buzzSound(); } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ } });
     if (from && typeof toast === "function") toast(`⚡ ${from} BUZZ bạn!`);
   }
+  /* v1.72: tiếng BUZZ = tiếng mèo kêu "meo… meooo" (tự tạo bằng WebAudio: nguồn âm răng cưa + lọc formant như giọng mèo,
+     cao độ vút lên rồi hạ xuống, khẩu hình "m → e → a → o"). Không dùng tệp âm thanh có sẵn. */
+  function buzzSound() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+    const A = audio, t0 = A.currentTime + 0.03;
+    const out = A.createGain(); out.gain.value = 1.4;
+    const comp = A.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
+    out.connect(comp).connect(A.destination);
+    const meow = (start, dur, f0, peak, level) => {
+      const end = start + dur;
+      /* nguồn: răng cưa + rung nhẹ (vibrato) cho tự nhiên */
+      const src = A.createOscillator(); src.type = "sawtooth";
+      src.frequency.setValueAtTime(f0 * 0.85, start);
+      src.frequency.linearRampToValueAtTime(peak, start + dur * 0.35);
+      src.frequency.linearRampToValueAtTime(peak * 0.95, start + dur * 0.55);
+      src.frequency.exponentialRampToValueAtTime(f0 * 0.7, end);
+      const vib = A.createOscillator(); vib.frequency.value = 6.5;
+      const vibG = A.createGain(); vibG.gain.value = peak * 0.02;
+      vib.connect(vibG).connect(src.frequency);
+      /* 3 formant chạy theo khẩu hình m → e → a → o */
+      const F = [[350, 1200, 2600], [550, 1900, 2900], [900, 1500, 2700], [600, 950, 2500]];
+      const T = [0, 0.18, 0.45, 1];
+      const mix = A.createGain(); mix.gain.value = 1;
+      [0, 1, 2].forEach((k) => {
+        const bp = A.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = k === 0 ? 6 : 9;
+        T.forEach((tt, idx) => { const at = start + dur * tt; if (idx === 0) bp.frequency.setValueAtTime(F[idx][k], at); else bp.frequency.linearRampToValueAtTime(F[idx][k], at); });
+        const g = A.createGain(); g.gain.value = [1, 0.55, 0.25][k];
+        src.connect(bp).connect(g).connect(mix);
+      });
+      /* âm lượng: mở từ từ ("m"), to ở giữa, tắt dần ở "o" */
+      const env = A.createGain();
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(level * 0.4, start + dur * 0.12);
+      env.gain.exponentialRampToValueAtTime(level, start + dur * 0.35);
+      env.gain.setValueAtTime(level, start + dur * 0.6);
+      env.gain.exponentialRampToValueAtTime(0.0001, end);
+      mix.connect(env).connect(out);
+      [src, vib].forEach((x) => { x.start(start); x.stop(end + 0.02); });
+    };
+    meow(t0, 0.42, 520, 780, 0.9);          // "meo"
+    meow(t0 + 0.55, 0.85, 480, 820, 1.0);   // "meooo"
+  }
+  /* v1.72: tiếng BUZZ dùng tệp /sounds/buzz.mp3 do anh Huy cung cấp; tải 1 lần rồi giữ sẵn.
+     Nếu tệp không tải được thì dùng tiếng mèo tự tạo ở trên. */
+  let buzzBuf = null, buzzLoading = null;
+  function loadBuzzFile() {
+    if (buzzBuf) return Promise.resolve(buzzBuf);
+    if (buzzLoading) return buzzLoading;
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    buzzLoading = fetch("/sounds/buzz.mp3").then((r) => { if (!r.ok) throw new Error("no buzz file"); return r.arrayBuffer(); })
+      .then((ab) => new Promise((res, rej) => audio.decodeAudioData(ab, res, rej)))
+      .then((b) => { buzzBuf = b; return b; })
+      .catch((e) => { buzzLoading = null; throw e; });
+    return buzzLoading;
+  }
+  async function playBuzzFile() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") { try { await audio.resume(); } catch { /* */ } }
+    const b = await loadBuzzFile();
+    const src = audio.createBufferSource();
+    const g = audio.createGain(); g.gain.value = 1;
+    src.buffer = b;
+    src.connect(g).connect(audio.destination);
+    src.start();
+  }
+  /* trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên: mở khoá âm thanh sẵn */
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) => window.addEventListener(ev, function unlock() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); loadBuzzFile().catch(() => {}); } catch { /* */ }
+    window.removeEventListener(ev, unlock);
+  }, { once: true, passive: true }));
+  window.pvBuzzSound = () => playBuzzFile().catch(() => { try { buzzSound(); } catch { /* */ } });
+
   function ding() {
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -209,6 +267,13 @@
       </form>`;
     const form = $("pvcForm");
     form.addEventListener("submit", (e) => { e.preventDefault(); send(); });
+    $("pvcMsgs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sort]");
+      if (!b) return;
+      e.preventDefault();
+      const m = S.msgs.find((x) => x.id === b.dataset.sort);
+      if (m && m.file) openSort(m);
+    });
     $("pvcFile").addEventListener("change", () => { const f = $("pvcFile").files[0]; if (f) sendFile(f); });
     const ta = $("pvcText");
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; });
@@ -264,12 +329,145 @@
       inner = img ? `<a href="${esc(m.file.url)}?inline=1" target="_blank" rel="noopener"><img class="pvc-img" src="${esc(m.file.url)}?inline=1" alt="${esc(m.file.name || "")}" loading="lazy" /></a>`
         : `<a class="pvc-file" href="${esc(m.file.url)}" target="_blank" rel="noopener">📄 ${esc(m.file.name || "Tệp")}<small>${m.file.size ? ` · ${Math.max(1, Math.round(m.file.size / 1024))} KB` : ""}</small></a>`;
       if (m.body) inner += `<div>${linkify(m.body)}</div>`;
+      /* v1.72: xếp tệp trong chat vào hồ sơ ca / bé / khách */
+      inner += `<button type="button" class="pvc-sortbtn" data-sort="${esc(m.id)}" title="Xếp tệp này vào hồ sơ ca / bé / khách">📁 Xếp vào hồ sơ</button>`;
     } else inner = linkify(m.body || "");
     return `<div class="pvc-msg ${mine ? "is-mine" : ""} ${sameAuthor ? "is-cont" : ""}" data-mid="${esc(m.id)}">
       ${!mine && !sameAuthor ? `<div class="pvc-who">${esc(m.user_name || "")}</div>` : ""}
       <div class="pvc-bubble">${inner}<span class="pvc-at">${esc(fmtTime(m.at))}</span></div>
     </div>`;
   }
+  /* ---------- v1.72: tấm "Xếp vào hồ sơ" (nằm trong khung chat, không đóng chat) ---------- */
+  const SORT = { m: null, tab: "case", q: "", rows: [], pick: null };
+  const PET_PHOTO_LABEL = "Ảnh đại diện bé";
+  const ST_L = { missing: "thiếu", received: "đã nhận", verified: "đã kiểm tra" };
+  function sortClose() { const el = $("pvcSort"); if (el) el.remove(); SORT.m = null; }
+  function openSort(m) {
+    SORT.m = m; SORT.pick = null; SORT.q = "";
+    SORT.tab = S.room && S.room.case_id ? "case" : SORT.tab || "case";
+    const host = $("pvChat");
+    if (!host) return;
+    const old = $("pvcSort"); if (old) old.remove();
+    host.insertAdjacentHTML("beforeend", `<div class="pvc-sort" id="pvcSort" role="dialog" aria-label="Xếp tệp vào hồ sơ">
+      <div class="pvc-sort-card">
+        <div class="pvc-sort-head"><b>Xếp vào hồ sơ</b><button type="button" class="pvc-x" id="pvcSortX" aria-label="Đóng">×</button></div>
+        <p class="pvc-sort-file">📄 ${esc(m.file.name || "Tệp")}</p>
+        <div class="pvc-sort-tabs" role="tablist">${[["case", "Ca"], ["pet", "Bé"], ["customer", "Khách"]].map(([k, l]) => `<button type="button" role="tab" data-stab="${k}" aria-selected="${SORT.tab === k}">${l}</button>`).join("")}</div>
+        <div id="pvcSortBody"></div>
+      </div></div>`);
+    $("pvcSortX").onclick = sortClose;
+    $("pvcSort").addEventListener("click", (e) => { if (e.target.id === "pvcSort") sortClose(); });
+    $("pvcSort").querySelectorAll("[data-stab]").forEach((b) => b.addEventListener("click", () => { SORT.tab = b.dataset.stab; SORT.pick = null; SORT.q = ""; $("pvcSort").querySelectorAll("[data-stab]").forEach((x) => x.setAttribute("aria-selected", String(x === b))); paintSort(); }));
+    paintSort();
+    if (S.room && S.room.case_id && SORT.tab === "case") preselectCase(S.room.case_id);
+  }
+  async function preselectCase(caseId) {
+    try {
+      const rows = (await api(`/api/cases?work_tab=all`)).data || [];
+      const r = rows.find((x) => x.id === caseId);
+      if (r && SORT.m && SORT.tab === "case") { SORT.pick = r; paintSort(); }
+    } catch { /* */ }
+  }
+  function paintSort() {
+    const box = $("pvcSortBody");
+    if (!box) return;
+    if (!SORT.pick) {
+      box.innerHTML = `<input class="pvc-sort-q" id="pvcSortQ" type="search" placeholder="${SORT.tab === "case" ? "Tìm mã ca, tên khách, tên bé…" : SORT.tab === "pet" ? "Tìm tên bé, số chip…" : "Tìm tên khách, SĐT…"}" value="${esc(SORT.q)}" />
+        <div class="pvc-sort-list" id="pvcSortList"><p class="pvc-empty">Đang tải…</p></div>`;
+      const q = $("pvcSortQ");
+      let t = null;
+      q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { SORT.q = q.value.trim(); loadSort(); }, 280); });
+      setTimeout(() => q.focus(), 50);
+      loadSort();
+      return;
+    }
+    const p = SORT.pick;
+    const img = /^image\//.test(SORT.m.file.type || "");
+    let opts = "";
+    let title = "";
+    if (SORT.tab === "case") {
+      title = `${p.case_number} · ${p.customer_name || ""}`;
+      const pets = (Array.isArray(p.pets) && p.pets.length) ? p.pets : [{ id: p.pet_id, name: p.pet_name }];
+      const items = (p.req_items || []).filter((x) => x.s !== "not_applicable");
+      opts = `<option value="case">Tệp chung của ca</option>${items.map((x) => {
+        const g = window.pvReqGroupOf ? window.pvReqGroupOf(x.k, x.l) : { owner: false };
+        const pn = (pets.find((q) => q.id === x.p) || {}).name || "";
+        return `<option value="ck:${esc(x.i)}" ${x.s === "missing" ? "" : ""}>${esc(x.l)}${g.owner ? " · Ba mẹ" : pn ? ` · ${esc(pn)}` : ""} (${ST_L[x.s] || x.s})</option>`;
+      }).join("")}${img ? pets.filter((q) => q.id).map((q) => `<option value="photo:${esc(q.id)}">Ảnh đại diện bé ${esc(q.name || "")}</option>`).join("") : ""}`;
+    } else if (SORT.tab === "pet") {
+      title = `${p.name || "Bé"}${p.customer_name ? ` · ${p.customer_name}` : ""}`;
+      opts = `<option value="pet">Tệp của bé</option>${img ? `<option value="photo:${esc(p.id)}">Ảnh đại diện của bé</option>` : ""}`;
+    } else {
+      title = `${p.full_name}${p.phone ? ` · ${p.phone}` : ""}`;
+      opts = `<option value="customer">Tệp của khách (ba mẹ)</option>`;
+    }
+    box.innerHTML = `<div class="pvc-sort-pick"><span>${esc(title)}</span><button type="button" class="pvc-sort-chg" id="pvcSortChg">Đổi</button></div>
+      <label class="pvc-sort-lab">Xếp vào mục<select id="pvcSortSel">${opts}</select></label>
+      <label class="pvc-sort-lab">Mô tả<input id="pvcSortLabel" value="${esc((SORT.m.file.name || "").replace(/\.[a-z0-9]+$/i, ""))}" /></label>
+      <button type="button" class="pvc-sort-go" id="pvcSortGo">Lưu vào hồ sơ</button>`;
+    $("pvcSortChg").onclick = () => { SORT.pick = null; paintSort(); };
+    $("pvcSortGo").onclick = doSort;
+  }
+  async function loadSort() {
+    const list = $("pvcSortList");
+    if (!list) return;
+    const q = SORT.q;
+    try {
+      let rows = [];
+      if (SORT.tab === "case") {
+        rows = (await api(`/api/cases?work_tab=all${q ? `&q=${encodeURIComponent(q)}` : "&sales=me"}`)).data || [];
+        if (!q && !rows.length) rows = (await api("/api/cases?work_tab=all")).data || [];
+        rows = rows.filter((r) => q || r.stage !== "complete").slice(0, 25);
+        list.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-sid="${esc(r.id)}"><b class="mono">${esc(r.case_number)}</b><span>${esc(r.customer_name || "")} · ${esc((r.pets || []).map((x) => x.name).join(", ") || r.pet_name || "")}</span></button>`).join("") : `<p class="pvc-empty">Không thấy ca phù hợp.</p>`;
+      } else if (SORT.tab === "pet") {
+        rows = (await api(`/api/pets${q ? `?q=${encodeURIComponent(q)}` : ""}`)).data || [];
+        rows = rows.slice(0, 25);
+        list.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-sid="${esc(r.id)}"><b>${esc(r.name || "Bé")}</b><span>${esc(r.customer_name || r.owner_names || "")}${r.pet_code ? ` · ${esc(r.pet_code)}` : ""}</span></button>`).join("") : `<p class="pvc-empty">Không thấy bé phù hợp.</p>`;
+      } else {
+        rows = (await api(`/api/customers?sort=updated_at&dir=desc${q ? `&q=${encodeURIComponent(q)}` : ""}`)).data || [];
+        rows = rows.slice(0, 25);
+        list.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-sid="${esc(r.id)}"><b>${esc(r.full_name)}</b><span>${esc(r.phone || "")}</span></button>`).join("") : `<p class="pvc-empty">Không thấy khách phù hợp.</p>`;
+      }
+      SORT.rows = rows;
+      list.querySelectorAll("[data-sid]").forEach((b) => b.addEventListener("click", () => { SORT.pick = SORT.rows.find((r) => r.id === b.dataset.sid); paintSort(); }));
+    } catch (err) { list.innerHTML = `<p class="pvc-empty">${esc(err.message || "Không tải được")}</p>`; }
+  }
+  async function doSort() {
+    const go = $("pvcSortGo");
+    const m = SORT.m, p = SORT.pick;
+    if (!m || !p || !go) return;
+    const val = $("pvcSortSel").value;
+    const label = $("pvcSortLabel").value.trim();
+    go.disabled = true; go.textContent = "Đang lưu…";
+    try {
+      const blob = await fetch(m.file.url, { credentials: "same-origin" }).then((r) => { if (!r.ok) throw new Error("Không tải được tệp từ chat"); return r.blob(); });
+      const file = new File([blob], m.file.name || "tep", { type: m.file.type || blob.type });
+      const fd = new FormData();
+      fd.append("file", file);
+      let where = "";
+      if (val.startsWith("photo:")) { fd.append("pet_id", val.slice(6)); fd.append("label", PET_PHOTO_LABEL); where = "ảnh đại diện bé"; }
+      else {
+        if (label) fd.append("label", label);
+        if (SORT.tab === "case") { fd.append("case_id", p.id); if (val.startsWith("ck:")) fd.append("checklist_item_id", val.slice(3)); where = `ca ${p.case_number}`; }
+        else if (SORT.tab === "pet") { fd.append("pet_id", p.id); where = `bé ${p.name || ""}`; }
+        else { fd.append("customer_id", p.id); where = `khách ${p.full_name}`; }
+      }
+      await api("/api/attachments", { method: "POST", body: fd });
+      if (val.startsWith("ck:")) {
+        const it = (p.req_items || []).find((x) => x.i === val.slice(3));
+        if (it && it.s === "missing") { try { await patch(`/api/cases/${p.id}/checklist/${it.i}`, { status: "received" }); } catch { /* không có quyền */ } }
+      }
+      sortClose();
+      toast(`Đã xếp vào ${where}`);
+      /* báo cho cả phòng biết tệp đã được xếp */
+      try { await post(`/api/chat/rooms/${encodeURIComponent(S.roomId)}/messages`, { body: `📁 Đã xếp "${m.file.name || "tệp"}" vào ${where}` }); poll(); } catch { /* */ }
+      if (typeof window.pvCasesRerender === "function" && state.view === "cases") window.pvCasesRerender();
+    } catch (err) {
+      toast(err.message || "Không lưu được");
+      go.disabled = false; go.textContent = "Thử lại";
+    }
+  }
+
   function paintMsgs(scrollEnd) {
     const box = $("pvcMsgs");
     if (!box) return;
