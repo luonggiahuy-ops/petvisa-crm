@@ -296,3 +296,7 @@ button.pvx-staff:hover .pvx-sdot { transform: translateY(-1px); }
 .pvo-2 > label { min-width: 0; }
 .pvo-seg label { display: inline-flex !important; min-height: 0; }
 .pvo-seg input { margin: 0; }
+.pvk-card .pvx-status { flex-wrap: nowrap; overflow: hidden; }
+.pvk-card .pvx-status > * { flex-shrink: 0; }
+.pvk-card .pvk-dest { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pvk-card .pvk-phone { margin-left: auto; }

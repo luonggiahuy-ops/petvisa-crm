@@ -127,7 +127,7 @@
         <span class="pvx-ownerwrap"><strong class="pvx-owner">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></strong>${dot}</span>
         <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-cact="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
         ${pets}
-        <div class="pvx-row pvx-status">${archPill(r)}${statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}${r.destination_names ? `<span class="pvk-dest">${esc(shortDest(String(r.destination_names).split(",")[0].trim()))}${String(r.destination_names).includes(",") ? ` +${String(r.destination_names).split(",").length - 1}` : ""}</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
+        <div class="pvx-row pvx-status">${archPill(r)}${ctx.view === "lead" && r.status === "lead" ? "" : statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}${r.destination_names ? `<span class="pvk-dest">${esc(shortDest(String(r.destination_names).split(",")[0].trim()))}${String(r.destination_names).includes(",") ? ` +${String(r.destination_names).split(",").length - 1}` : ""}</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
         <div class="pvx-acts">${actions(r, true)}</div>
       </div>
     </article>`;

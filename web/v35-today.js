@@ -433,22 +433,8 @@
       const r = await api("/api/today");
       const d = r.data;
       setLeadCount(d.counts.leads);
-      if (!d.leads.length) { if (host) host.remove(); return; }
-      if (!host || !view.contains(host)) {
-        host = document.createElement("div");
-        host.id = "pvtCustLeads";
-        host.className = "pvt-cust-leads";
-        const head = view.querySelector(".crm-page-head, .pv18-mob-chrome");
-        if (head && head.parentNode === view) head.insertAdjacentElement("afterend", host);
-        else view.insertBefore(host, view.firstChild);
-      }
-      /* v1.51: điện thoại: chỉ 1 dòng dẫn sang Hôm nay (danh sách lead đầy đủ đã ở đó, không lặp lại) */
-      if (window.matchMedia && window.matchMedia("(max-width: 767px)").matches) {
-        host.innerHTML = `<a class="pvt-lead-link" href="#today">${ico("hand", 16)} <b>${d.leads.length}</b> lead chờ nhận <span class="pvt-lead-go">Xem ở Hôm nay ${ico("chevron-right", 14)}</span></a>`;
-        return;
-      }
-      host.innerHTML = leadsBlockHtml(d.leads, d.can_claim, true);
-      bindRows(host, () => { paintCustomerLeads(); if (typeof refresh === "function") refresh(); });
+      /* v1.65: lead chờ nhận chỉ nằm ở Hôm nay (huy hiệu số trên tab Hôm nay), tab Khách không lặp lại */
+      if (host) host.remove();
     } catch { /* không chặn tab Khách */ }
   }
   function wrapCustomersView() {
