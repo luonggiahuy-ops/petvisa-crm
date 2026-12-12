@@ -160,3 +160,14 @@
 #secPassports .travel-kv dd.pvd-k-num { font-family: var(--mono, ui-monospace, monospace); color: #5a3a20; font-weight: 700; }
 #secPassports .travel-kv dd.pvd-k-note { flex-basis: 100%; font-size: 12px; }
 #secPassports .pv-att-hid { display: none !important; }
+
+/* v1.87: chế độ tab: tiêu đề mục trùng tên tab thì ẩn chữ, giữ nút (+, sửa…) ở hàng mảnh bên phải.
+   Tab Chuyến có 2 mục (Chuyến & bé, Vé ba mẹ) nên giữ tiêu đề. */
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head { justify-content: flex-end; min-height: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; margin-bottom: 6px !important; border: 0 !important; }
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head h3,
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > h3.pvd-head { font-size: 0 !important; line-height: 0 !important; margin: 0 !important; display: flex; justify-content: flex-end; gap: 6px; }
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head h3 > *,
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > h3.pvd-head > * { font-size: 15px; line-height: 1.2; }
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head h3 > .pvd-todo-add,
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > h3.pvd-head > .pvd-todo-add { font-size: 18px; line-height: 1; }
+.pvd-tabbed .pvd-sec:not(#pvcCases):not(#secOwnerFlights) > .pvd-head:not(:has(button:not(.pv-topic-toggle), a)) { display: none !important; }

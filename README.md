@@ -30,6 +30,13 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.87 — Rà soát nhất quán: tab trên máy tính, phím mũi tên, bỏ chữ "Lead"
+
+- Trang khách (chế độ tab): tiêu đề mục trùng tên tab ẩn chữ, giữ nút +/thao tác ở hàng mảnh bên phải; tab Chuyến (2 mục) giữ tiêu đề.
+- Hàng tab trên **máy tính**: icon + chữ nằm ngang, chữ 13px, tab rộng vừa phải như Chrome; số đếm không đè chữ. Trang ca: bớt khoảng trống trên hàng tab.
+- Hàng tab dùng được bằng **bàn phím**: ← → chuyển tab, Home / End về tab đầu / cuối.
+- Bỏ các chữ "Lead" còn sót: "Khách mới chờ nhận", bộ lọc "Khách mới", "giai đoạn Tiếp nhận".
+
 ## v1.86 — Tab kiểu Chrome; hộp xác nhận trong app; đầu trang ca gọn
 
 - **Hàng tab kiểu Google Chrome** (trang khách + trang ca): thanh nền đậm hơn, tab bo 2 góc trên; tab đang chọn cùng màu nền trang, loe 2 góc dưới và nối liền với nội dung; tab khác chìm xuống, có vạch ngăn mảnh. Màu trạng thái nằm ở icon + chữ + số đếm (xanh / vàng / đỏ / xám). Có bản cho chế độ tối.
