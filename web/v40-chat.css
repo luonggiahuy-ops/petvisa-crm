@@ -7,14 +7,14 @@
   body.crm-ui #btnChat .tab-badge { position: absolute; top: 1px; right: 0; margin: 0; font-size: 10px; line-height: 16px; min-width: 16px; }
 }
 
-.pvc { position: fixed; z-index: 90; right: 16px; bottom: 16px; top: 76px; width: 400px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; background: #fffdfb; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(60, 30, 10, .25); overflow: hidden; }
-.pvc[hidden] { display: none !important; }
+#pvChat.pvc { position: fixed; z-index: 90; right: 16px; bottom: 16px; top: 76px; width: 400px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; background: #fffdfb; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(60, 30, 10, .25); overflow: hidden; }
+#pvChat[hidden] { display: none !important; }
 @media (max-width: 1023px) {
-  .pvc { inset: 0; top: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; z-index: 95; padding-top: env(safe-area-inset-top, 0px); }
+  #pvChat.pvc { inset: 0; top: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; z-index: 95; padding-top: env(safe-area-inset-top, 0px); }
   body.pvc-on { overflow: hidden; }
 }
-.pvc-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
-.pvc-head h3 { margin: 0; font-size: 16px; flex: 1; }
+#pvChat .pvc-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+#pvChat .pvc-head h3 { margin: 0; font-size: 16px; flex: 1; }
 .pvc-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pvc-title b { color: var(--heading); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pvc-title small { color: #8a6f5a; font-size: 12px; }
@@ -56,7 +56,7 @@
 .pvc-msg.is-mine .pvc-bubble { background: #ffe7d4; border-radius: 16px 16px 4px 16px; }
 .pvc-at { position: absolute; right: 10px; bottom: 3px; font-size: 10.5px; color: #a39383; }
 .pvc-bubble a { color: #b4460f; font-weight: 700; }
-.pvc-case { background: #fff3e8; border-radius: 6px; padding: 0 4px; text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+#pvChat .pvc-case { background: #fff3e8; border-radius: 6px; padding: 0 4px; text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .pvc-img { display: block; max-width: 240px; max-height: 240px; border-radius: 10px; margin-bottom: 4px; }
 .pvc-file { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .pvc-sys { align-self: center; margin: 10px 0 4px; font-size: 12px; color: #8a6f5a; background: #f3ebe3; padding: 3px 10px; border-radius: 999px; }
@@ -77,8 +77,8 @@
   70% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, -1px); } 90% { transform: translate(-2px, 1px); }
 }
 html.pvc-shake body { animation: pvc-shake .8s cubic-bezier(.36, .07, .19, .97) both; }
-.pvc.pvc-shake-self { animation: pvc-shake .5s ease both; }
-@media (prefers-reduced-motion: reduce) { html.pvc-shake body, .pvc.pvc-shake-self { animation-duration: .2s; } }
+#pvChat.pvc-shake-self { animation: pvc-shake .5s ease both; }
+@media (prefers-reduced-motion: reduce) { html.pvc-shake body, #pvChat.pvc-shake-self { animation-duration: .2s; } }
 #btnChat .tab-badge:not(:empty) { display: inline-block !important; }
 .pvc-check { flex-direction: row !important; }
 .pvc-check .pvc-av { flex: 0 0 38px !important; width: 38px !important; }

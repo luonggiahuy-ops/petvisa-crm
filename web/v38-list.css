@@ -246,3 +246,18 @@
 .pvx-ownerchip { font-size: 13px; }
 .pvx-ownerchip .pvl-stage-chev { opacity: 1; }
 .pvx-subrow { gap: 8px; }
+
+/* v1.63: người phụ trách = hình tròn nhỏ chồng nhau cạnh tên khách */
+.pvx-grid > .pvx-ownerwrap { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pvx-ownerwrap .pvx-owner { min-width: 0; flex: 0 1 auto; }
+.pvx-staff { flex: none; display: inline-flex; align-items: center; padding: 0 0 0 4px; margin: 0; border: 0; background: none; box-shadow: none; min-height: 0; cursor: default; }
+button.pvx-staff { cursor: pointer; border-radius: 999px; }
+button.pvx-staff:hover .pvx-sdot { transform: translateY(-1px); }
+.pvx-sdot { width: 22px; height: 22px; border-radius: 50%; background: var(--av, #c2410c); color: #fff; font-size: 9.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; margin-left: -4px; transition: transform .12s; letter-spacing: .01em; }
+.pvx-sdot:first-child { margin-left: 0; }
+.pvx-sdot.is-main { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--av); }
+.pvx-sdot.is-none { background: #f1e7dd; color: #a39383; box-shadow: 0 0 0 2px #fff, inset 0 0 0 1px #e3d3c3; }
+.pvx-sdot.is-more { background: #8a6f5a; }
+.pvx-staffcell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pvx-staffname { font-size: 13px; font-weight: 600; color: var(--heading); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pvx-staffname.none { color: #b4552a; font-weight: 700; }
