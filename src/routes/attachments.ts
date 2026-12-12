@@ -67,7 +67,8 @@ async function resolveTarget(db: D1Database, user: AppUser, input: Record<string
 const IDENTITY_KEYS = new Set(["owner_passport", "imp_parent_id", "owner_id_card", "owner_cccd", "owner_identity"]);
 export function isIdentityItem(it: { item_key: string; label: string; pet_id?: string | null }): boolean {
   /* mục của ba mẹ có thể vẫn gắn pet_id của bé chính (ca nhiều bé), nên xét theo mã mục + tên mục */
-  if (IDENTITY_KEYS.has(String(it.item_key))) return true;
+  const base = String(it.item_key || "").split("__")[0]; // mục theo từng bé có hậu tố __pet_…
+  if (IDENTITY_KEYS.has(base)) return true;
   const l = String(it.label || "").toLowerCase();
   if (/thú cưng|pet passport|của bé|\bbé\b/.test(l)) return false;
   return /hộ chiếu|passport|cccd|căn cước|cmnd|chứng minh nhân dân|giấy tờ tu[ỳy] thân/.test(l);

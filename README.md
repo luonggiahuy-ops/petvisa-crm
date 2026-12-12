@@ -41,7 +41,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 
 - Tải tệp vào mục giấy tờ tuỳ thân của ba mẹ trong ca (hộ chiếu, CCCD / căn cước, CMND, giấy tờ tuỳ thân — theo mã mục owner_passport, imp_parent_id… hoặc tên mục) thì máy chủ lưu vào **Tệp của khách** (customer_attachments, nhãn "<tên mục> · <mã ca>"), không lưu vào tệp của ca; mục checklist của ca vẫn tự chuyển "Đã nhận". Áp dụng cho mọi đường tải: viên thuốc ⬆, chia sẻ từ app khác, xếp từ chat, trang ca.
 - Xem tệp (👁) của mục hộ chiếu / CCCD lấy thêm tệp của khách và ảnh hộ chiếu đã lưu trong hồ sơ hộ chiếu, nên ca sau của cùng khách cũng thấy.
-- Tệp tuỳ thân đã lưu vào ca trước bản này chưa được chuyển (chờ anh Huy đồng ý mới chuyển dữ liệu cũ).
+- Migration 0040 (anh Huy đồng ý 12/12/2026): chuyển tệp hộ chiếu / CCCD / giấy tờ tuỳ thân cũ từ tệp của ca sang tệp của khách (giữ nguyên tệp trên R2); bản gốc các dòng đã chuyển lưu ở bảng attachments_moved_v175 để khôi phục nếu cần. Mục có hậu tố __pet_… (ca nhiều bé) cũng được nhận diện.
 
 ## v1.74 — Logo Petvisa cho chế độ tối
 
