@@ -85,3 +85,7 @@ html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-full { color: #4ade80 !important
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-part { color: #fbbf24 !important; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-alert { color: #f87171 !important; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-none { color: #6f665f !important; }
+/* v1.89: đếm ngược ngày bay trên nền tối */
+html[data-theme="dark"] .pv-cd.is-far { background: #2c2622 !important; color: #b3a89d !important; }
+html[data-theme="dark"] .pv-cd.is-amber, html[data-theme="dark"] .pvd-fdate.is-amber { background: #3a2f12 !important; color: #fcd34d !important; }
+html[data-theme="dark"] .pv-cd.is-red, html[data-theme="dark"] .pvd-fdate.is-red { background: #3b1717 !important; color: #fca5a5 !important; }

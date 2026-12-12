@@ -270,3 +270,24 @@
   root.pvReqOwnerHtml = pvReqOwnerHtml;
   root.pvReqPetHtml = pvReqPetHtml;
 })(typeof window !== "undefined" ? window : this);
+
+/* v1.89: đếm ngược ngày bay, dùng chung (thẻ ca, đầu trang ca, trang khách).
+   Còn ≤ 7 ngày: đỏ · ≤ 14 ngày: vàng · xa hơn: xám. Ngày đã qua hoặc ca đã xong: không hiện. */
+function pvCountdownDays(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  return Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.parse(today + "T00:00:00Z")) / 864e5);
+}
+function pvCountdown(iso, opts) {
+  opts = opts || {};
+  if (opts.done) return "";
+  const n = pvCountdownDays(iso);
+  if (n == null || n < 0) return "";
+  const cls = n <= 7 ? "is-red" : n <= 14 ? "is-amber" : "is-far";
+  const txt = n === 0 ? "bay hôm nay" : n === 1 ? "bay ngày mai" : `còn ${n} ngày`;
+  return `<span class="pv-cd ${cls}${opts.cls ? " " + opts.cls : ""}" title="Ngày bay: còn ${n} ngày">${txt}</span>`;
+}
+window.pvCountdown = pvCountdown;
+window.pvCountdownDays = pvCountdownDays;
+

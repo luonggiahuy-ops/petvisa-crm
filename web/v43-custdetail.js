@@ -75,7 +75,9 @@
     const statusChip = typeof pvcStatusChip === "function" ? pvcStatusChip(c) : "";
     /* v1.79: ngày bay nằm dưới hình máy bay (cột trái) */
     const fm = String(c.next_flight_date || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    const flight = fm ? `<span class="pvd-fdate" title="Ngày bay ${fm[3]}/${fm[2]}/${fm[1]}"><b>${fm[3]}/${fm[2]}</b><small>${fm[1]}</small></span>` : "";
+    const cdN = fm && typeof pvCountdownDays === "function" ? pvCountdownDays(c.next_flight_date) : null;
+    const cdCls = cdN == null || cdN < 0 ? "" : cdN <= 7 ? " is-red" : cdN <= 14 ? " is-amber" : "";
+    const flight = fm ? `<span class="pvd-fdate${cdCls}" title="Ngày bay ${fm[3]}/${fm[2]}/${fm[1]}${cdN != null && cdN >= 0 ? ` · còn ${cdN} ngày` : ""}"><b>${fm[3]}/${fm[2]}</b><small>${cdN != null && cdN >= 0 ? (cdN === 0 ? "hôm nay" : `${cdN} ngày`) : fm[1]}</small></span>` : "";
     const travel = t.length ? `<div class="pvk-travel pvd-travel">${t.filter((x) => x.r !== "proxy").map((x) => `<span title="Người đi cùng">${icon("user-plus", 14)}<b>${e(x.n)}</b></span>`).join("")}${t.filter((x) => x.r === "proxy").map((x) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ">${icon("hand", 14)}<b>${e(x.n)}</b></span>`).join("")}</div>` : "";
     return `<div class="pvd-hero" id="pvdHero">
       <div class="pvd-rail">${flagDir(lastCaseOf(c))}${flight}</div>

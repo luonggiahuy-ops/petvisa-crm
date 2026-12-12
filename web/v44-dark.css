@@ -1320,6 +1320,11 @@ html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-none .pvd-tab-l { color: #b8b0aa
 html[data-theme="dark"] .pvd-tabbar .pvd-tab-dot { box-shadow: 0 0 0 2px var(--pv-tabstrip) !important; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-active .pvd-tab-dot { box-shadow: 0 0 0 2px var(--pv-tabpage) !important; }
 html[data-theme="dark"] .pvd-tabbar > .pv-tip-hint { background: var(--pv-tabpage); }
+html[data-theme="dark"] .pv-cd.is-far { background: #261f15; color: #b6aea7; }
+html[data-theme="dark"] .pv-cd.is-amber { background: #2b2617; color: #dbcdb4; }
+html[data-theme="dark"] .pv-cd.is-red { background: #241313; color: #e34545; }
+html[data-theme="dark"] .pvd-fdate.is-amber { background: #2b2617 !important; color: #dbcdb4 !important; }
+html[data-theme="dark"] .pvd-fdate.is-red { background: #241313 !important; color: #e34545 !important; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }

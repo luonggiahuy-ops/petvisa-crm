@@ -212,3 +212,13 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 /* v1.88: link / tên tệp rất dài (link có chuỗi tham số) không đẩy tràn khung: tự ngắt dòng */
 .att-list > li, .att-list > li *:not(svg):not(path) { overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 .att-list > li > span:first-child { max-width: 100%; }
+
+/* v1.89: đếm ngược ngày bay */
+.pv-cd { display: inline-flex; align-items: center; white-space: nowrap; font-size: 11.5px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px; vertical-align: 1px; }
+.pv-cd.is-far { background: #f1ece6; color: #7d7268; }
+.pv-cd.is-amber { background: #fff3cc; color: #8a5a00; }
+.pv-cd.is-red { background: #fde2e2; color: #b91c1c; }
+.pvx-route .pv-cd.pvx-cd { margin-top: 4px; font-size: 10.5px; padding: 3px 5px; letter-spacing: -.2px; }
+.pvd-fdate.is-amber { background: #fff3cc !important; color: #8a5a00 !important; }
+.pvd-fdate.is-red { background: #fde2e2 !important; color: #b91c1c !important; }
+.pvd-fdate small { white-space: nowrap; }
