@@ -345,9 +345,25 @@
           <label>Tiền tệ<select id="pvoQCur">${["VND", "USD", "EUR"].map((c0) => `<option ${c0 === cur ? "selected" : ""}>${c0}</option>`).join("")}</select></label></div>
           <label>Ngày báo giá<input type="date" id="pvoQDate" value="${esc((r.quote_date || "").slice(0, 10) || today())}" /></label>
           <p class="small muted">Lưu xong mã ca tự đổi từ HS sang BG.</p>
+          <p class="small pvo-qwarn" id="pvoQWarn" hidden></p>
         </form>${foot}`;
       const qa = $("pvoQAmt");
-      if (qa) qa.addEventListener("input", () => { const n = Number(qa.value.replace(/[^\d]/g, "")); qa.value = n ? n.toLocaleString("vi-VN") : ""; });
+      /* v1.83: đã có báo giá PDF phát hành → nhắc khi số tiền nhập khác số trên PDF (PDF đã gửi khách không tự sửa) */
+      let issued = null;
+      try {
+        const qs = ((await api(`/api/cases/${encodeURIComponent(r.id)}/quotes`)).data || []).filter((q) => q.status === "issued" || q.status === "accepted");
+        issued = qs.sort((a, b) => String(b.issue_date || b.updated_at || "").localeCompare(String(a.issue_date || a.updated_at || "")) || Number(b.version || 0) - Number(a.version || 0))[0] || null;
+      } catch { issued = null; }
+      const qWarn = () => {
+        const w = $("pvoQWarn"); if (!w || !issued) return;
+        const n = Number(String(qa.value).replace(/[^\d]/g, ""));
+        const diff = n && (n !== Number(issued.total) || $("pvoQCur").value !== (issued.currency || "VND"));
+        w.hidden = !diff;
+        w.innerHTML = diff ? `⚠ Khác báo giá PDF <b>${esc(issued.quote_number || "")}</b> đã phát hành (${esc(money(Number(issued.total), issued.currency || "VND"))}). Nếu gửi khách số mới, lập báo giá mới trong tab Tiền của ca.` : "";
+      };
+      if (qa) qa.addEventListener("input", () => { const n = Number(qa.value.replace(/[^\d]/g, "")); qa.value = n ? n.toLocaleString("vi-VN") : ""; qWarn(); });
+      const qc = $("pvoQCur"); if (qc) qc.addEventListener("change", qWarn);
+      qWarn();
     } else if (kind === "seat") {
       let old = [];
       try { old = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => /^Chỗ cho bé/.test(a.label || "")); } catch { /* */ }

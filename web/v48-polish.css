@@ -107,3 +107,6 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
   #view-calendar .card-head h2 { font-size: 18px; }
   #view-calendar .card-head .row-actions .secondary.small { padding-left: 10px; padding-right: 10px; }
 }
+
+/* v1.83: báo giá nhanh khác báo giá PDF đã phát hành */
+.pvo-qwarn { margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4e0; color: #8a5300; border: 1px solid #f3d29b; line-height: 1.45; }

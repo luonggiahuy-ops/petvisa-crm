@@ -4,6 +4,7 @@ import { newId, nowIso } from "./ids";
 import { formatRequestMessage, type RequestItem } from "./checklist-format";
 import { applyCaseKindChecklist, caseKindReady, parseCaseKind } from "./case-kind";
 import { docTemplatesReady, instantiateFromDocTemplates } from "./doc-templates";
+import { isOwnerLevelItem, syncIdentityFromPassports } from "./owner-items";
 export { formatRequestMessage, formatDateVN, parseTravelModes, TRAVEL_MODES, TRAVEL_MODE_LABELS, type RequestItem } from "./checklist-format";
 
 export const CHECKLIST_STATUSES = ["missing", "received", "verified", "not_applicable"] as const;
@@ -95,7 +96,14 @@ async function instantiateChecklistLegacy(db: D1Database, caseId: string): Promi
   return { created: labels.length, labels };
 }
 
+/** v1.83: sau khi tạo giấy tờ, giấy tờ tuỳ thân của ba mẹ tự "Đã nhận" nếu khách đã có hộ chiếu. */
 export async function instantiateChecklist(db: D1Database, caseId: string): Promise<InstantiateResult> {
+  const r = await instantiateChecklistInner(db, caseId);
+  const cs = await first<{ customer_id: string }>(db, "SELECT customer_id FROM cases WHERE id = ?", caseId).catch(() => null);
+  if (cs?.customer_id) await syncIdentityFromPassports(db, null, cs.customer_id).catch(() => 0);
+  return r;
+}
+async function instantiateChecklistInner(db: D1Database, caseId: string): Promise<InstantiateResult> {
   if (await docTemplatesReady(db)) {
     const r = await instantiateFromDocTemplates(db, caseId);
     return { created: r.created, labels: r.labels };
@@ -143,6 +151,8 @@ export async function instantiateChecklist(db: D1Database, caseId: string): Prom
     const isPrimary = pet.pet_id === cs.pet_id;
     for (const t of items) {
       if (!modeMatches(t.travel_modes, pet.mode)) continue;
+      // v1.83: giấy tờ của ba mẹ chỉ 1 mục cho cả ca (gắn bé chính)
+      if (!isPrimary && isOwnerLevelItem({ item_key: t.item_key, label: t.label })) continue;
       // Đã có mục này cho bé (cùng mẫu hoặc cùng mã) thì bỏ qua.
       const exists = await first(
         db,

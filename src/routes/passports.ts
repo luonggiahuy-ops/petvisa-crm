@@ -7,6 +7,7 @@ import type { AppUser } from "../lib/types";
 import { assertViewerCanAccess, referredCustomerIds } from "../lib/scope";
 import { requireWrite } from "../middleware/rbac";
 import { MAX_ATTACHMENT_BYTES, allowedFileType, contentDisposition, safeName } from "../lib/files";
+import { syncIdentityFromPassports } from "../lib/owner-items";
 import {
   PASSPORT_FIELDS,
   TRAVELER_ROLES,
@@ -163,6 +164,7 @@ customerPassports.post("/:id/passports", requireWrite, async (c) => {
     pid, id, ...keys.map((k) => v[k]), user.id, user.id, now, now,
   );
   await writeAudit(c.env.DB, { user, action: "create", entityType: "customer_passport", entityId: pid, summary: `Thêm hộ chiếu cho khách`, after: v, request: c.req.raw });
+  await syncIdentityFromPassports(c.env.DB, user.id, id).catch(() => 0); /* v1.83 */
   const row = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM customer_passports WHERE id = ?", pid);
   const flight = await nextFlightDate(c.env.DB, id);
   return c.json({ ok: true, data: presentPassport(row as Record<string, unknown>, user, flight) }, 201);
@@ -191,6 +193,7 @@ customerPassports.patch("/:id/passports/:pid", requireWrite, async (c) => {
     ...keys.map((k) => v[k]), user.id, nowIso(), pid,
   );
   await writeAudit(c.env.DB, { user, action: "update", entityType: "customer_passport", entityId: pid, summary: "Cập nhật hộ chiếu", before: existing, after: v, request: c.req.raw });
+  await syncIdentityFromPassports(c.env.DB, user.id, id).catch(() => 0); /* v1.83 */
   const row = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM customer_passports WHERE id = ?", pid);
   const flight = await nextFlightDate(c.env.DB, id);
   return c.json({ ok: true, data: presentPassport(row as Record<string, unknown>, user, flight) });
@@ -252,6 +255,7 @@ customerPassports.post("/:id/passports/:pid/photo", requireWrite, async (c) => {
     key, name, type, file.size, user.id, nowIso(), pid,
   );
   await writeAudit(c.env.DB, { user, action: "update", entityType: "customer_passport", entityId: pid, summary: "Tải ảnh trang hộ chiếu", request: c.req.raw });
+  await syncIdentityFromPassports(c.env.DB, user.id, id).catch(() => 0); /* v1.83 */
   const row = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM customer_passports WHERE id = ?", pid);
   const flight = await nextFlightDate(c.env.DB, id);
   return c.json({ ok: true, data: presentPassport(row as Record<string, unknown>, user, flight) });

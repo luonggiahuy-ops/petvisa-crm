@@ -41,6 +41,8 @@ import { hideOwnerTicketSecrets } from "../lib/flights";
 import { DEFAULT_DISCLAIMER, DEFAULT_REMINDERS, getSetting, todayVN } from "../lib/settings";
 import { segmentMetrics, segmentWarnings, type Segment } from "../lib/flights";
 import { dueWorkCounts } from "../lib/due-work";
+import { isOwnerLevelItem } from "../lib/owner-items";
+import { pushCaseRefsToSegment } from "../lib/flight-sync";
 import {
   CASE_NOT_HIDDEN_SQL,
   canHideOverdueCase,
@@ -1346,6 +1348,12 @@ cases.patch("/:id", requireWrite, async (c) => {
     await refreshQuoteVnd(c.env.DB, id, QUOTE_KEYS.some((k) => k in body));
   }
   if ("travel_date" in body) await syncFlightMilestone(c.env.DB, id, (after.travel_date as string | null) ?? null);
+  if ("owner_ticket_ref" in body || "pet_space_ref" in body) { /* v1.83: mã vé / chỗ cho bé → chặng bay đầu tiên */
+    const refs: Record<string, unknown> = {};
+    if ("owner_ticket_ref" in body) refs.owner_ticket_ref = after.owner_ticket_ref;
+    if ("pet_space_ref" in body) refs.pet_space_ref = after.pet_space_ref;
+    await pushCaseRefsToSegment(c.env.DB, id, refs, user.id).catch(() => {});
+  }
   if (("pet_id" in body || "pet_travel_mode" in body) && await casePetsReady(c.env.DB)) {
     await ensureCasePets(c.env.DB, id);
     if ("pet_travel_mode" in body) await run(c.env.DB, "UPDATE case_pets SET travel_mode = ?, updated_at = ? WHERE case_id = ? AND role = 'primary' AND removed_at IS NULL", after.pet_travel_mode || "tbd", now, id);
@@ -1789,6 +1797,7 @@ cases.post("/:id/payments", async (c) => {
   );
   await refreshPayable(c.env.DB, caseId);
   await autoDepositStatus(c.env.DB, caseId, kind, record.paid_at, user);
+  await syncAfterDeposit(c.env.DB, caseId, user).catch((e) => console.warn("syncAfterDeposit", e));
   let clawbacks = 0;
   if (kind === "refund") {
     const cse = await first<{ current_stage: string }>(c.env.DB, "SELECT current_stage FROM cases WHERE id = ?", caseId);
@@ -1898,6 +1907,40 @@ async function syncFlightMilestone(db: D1Database, caseId: string, travelDate: s
   );
 }
 
+
+/* v1.83: đã thu cọc (ghi nhận thanh toán hoặc sửa trạng thái cọc) thì dữ liệu khác đi theo:
+   - ca đang ở Tiếp nhận / Tư vấn, báo giá: tự chuyển từng bước hợp lệ tới "Đã cọc" (cần có nước đến thật);
+   - ba mẹ đang là "Khách mới" (lead): chuyển thành khách đang làm. Mỗi thay đổi đều ghi lịch sử. */
+async function syncAfterDeposit(db: D1Database, caseId: string, user: AppUser): Promise<void> {
+  const cs = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", caseId);
+  if (!cs) return;
+  const dep = String(cs.deposit_status || "none");
+  if (dep === "none") return;
+  const now = nowIso();
+  const tpl = String(cs.destination_template_id || "");
+  let from = String(cs.current_stage || "");
+  if ((from === "lead" || from === "consult_quote") && tpl && tpl !== "dst_other" && !Number(cs.is_cancelled || 0)) {
+    for (const to of (from === "lead" ? ["consult_quote", "deposit"] : ["deposit"])) {
+      await run(db, `UPDATE cases SET current_stage = ?, stage_status = 'in_progress', updated_at = ?,
+                       deposit_paid_at = CASE WHEN ? = 'deposit' THEN COALESCE(deposit_paid_at, ?) ELSE deposit_paid_at END WHERE id = ?`,
+        to, now, to, now, caseId);
+      await run(db, "UPDATE case_stages SET status = 'done', completed_at = ?, completed_by = ? WHERE case_id = ? AND stage_key = ?", now, user.id, caseId, from).catch(() => {});
+      await run(db, "UPDATE case_stages SET status = 'in_progress', entered_at = COALESCE(entered_at, ?) WHERE case_id = ? AND stage_key = ?", now, caseId, to).catch(() => {});
+      await run(db, `INSERT INTO case_stage_history (id, case_id, from_stage, to_stage, changed_by, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        newId("csh"), caseId, from, to, user.id, "Tự chuyển khi ghi nhận cọc", now);
+      await writeAudit(db, { user, action: "transition", entityType: "case", entityId: caseId, caseId,
+        summary: `Tự chuyển ${String(cs.case_number)} từ ${from} sang ${to} (đã ghi nhận cọc)`, before: { current_stage: from }, after: { current_stage: to } });
+      from = to;
+    }
+  }
+  const cu = await first<{ id: string; status: string }>(db, "SELECT id, status FROM customers WHERE id = ?", String(cs.customer_id));
+  if (cu && cu.status === "lead") {
+    await run(db, "UPDATE customers SET status = 'active', updated_at = ? WHERE id = ?", now, cu.id);
+    await writeAudit(db, { user, action: "convert", entityType: "customer", entityId: cu.id,
+      summary: `Ba mẹ thành khách đang làm (ca ${String(cs.case_number)} đã có cọc)`, before: { status: "lead" }, after: { status: "active" } });
+  }
+}
+
 async function autoDepositStatus(db: D1Database, caseId: string, kind: string, paidAt: string | null, user: AppUser): Promise<void> {
   if (!paidAt) return;
   const cse = await first<Record<string, unknown>>(
@@ -1966,6 +2009,7 @@ cases.patch("/:id/tracking", async (c) => {
     after: input,
     request: c.req.raw,
   });
+  if ("deposit_status" in input) await syncAfterDeposit(c.env.DB, id, user).catch((e) => console.warn("syncAfterDeposit", e));
   const row = await first(c.env.DB, `${CASE_LIST_SQL} WHERE cs.id = ?`, id);
   if (row) {
     await attachPrimaryOwners(c.env.DB, [row as Record<string, unknown>]);
@@ -2265,8 +2309,17 @@ cases.post("/:id/merge", requireWrite, async (c) => {
           newId("cpt"), targetId, sp.pet_id, sp.role === "primary" ? String(src.pet_travel_mode || sp.travel_mode || "tbd") : sp.travel_mode || "tbd", user.id, now, now);
       }
       // Giấy tờ của bé: chuyển sang ca đích, đổi khoá để không trùng giấy tờ của bé chính bên ca đích.
-      const items = await all<{ id: string; item_key: string }>(db, "SELECT id, item_key FROM case_checklist_items WHERE case_id = ? AND pet_id = ?", sid, sp.pet_id);
+      const items = await all<{ id: string; item_key: string; label: string }>(db, "SELECT id, item_key, label FROM case_checklist_items WHERE case_id = ? AND pet_id = ?", sid, sp.pet_id);
       for (const it of items) {
+        /* v1.83: giấy tờ của ba mẹ: ca đích đã có thì giữ mục của ca đích (tệp đính kèm chuyển sang mục đó) */
+        if (isOwnerLevelItem(it)) {
+          const keep = await first<{ id: string }>(db, `SELECT id FROM case_checklist_items WHERE case_id = ? AND (item_key = ? OR item_key LIKE ?) ORDER BY length(item_key) LIMIT 1`, targetId, it.item_key.split("__")[0], `${it.item_key.split("__")[0]}__%`);
+          if (keep) { await run(db, "UPDATE attachments SET checklist_item_id = ? WHERE checklist_item_id = ?", keep.id, it.id).catch(() => {}); continue; }
+          /* ca đích chưa có: chuyển sang, gắn bé chính của ca đích, mã gốc */
+          await run(db, "UPDATE case_checklist_items SET case_id = ?, item_key = ?, pet_id = (SELECT pet_id FROM cases WHERE id = ?), updated_at = ? WHERE id = ?",
+            targetId, it.item_key.split("__")[0], targetId, now, it.id);
+          continue;
+        }
         const key = it.item_key.endsWith(`__${sp.pet_id}`) ? it.item_key : `${it.item_key}__${sp.pet_id}`;
         const clash = await first(db, "SELECT 1 AS x FROM case_checklist_items WHERE case_id = ? AND item_key = ?", targetId, key);
         if (!clash) await run(db, "UPDATE case_checklist_items SET case_id = ?, item_key = ?, updated_at = ? WHERE id = ?", targetId, key, now, it.id);
@@ -2281,6 +2334,10 @@ cases.post("/:id/merge", requireWrite, async (c) => {
     await run(db, `UPDATE cases SET travel_date = COALESCE(travel_date, ?), origin_airport = COALESCE(origin_airport, ?),
                     destination_airport = COALESCE(destination_airport, ?), updated_at = ? WHERE id = ?`,
       src.travel_date ?? null, src.origin_airport ?? null, src.destination_airport ?? null, now, targetId);
+    { /* v1.83: ngày bay vừa lấy từ ca nguồn → mốc "Ngày bay" đi theo */
+      const t = await first<{ travel_date: string | null }>(db, "SELECT travel_date FROM cases WHERE id = ?", targetId);
+      if (t?.travel_date) await syncFlightMilestone(db, targetId, t.travel_date);
+    }
     const hasQuote = await first<{ n: number }>(db, "SELECT COUNT(*) AS n FROM case_quotes WHERE case_id = ? AND status <> 'cancelled'", sid).catch(() => ({ n: 0 }));
     if (Number(hasQuote?.n || 0) > 0) notes.push(`Ca ${String(src.case_number)} có báo giá riêng: báo giá đó không chuyển sang, lập lại báo giá cho ca gộp (đủ các bé).`);
     await run(db, `INSERT OR REPLACE INTO case_hidden (case_id, hidden_at, hidden_by, reason) VALUES (?, ?, ?, ?)`,

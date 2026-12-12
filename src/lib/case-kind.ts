@@ -3,6 +3,7 @@
 import { all, first, run } from "./db";
 import { newId, nowIso } from "./ids";
 import { casePetsReady } from "./case-pets";
+import { isOwnerLevelItem } from "./owner-items";
 
 export const CASE_KINDS = ["export", "import"] as const;
 export type CaseKind = (typeof CASE_KINDS)[number];
@@ -99,7 +100,7 @@ async function instantiateImportItems(db: D1Database, caseId: string): Promise<n
   const now = nowIso();
   let created = 0;
   for (const t of templates) {
-    const targets = t.applies_to === "case" ? pets.filter((p) => p.role === "primary" || p.pet_id === cs.pet_id).slice(0, 1) : pets;
+    const targets = t.applies_to === "case" || isOwnerLevelItem(t) /* v1.83 */ ? pets.filter((p) => p.role === "primary" || p.pet_id === cs.pet_id).slice(0, 1) : pets;
     for (const pet of targets) {
       const isPrimary = pet.pet_id === cs.pet_id;
       const exists = await first(
