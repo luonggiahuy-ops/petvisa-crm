@@ -30,6 +30,16 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.60: chat nội bộ + BUZZ
+
+- Nút 💬 cạnh chuông (máy tính và điện thoại), số tin chưa đọc trên nút. Chỉ nhân viên Petvisa (đối tác không thấy).
+- Kiểu trò chuyện: Cả công ty · nhắn riêng 1-1 · tự tạo nhóm (thêm người, đổi tên, rời nhóm) · chat theo ca (nút "💬 Chat về ca này" trong trang ca).
+- Gửi ảnh / tệp (PDF, JPG, PNG, HEIC, DOC, DOCX, tối đa 25 MB, lưu R2 thư mục chat/). Gõ mã ca HS… / PV-… thành liên kết mở ca.
+- ⚡ BUZZ: máy người nhận rung màn hình + kêu, điện thoại Android rung, thông báo đẩy (rung mạnh, giữ tới khi bấm); tối đa 1 Buzz / 10 giây / người / cuộc trò chuyện.
+- Thông báo đẩy cho tin nhắn riêng, nhóm, ca (không đẩy tin thường của phòng Cả công ty); mỗi cuộc trò chuyện tắt thông báo được.
+- Trình duyệt hỏi tin mới 3 giây/lần khi đang mở cuộc trò chuyện, 8 giây/lần khi chạy nền (không cần Durable Object).
+- **Migration 0036_chat.sql** (chat_rooms, chat_members, chat_messages). Sw cache v25-46.
+
 ## v1.59: bảng xem nhanh, biểu tượng bé ngang hàng tên bé
 
 - Bấm bé trên thẻ / dòng ca → bảng xem nhanh của bé: ảnh, giới tính, chip, ngày sinh… và giấy tờ của bé trong ca (đổi Thiếu / Đã nhận / Đã kiểm tra ngay).

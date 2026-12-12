@@ -1,0 +1,86 @@
+/* Petvisa CRM v1.60: chat nội bộ + BUZZ */
+#btnChat { position: relative; }
+#btnChat .crm-ico { vertical-align: -3px; margin-right: 4px; }
+@media (max-width: 1023px) {
+  body.crm-ui #btnChat { width: 40px; min-width: 40px !important; min-height: 40px !important; padding: 0 !important; position: relative; font-size: 0; line-height: 0; gap: 0; }
+  body.crm-ui #btnChat .crm-ico { margin: 0; width: 20px; height: 20px; }
+  body.crm-ui #btnChat .tab-badge { position: absolute; top: 1px; right: 0; margin: 0; font-size: 10px; line-height: 16px; min-width: 16px; }
+}
+
+.pvc { position: fixed; z-index: 90; right: 16px; bottom: 16px; top: 76px; width: 400px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; background: #fffdfb; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(60, 30, 10, .25); overflow: hidden; }
+.pvc[hidden] { display: none !important; }
+@media (max-width: 1023px) {
+  .pvc { inset: 0; top: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 0; border: 0; z-index: 95; padding-top: env(safe-area-inset-top, 0px); }
+  body.pvc-on { overflow: hidden; }
+}
+.pvc-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+.pvc-head h3 { margin: 0; font-size: 16px; flex: 1; }
+.pvc-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pvc-title b { color: var(--heading); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pvc-title small { color: #8a6f5a; font-size: 12px; }
+.pvc-ib { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 6px; border: 0; border-radius: 9px; background: none; box-shadow: none; min-height: 0; cursor: pointer; font-size: 16px; color: var(--heading); }
+.pvc-ib:hover { background: #fff1e6; }
+.pvc-buzz { flex: none; height: 32px; padding: 0 10px; border-radius: 999px; border: 0; min-height: 0; box-shadow: none; background: linear-gradient(135deg, #ffcf3f, #ff8a00); color: #5a2a00; font-weight: 900; letter-spacing: .03em; cursor: pointer; }
+.pvc-buzz:active { transform: scale(.95); }
+.pvc-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.pvc-empty { padding: 24px 16px; text-align: center; color: #8a6f5a; font-size: 14px; }
+
+/* danh sách trò chuyện */
+.pvc-room { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid #f3ece5; background: none; box-shadow: none; border-radius: 0; min-height: 0; text-align: left; cursor: pointer; }
+.pvc-room:hover { background: #fff7f0; }
+.pvc-room-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pvc-room-top { display: flex; align-items: baseline; gap: 8px; }
+.pvc-room-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); font-size: 14.5px; }
+.pvc-room-top small { color: #a39383; font-size: 11.5px; flex: none; }
+.pvc-room-last { color: #8a6f5a; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pvc-room.is-unread .pvc-room-last { color: var(--heading); font-weight: 700; }
+.pvc-unread { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #C2410C; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center; }
+.pvc-muted { flex: none; font-size: 13px; opacity: .7; }
+.pvc-av { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--av, #c2410c); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+.pvc-av.is-kind { background: #fff1e6; font-size: 19px; }
+.pvc-pick { display: flex; flex-direction: column; }
+.pvc-check { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #f3ece5; cursor: pointer; font-weight: 600; color: var(--heading); }
+.pvc-check span { flex: 1; }
+.pvc-check input { width: 20px; height: 20px; }
+.pvc-group-form { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+.pvc-group-form > label { padding: 0 14px; font-weight: 700; font-size: 13px; color: var(--heading); display: flex; flex-direction: column; gap: 4px; }
+.pvc-group-form > button { margin: 4px 14px 12px; }
+
+/* tin nhắn */
+.pvc-msgs { padding: 12px 12px 6px; background: #fbf6f1; display: flex; flex-direction: column; gap: 2px; }
+.pvc-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 82%; margin-top: 8px; }
+.pvc-msg.is-cont { margin-top: 2px; }
+.pvc-msg.is-mine { align-self: flex-end; align-items: flex-end; }
+.pvc-who { font-size: 12px; color: #8a6f5a; font-weight: 700; margin: 0 0 2px 10px; }
+.pvc-bubble { position: relative; padding: 8px 12px 18px; border-radius: 16px 16px 16px 4px; background: #fff; color: #3d2a1c; font-size: 14.5px; line-height: 1.4; box-shadow: 0 1px 1px rgba(60, 30, 10, .06); overflow-wrap: anywhere; min-width: 64px; }
+.pvc-msg.is-mine .pvc-bubble { background: #ffe7d4; border-radius: 16px 16px 4px 16px; }
+.pvc-at { position: absolute; right: 10px; bottom: 3px; font-size: 10.5px; color: #a39383; }
+.pvc-bubble a { color: #b4460f; font-weight: 700; }
+.pvc-case { background: #fff3e8; border-radius: 6px; padding: 0 4px; text-decoration: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.pvc-img { display: block; max-width: 240px; max-height: 240px; border-radius: 10px; margin-bottom: 4px; }
+.pvc-file { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.pvc-sys { align-self: center; margin: 10px 0 4px; font-size: 12px; color: #8a6f5a; background: #f3ebe3; padding: 3px 10px; border-radius: 999px; }
+.pvc-buzzmsg { background: #fff2c2; color: #7a4a00; font-weight: 700; }
+
+.pvc-compose { display: flex; align-items: flex-end; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); background: #fff; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.pvc-compose textarea { flex: 1; resize: none; min-height: 40px; max-height: 120px; border-radius: 20px; padding: 9px 14px; font-size: 15px; line-height: 1.35; }
+.pvc-send { flex: none; width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; font-size: 17px; }
+.pvc-attach { height: 42px; font-size: 19px; }
+
+.pvc-casebtn { margin: 0 0 10px; }
+
+/* BUZZ: rung cả màn hình */
+@keyframes pvc-shake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-10px, 3px); } 20% { transform: translate(9px, -4px); } 30% { transform: translate(-8px, 2px); }
+  40% { transform: translate(8px, 3px); } 50% { transform: translate(-6px, -3px); } 60% { transform: translate(5px, 2px); }
+  70% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, -1px); } 90% { transform: translate(-2px, 1px); }
+}
+html.pvc-shake body { animation: pvc-shake .8s cubic-bezier(.36, .07, .19, .97) both; }
+.pvc.pvc-shake-self { animation: pvc-shake .5s ease both; }
+@media (prefers-reduced-motion: reduce) { html.pvc-shake body, .pvc.pvc-shake-self { animation-duration: .2s; } }
+#btnChat .tab-badge:not(:empty) { display: inline-block !important; }
+.pvc-check { flex-direction: row !important; }
+.pvc-check .pvc-av { flex: 0 0 38px !important; width: 38px !important; }
+.pvc-check span:not(.pvc-av) { flex: 1 1 auto; }
+.pvc-check input[type=checkbox] { flex: 0 0 20px !important; width: 20px !important; min-height: 0 !important; margin: 0; }

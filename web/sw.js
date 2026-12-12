@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.9: chỉ cache vỏ tĩnh (HTML/CSS/JS/icon/manifest).
    Không cache /api, trang tra cứu / khảo sát, hay phản hồi Access. */
-const CACHE = "petvisa-crm-shell-v25-45";
+const CACHE = "petvisa-crm-shell-v25-46";
 const SHELL = [
   "/",
   "/index.html",
@@ -74,6 +74,8 @@ const SHELL = [
   "/v36-dot2.js",
   "/v37-pets.js",
   "/v39-quick.js",
+  "/v40-chat.js",
+  "/v40-chat.css",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -199,6 +201,9 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/#notifications" },
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
+    /* v1.60: Buzz rung mạnh và giữ thông báo tới khi bấm (Android) */
+    vibrate: String(data.tag || "").startsWith("buzz-") ? [300, 120, 300, 120, 700] : undefined,
+    requireInteraction: String(data.tag || "").startsWith("buzz-"),
   }));
 });
 
