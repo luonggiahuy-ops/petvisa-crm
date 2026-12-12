@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.77 — Chó đi Mỹ: thêm ảnh toàn thân, răng cửa, răng nanh (CDC)
+
+- Migration 0041: mẫu giấy tờ nước Mỹ (destination_checklist_items dst_us + mẫu "Ca xuất · Hoa Kỳ" trong ck_template_items) thêm 3 mục cho CHÓ, ba mẹ cung cấp, bắt buộc: "Ảnh toàn thân của bé (CDC)", "Ảnh răng cửa của bé (CDC)", "Ảnh răng nanh của bé (CDC)" — kèm hướng dẫn chụp; dùng để xin biên nhận CDC Dog Import Form. Áp dụng cho ca tạo mới; migration 0042 (anh Huy đồng ý 12/12/2026) thêm 3 mục "Thiếu" vào các ca chó đi Mỹ đang làm (chưa hoàn tất, không huỷ / ẩn, đã có danh sách giấy tờ), mỗi bé chó 1 bộ.
+- Sửa / tắt các mục này ở Quản trị → Quy tắc nước đến / Mẫu giấy tờ.
+- Biểu tượng: ảnh toàn thân dùng icon máy ảnh; ảnh răng cửa / răng nanh có icon răng riêng (nhóm "tooth" trong pet-line.js). Ảnh đại diện của bé không còn tự làm mục ảnh CDC chuyển "đang có".
+
 ## v1.76 — Trình xem tệp: phóng to và In
 
 - Mọi chỗ xem ảnh / PDF trong app (👁 ở Việc của khách, tệp của ca / khách / bé, ảnh hộ chiếu, vé máy bay…) dùng chung trình xem mới (web/v47-viewer.js): nút − / % / +, chụm 2 ngón, chạm 2 lần (100% ↔ 250%), Ctrl + lăn chuột, kéo để di chuyển; PDF vẽ lại nét khi phóng to.
