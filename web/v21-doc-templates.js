@@ -56,7 +56,7 @@ async function adminDocTemplateList(box) {
   }));
   box.querySelectorAll("[data-hide]").forEach((b) => b.addEventListener("click", async (e) => {
     e.stopPropagation();
-    if (!confirm(`Ẩn template này? Giấy tờ đã gắn trên ca được giữ nguyên.`)) return;
+    if (!(await pvConfirm(`Ẩn template này? Giấy tờ đã gắn trên ca được giữ nguyên.`))) return;
     try { await api(`/api/doc-templates/${b.dataset.hide}`, { method: "DELETE" }); toast("Đã ẩn template"); adminDocTemplateList(box).catch(showError); }
     catch (err) { showError(err); }
   }));
@@ -164,7 +164,7 @@ async function adminDocTemplateEdit(box, id) {
   $("dtplCond").addEventListener("click", () => openDocTplForm({ kinds, destinations }, t));
   const applyBtn = $("dtplApply");
   if (applyBtn) applyBtn.addEventListener("click", async () => {
-    if (!confirm("Thêm các giấy tờ còn thiếu vào các ca đang mở khớp template này? Không xóa và không đổi trạng thái mục đã có.")) return;
+    if (!(await pvConfirm("Thêm các giấy tờ còn thiếu vào các ca đang mở khớp template này? Không xóa và không đổi trạng thái mục đã có."))) return;
     try {
       const r = await api(`/api/doc-templates/${t.id}/apply-open-cases`, { method: "POST", body: "{}" });
       toast(`Đã rà ${r.data.cases} ca đang mở, thêm ${r.data.created} mục còn thiếu.`);
@@ -201,7 +201,7 @@ async function adminDocTemplateEdit(box, id) {
     openDocItemForm(t, item, prep);
   }));
   box.querySelectorAll("[data-hide-item]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Ẩn giấy tờ này khỏi template? Ca đã có mục này giữ nguyên.")) return;
+    if (!(await pvConfirm("Ẩn giấy tờ này khỏi template? Ca đã có mục này giữ nguyên."))) return;
     try { await api(`/api/doc-templates/${t.id}/items/${b.dataset.hideItem}`, { method: "DELETE" }); toast("Đã ẩn giấy tờ"); refresh(); }
     catch (err) { showError(err); }
   }));

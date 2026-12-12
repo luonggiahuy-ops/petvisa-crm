@@ -113,6 +113,7 @@
       }));
     }
     payOrig(body);
+    tidyHead(body);
     /* hiện mục của tab đang chọn, luôn mở */
     const showKeys = (TABS.find((t) => t[0] === curTab) || TABS[0])[2];
     body.querySelectorAll(":scope > [data-acc]").forEach((sec) => {
@@ -142,6 +143,29 @@
       const orig = a.textContent.trim();
       if (orig && !/đ\s*$/.test(orig)) b.insertAdjacentHTML("beforeend", `<span class="small muted pv-po">${e(orig)}</span>`);
     });
+  }
+
+  /* v1.86: đầu trang ca gọn: "Chat về ca này" và "+ Việc" thành nút icon trong cùng hàng nút */
+  const CHAT_SVG = SVG('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M8.5 10.5h7M8.5 13.8h4.5"/>').replace('width="22" height="22"', 'width="18" height="18"');
+  const TODO_SVG = SVG('<rect x="4" y="4" width="13" height="13" rx="2.6"/><path d="m7.4 10.6 2 2 3.8-3.9"/><path d="M19.5 15.5v6M16.5 18.5h6"/>').replace('width="22" height="22"', 'width="18" height="18"');
+  function tidyHead(body) {
+    const row = body.querySelector(".pvc-act-btns");
+    if (!row) return;
+    const chat = body.querySelector(".pvc-casebtn:not([data-pvk-moved])");
+    if (chat) {
+      chat.dataset.pvkMoved = "1";
+      chat.className = "secondary small crm-icon-btn pvc-ico-btn pvc-casebtn";
+      chat.innerHTML = CHAT_SVG;
+      chat.title = "Chat về ca này"; chat.setAttribute("aria-label", "Chat về ca này");
+      row.appendChild(chat);
+    }
+    const add = row.querySelector("#pvAddTodoCase:not([data-pvk-moved])");
+    if (add) {
+      add.dataset.pvkMoved = "1";
+      add.className = "secondary small crm-icon-btn pvc-ico-btn pv-addtodo";
+      add.innerHTML = TODO_SVG;
+      add.title = "Thêm việc cho ca này"; add.setAttribute("aria-label", "Thêm việc cho ca này");
+    }
   }
 
   /* chế độ tab: bấm tiêu đề mục không gập mục */

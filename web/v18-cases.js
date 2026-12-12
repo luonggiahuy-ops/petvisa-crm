@@ -620,7 +620,7 @@
     if (list.length < 2) return;
     const target = [...list].sort((a, b) => STAGE_ORDER.indexOf(b.stage || b.current_stage) - STAGE_ORDER.indexOf(a.stage || a.current_stage) || String(a.created_at || "").localeCompare(String(b.created_at || "")))[0];
     const others = list.filter((r) => r.id !== target.id);
-    if (!window.confirm(`Gộp ${others.map((r) => `${r.case_number} (${r.pet_name || ""})`).join(", ")} vào ca ${target.case_number}?\nCả chuyến sẽ còn 1 ca, 1 báo giá; các ca kia được ẩn (không xoá).`)) return;
+    if (!(await pvConfirm(`Gộp ${others.map((r) => `${r.case_number} (${r.pet_name || ""})`).join(", ")} vào ca ${target.case_number}?\nCả chuyến sẽ còn 1 ca, 1 báo giá; các ca kia được ẩn (không xoá).`))) return;
     try {
       const r = await post(`/api/cases/${target.id}/merge`, { source_ids: others.map((x) => x.id) });
       toast(`Đã gộp thành ca ${r.data.case_number}`);
@@ -634,7 +634,7 @@
     const fwd = suggestStages(list[0].stage || list[0].current_stage)[0];
     if (!fwd) return;
     const label = (L.stage && L.stage[fwd]) || fwd;
-    if (!window.confirm(`Chuyển cả ${list.length} bé (${list.map((r) => r.pet_name || r.case_number).join(", ")}) sang bước "${label}"?`)) return;
+    if (!(await pvConfirm(`Chuyển cả ${list.length} bé (${list.map((r) => r.pet_name || r.case_number).join(", ")}) sang bước "${label}"?`))) return;
     let ok = 0;
     const fails = [];
     for (const r of list) {

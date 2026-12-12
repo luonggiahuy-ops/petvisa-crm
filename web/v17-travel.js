@@ -106,7 +106,7 @@ function mountCustomerTravel(c, reopen) {
     openPassportForm(c, passports.find((p) => p.id === b.dataset.pspedit), reopen);
   }));
   body.querySelectorAll("[data-pspdel]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Xóa hộ chiếu này khỏi trang khách?")) return;
+    if (!(await pvConfirm("Xóa hộ chiếu này khỏi trang khách?"))) return;
     try {
       await api(`/api/customers/${c.id}/passports/${b.dataset.pspdel}`, { method: "DELETE" });
       toast("Đã xóa hộ chiếu");

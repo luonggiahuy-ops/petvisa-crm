@@ -207,7 +207,7 @@
       const f = e.target;
       const role = (f.querySelector("[name=role]:checked") || {}).value;
       if (!role) { modalError(new Error("Chọn vai trò")); return; }
-      if (role === "admin" && !confirm(`Cấp quyền Admin cho ${u.email}?`)) return;
+      if (role === "admin" && !(await pvConfirm(`Cấp quyền Admin cho ${u.email}?`))) return;
       try {
         await post(`/api/signup-requests/${u.id}/approve`, { role, is_accountant: f.is_accountant.checked });
         closeModal(); toast(`Đã duyệt ${u.name}: ${ROLE_VI[role] || role}`);

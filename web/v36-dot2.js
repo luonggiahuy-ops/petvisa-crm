@@ -149,7 +149,7 @@
         (r) => `<tr><td>${e(r.name || "(trống)")}</td><td>${e(({ dog: "Chó", cat: "Mèo" })[r.species] || r.species || "—")}</td><td>${custLink(r.customer_id, r.customer_name)}</td></tr>`)}`;
     const rn = box.querySelector("#pvdcRenum");
     if (rn) rn.addEventListener("click", async () => {
-      if (!window.confirm(`Đổi mã ${renum.count} ca sang định dạng HSYYMMDD-XXYZZZ? Mã cũ vẫn tìm được.`)) return;
+      if (!(await pvConfirm(`Đổi mã ${renum.count} ca sang định dạng HSYYMMDD-XXYZZZ? Mã cũ vẫn tìm được.`))) return;
       rn.disabled = true;
       try { const r = await post("/api/admin/renumber-cases", {}); toast(`Đã đổi mã ${r.data.count} ca`); adminDataCheck(box).catch(showError); }
       catch (err) { rn.disabled = false; toast(err.message); }
@@ -158,7 +158,7 @@
       const g = groups[Number(b.dataset.merge)];
       const target = g.cases.find((x) => x.id === g.target_id);
       const others = g.cases.filter((x) => x.id !== g.target_id);
-      if (!window.confirm(`Gộp ${others.map((x) => x.case_number).join(", ")} vào ca ${target.case_number}?\nCác bé và giấy tờ chuyển sang ca ${target.case_number}; ca còn lại được ẩn.`)) return;
+      if (!(await pvConfirm(`Gộp ${others.map((x) => x.case_number).join(", ")} vào ca ${target.case_number}?\nCác bé và giấy tờ chuyển sang ca ${target.case_number}; ca còn lại được ẩn.`))) return;
       b.disabled = true;
       try {
         const r = await post(`/api/cases/${g.target_id}/merge`, { source_ids: others.map((x) => x.id) });

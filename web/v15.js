@@ -165,14 +165,14 @@ async function loadCosts15(c) {
   }));
   q("[data-cedit]").forEach((b) => b.addEventListener("click", () => openCostForm15(c, costs.find((k) => k.id === b.dataset.cedit), reload)));
   q("[data-cdel]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Xóa chi phí này?")) return;
+    if (!(await pvConfirm("Xóa chi phí này?"))) return;
     try { await api(`/api/cases/${c.id}/costs/${b.dataset.cdel}`, { method: "DELETE" }); toast("Đã xóa"); reload(); } catch (err) { toast(err.message); }
   }));
   q("[data-cst]").forEach((b) => b.addEventListener("click", async () => {
     const to = b.dataset.cst;
     let ref;
     if (to === "paid" || to === "reimbursed") { ref = prompt("Số tham chiếu chuyển khoản (không bắt buộc)") || undefined; }
-    if (to === "rejected" && !confirm("Từ chối chi phí này?")) return;
+    if (to === "rejected" && !(await pvConfirm("Từ chối chi phí này?"))) return;
     try { await post(`/api/cases/${c.id}/costs/${b.dataset.cid}/status`, { status: to, paid_reference: ref }); toast("Đã cập nhật"); reload(); } catch (err) { toast(err.message); }
   }));
   const btnAdd = $("btnCostAdd");
@@ -289,7 +289,7 @@ async function openRequest15(rid, after) {
   on("rqApprove", () => act("approve", {}, "Đã duyệt"));
   on("rqPay", () => { const ref = prompt("Số tham chiếu chuyển khoản / phiếu chi (không bắt buộc)"); if (ref === null) return; act("pay", { paid_reference: ref || undefined }, "Đã ghi nhận chi"); });
   on("rqReject", () => { const reason = prompt("Lý do từ chối"); if (!reason) return; act("reject", { reason }, "Đã từ chối, chi phí trả về trạng thái đề nghị"); });
-  on("rqCancel", () => { if (confirm("Hủy phiếu này?")) act("cancel", {}, "Đã hủy phiếu"); });
+  on("rqCancel", async () => { if ((await pvConfirm("Hủy phiếu này?"))) act("cancel", {}, "Đã hủy phiếu"); });
 }
 
 async function loadSurvey15(c) {
@@ -336,7 +336,7 @@ async function loadSurvey15(c) {
     </div>`;
   const on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
   on("svLink", async () => {
-    if (s.token_hint && !confirm("Tạo link mới sẽ làm link cũ hết hiệu lực. Tiếp tục?")) return;
+    if (s.token_hint && !(await pvConfirm("Tạo link mới sẽ làm link cũ hết hiệu lực. Tiếp tục?"))) return;
     try {
       const x = await post(`/api/cases/${c.id}/survey/link`);
       await loadSurvey15(c);
@@ -346,7 +346,7 @@ async function loadSurvey15(c) {
     } catch (err) { toast(err.message); }
   });
   on("svSent", async () => { try { await post(`/api/cases/${c.id}/survey/sent`, { channel: $("svChannel").value }); toast("Đã ghi nhận đã gửi"); reload(); } catch (err) { toast(err.message); } });
-  on("svCancel", async () => { if (!confirm("Không gửi khảo sát cho ca này?")) return; try { await post(`/api/cases/${c.id}/survey/cancel`); reload(); } catch (err) { toast(err.message); } });
+  on("svCancel", async () => { if (!(await pvConfirm("Không gửi khảo sát cho ca này?"))) return; try { await post(`/api/cases/${c.id}/survey/cancel`); reload(); } catch (err) { toast(err.message); } });
   on("svShot", () => openBlob15(`/api/cases/${c.id}/survey/review/screenshot?inline=1`));
   on("svClaim", () => {
     openModal("Ba mẹ đã để lại đánh giá Google", `
@@ -614,7 +614,7 @@ async function adminBackups(box) {
   box.querySelectorAll("[data-bkdl]").forEach((b) => b.addEventListener("click", () => downloadFile(`/api/backups/${b.dataset.bkdl}/download`, `petvisa-crm-restore-${b.dataset.bkdate}.sql`).catch((err) => toast(err.message))));
   box.querySelectorAll("[data-bkman]").forEach((b) => b.addEventListener("click", () => openBlob15(`/api/backups/${b.dataset.bkman}/manifest`)));
   box.querySelectorAll("[data-bkdel]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Xóa bản sao lưu này khỏi R2? Không khôi phục lại được.")) return;
+    if (!(await pvConfirm("Xóa bản sao lưu này khỏi R2? Không khôi phục lại được."))) return;
     try { await api(`/api/backups/${b.dataset.bkdel}`, { method: "DELETE" }); toast("Đã xóa"); reload(); } catch (err) { toast(err.message); }
   }));
   $("fBk").addEventListener("submit", async (e) => {

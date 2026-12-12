@@ -74,3 +74,14 @@ html[data-theme="dark"] .pvd-tab.is-none { color: #7d746c !important; background
 html[data-theme="dark"] .pvd-tab.is-none .pvd-tab-l { color: #8f867d !important; }
 html[data-theme="dark"] .pvd-tab.is-active { border-color: #e8c9a8 !important; box-shadow: 0 0 0 1px #e8c9a8 inset !important; }
 html[data-theme="dark"] .pvd-tab-dot { box-shadow: 0 0 0 2px #331616 !important; }
+
+/* v1.86: tab kiểu Chrome trên nền tối */
+html[data-theme="dark"] .pvd-tabbar { --pv-tabpage: #1d1714; --pv-tabstrip: #2c241f; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab { background: transparent !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-active { background: var(--pv-tabpage) !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-active .pvd-tab-l { color: #f3e6d8 !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab + .pvd-tab:not(.is-active) { background-image: linear-gradient(#4a3d34, #4a3d34) !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-full { color: #4ade80 !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-part { color: #fbbf24 !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-alert { color: #f87171 !important; }
+html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-none { color: #6f665f !important; }
