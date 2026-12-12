@@ -266,7 +266,7 @@
   function paintTitle() {
     const t = $("pvcTitle");
     if (!t || !S.room) return;
-    const sub = S.room.kind === "group" ? `${S.room.members.length} người` : S.room.kind === "company" ? "Mọi nhân viên" : S.room.kind === "case" ? "Ai mở ca cũng thấy" : "";
+    const sub = S.room.kind === "group" ? `${S.room.members.length} người` : S.room.kind === "company" ? "Mọi nhân viên" : S.room.kind === "case" ? `${S.room.case_number ? S.room.case_number + " · " : ""}Ai mở ca cũng thấy` : "";
     t.innerHTML = `<b>${esc(S.room.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}`;
   }
   async function loadMsgs(first) {
