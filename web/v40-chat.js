@@ -47,54 +47,26 @@
     playBuzzFile().catch(() => { try { buzzSound(); } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ } });
     if (from && typeof toast === "function") toast(`⚡ ${from} BUZZ bạn!`);
   }
-  /* v1.72: tiếng BUZZ dự phòng (khi không tải được /sounds/buzz.mp3), tự tạo bằng WebAudio:
-     tiếng rung "rè rè" như điện thoại rung trên bàn — 2 nhịp, nhịp sau mạnh hơn, kèm tiếng "tách" ngắn. */
+  /* tiếng BUZZ dự phòng (khi không tải được /sounds/buzz.mp3): tiếng "bíp bíp bíp" ban đầu của v1.60 */
   function buzzSound() {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === "suspended") audio.resume().catch(() => {});
-    const A = audio, t0 = A.currentTime + 0.02;
-    const out = A.createGain(); out.gain.value = 0.9; out.connect(A.destination);
-    const comp = A.createDynamicsCompressor(); comp.connect(out);
-    /* nhiễu trắng dùng chung */
-    const len = Math.floor(A.sampleRate * 0.6);
-    const nb = A.createBuffer(1, len, A.sampleRate);
-    const ch = nb.getChannelData(0);
-    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
-    const pulse = (start, dur, base, level) => {
-      /* thân rung: sóng răng cưa trầm + rung biên độ nhanh (tremolo ~32 Hz) */
-      const o = A.createOscillator(); o.type = "sawtooth";
-      o.frequency.setValueAtTime(base, start); o.frequency.linearRampToValueAtTime(base * 1.12, start + dur);
-      const lp = A.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
-      const am = A.createGain(); am.gain.value = 0;
-      const lfo = A.createOscillator(); lfo.type = "square"; lfo.frequency.value = 32;
-      const lfoG = A.createGain(); lfoG.gain.value = 0.5;
-      lfo.connect(lfoG).connect(am.gain);
-      const env = A.createGain();
-      env.gain.setValueAtTime(0.0001, start);
-      env.gain.exponentialRampToValueAtTime(level, start + 0.02);
-      env.gain.setValueAtTime(level, start + dur - 0.05);
-      env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      o.connect(lp).connect(am).connect(env).connect(comp);
-      /* tiếng lạch cạch trên mặt bàn: nhiễu lọc dải */
-      const n = A.createBufferSource(); n.buffer = nb;
-      const bp = A.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2200; bp.Q.value = 3;
-      const ng = A.createGain();
-      ng.gain.setValueAtTime(0.0001, start);
-      ng.gain.exponentialRampToValueAtTime(level * 0.35, start + 0.02);
-      ng.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-      n.connect(bp).connect(ng).connect(am);
-      [o, lfo].forEach((x) => { x.start(start); x.stop(start + dur + 0.02); });
-      n.start(start); n.stop(start + dur);
-    };
-    pulse(t0, 0.32, 72, 0.5);
-    pulse(t0 + 0.42, 0.5, 80, 0.75);
-    /* "tách" mở đầu cho dễ nghe trên loa điện thoại */
-    const c = A.createOscillator(); c.type = "triangle"; c.frequency.setValueAtTime(1800, t0); c.frequency.exponentialRampToValueAtTime(600, t0 + 0.06);
-    const cg = A.createGain(); cg.gain.setValueAtTime(0.25, t0); cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.08);
-    c.connect(cg).connect(comp); c.start(t0); c.stop(t0 + 0.09);
+    const t0 = audio.currentTime;
+    [0, 0.18, 0.36].forEach((dt) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(140, t0 + dt);
+      o.frequency.linearRampToValueAtTime(90, t0 + dt + 0.14);
+      g.gain.setValueAtTime(0.18, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.15);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + dt);
+      o.stop(t0 + dt + 0.16);
+    });
   }
   /* v1.72: tiếng BUZZ dùng tệp /sounds/buzz.mp3 do anh Huy cung cấp; tải 1 lần rồi giữ sẵn.
-     Nếu tệp không tải được thì dùng tiếng rung "rè rè" tự tạo ở trên. */
+     Nếu tệp không tải được thì dùng tiếng "bíp bíp bíp" ban đầu ở trên. */
   let buzzBuf = null, buzzLoading = null;
   function loadBuzzFile() {
     if (buzzBuf) return Promise.resolve(buzzBuf);
