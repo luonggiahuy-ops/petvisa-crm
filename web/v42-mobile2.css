@@ -94,3 +94,19 @@
 .pvk-travel span { display: inline-flex; align-items: center; gap: 4px; }
 .pvc-mk.is-view { gap: 8px; }
 .pvc-mk.is-view b { font-size: 14px; white-space: nowrap; }
+
+/* ---- v1.68: sân bay quá cảnh trên cột tuyến bay của thẻ ca ---- */
+.pvx-arrow { position: relative; }
+.pvx-via { display: block; font: 700 9.5px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #7c6a5a; background: #f4efea; border-radius: 4px; padding: 1px 3px; margin-top: 1px; letter-spacing: .3px; }
+
+/* ---- v1.68: bảng Việc của khách: tên khách bấm được, phụ trách bấm được + nút đổi ---- */
+.pvq-titlelink { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--heading); font: inherit; }
+.pvq-titlelink:hover, .pvq-titlelink:focus-visible { color: var(--primary, #c2410c); text-decoration: underline; text-underline-offset: 3px; }
+.pvq-titlelink .crm-ico { opacity: .55; }
+.pvq-staffline { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pvq-staffbtn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--heading); }
+.pvq-staffbtn:hover { color: var(--primary, #c2410c); }
+.pvq-staffbtn .pvx-sdot { width: 22px; height: 22px; font-size: 10px; }
+.pvq-swap { display: inline-grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line, #eadfd4); background: #fff; color: #8f7f70; cursor: pointer; }
+.pvq-swap:hover { color: var(--primary, #c2410c); border-color: rgba(194, 65, 12, .45); }
+.pvq-staffline { flex-wrap: nowrap; } .pvq-staffbtn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

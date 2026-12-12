@@ -12,6 +12,7 @@
 
   const caseRow = (id) => (typeof window.pvCaseRow === "function" ? window.pvCaseRow(id) : null);
   const relist = () => { if (typeof window.pvCasesRerender === "function") window.pvCasesRerender(); };
+  const canGive = () => typeof pvCanAssignAny === "function" && pvCanAssignAny();
   const canEditCk = () => typeof can === "function" && can("checklist.edit") && canWrite();
   const sexHtml = (s) => (SEX[s] ? `<span class="pv-sex ${SEX[s][2]}" title="${SEX[s][1]}">${SEX[s][0]}</span>` : "");
   function age(dob) {
@@ -155,7 +156,7 @@
     const rt = Number(r.round_trip || 0) === 1;
     body.insertAdjacentHTML("afterbegin", `<div class="pvq-route">
         <span class="pvq-stop">${flag(r.route_from)}<b>${esc(r.route_from_iata || "?")}</b></span>
-        <span class="pvq-plane">${rt ? "⇄ khứ hồi" : "→ một chiều"}</span>
+        <span class="pvq-plane">${rt ? "⇄ khứ hồi" : "→ một chiều"}${r.transit_airport ? `<br><small>quá cảnh <b class="mono">${esc(r.transit_airport)}</b></small>` : ""}</span>
         <span class="pvq-stop">${flag(r.route_to, r.destination_name)}<b>${esc(r.route_to_iata || "?")}</b></span>
         <span class="small muted pvq-date">${r.travel_date ? `Ngày bay ${esc(d(r.travel_date))}` : "Chưa có ngày bay"}</span>
       </div>`);
@@ -298,7 +299,7 @@
     const box = $("pvqBox");
     if (!box) return;
     const head = (t) => `<button type="button" class="ghost pvo-back" id="pvoBack">‹ Việc của khách</button><h4 class="pvq-h">${esc(t)}</h4>`;
-    const saveLabel = kind === "pay" ? "Lưu thanh toán" : kind === "ticket" ? "Lưu vé" : kind === "seat" ? "Lưu chỗ cho bé" : "Lưu hộ chiếu";
+    const saveLabel = kind === "pay" ? "Lưu thanh toán" : kind === "ticket" ? "Lưu vé" : kind === "seat" ? "Lưu chỗ cho bé" : kind === "quote" ? "Lưu báo giá" : "Lưu hộ chiếu";
     const foot = `<div class="row-actions pvo-acts"><button type="button" class="secondary" id="pvoCancel">Huỷ</button><button type="button" class="primary" id="pvoSubmit">${saveLabel}</button></div>`;
     let pp = null;
     if (kind === "pay") {
@@ -317,6 +318,17 @@
           <label>Mã giao dịch / nội dung CK<input id="pvoRef" placeholder="tuỳ chọn" /></label>
           ${fileInput("pvoFiles", "Ảnh chụp màn hình chuyển khoản")}
         </form>${foot}`;
+    } else if (kind === "quote") {
+      const cur = r.currency || "VND";
+      box.innerHTML = `${head("Báo giá nhanh")}
+        <form class="pvo-form" id="pvoForm">
+          <div class="pvo-2"><label>Số tiền<input id="pvoQAmt" inputmode="numeric" placeholder="vd 25.000.000" value="${Number(r.quote_amount || 0) ? Number(r.quote_amount).toLocaleString("vi-VN") : ""}" required /></label>
+          <label>Tiền tệ<select id="pvoQCur">${["VND", "USD", "EUR"].map((c0) => `<option ${c0 === cur ? "selected" : ""}>${c0}</option>`).join("")}</select></label></div>
+          <label>Ngày báo giá<input type="date" id="pvoQDate" value="${esc((r.quote_date || "").slice(0, 10) || today())}" /></label>
+          <p class="small muted">Lưu xong mã ca tự đổi từ HS sang BG.</p>
+        </form>${foot}`;
+      const qa = $("pvoQAmt");
+      if (qa) qa.addEventListener("input", () => { const n = Number(qa.value.replace(/[^\d]/g, "")); qa.value = n ? n.toLocaleString("vi-VN") : ""; });
     } else if (kind === "seat") {
       let old = [];
       try { old = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => /^Chỗ cho bé/.test(a.label || "")); } catch { /* */ }
@@ -367,6 +379,14 @@
           if (files.length) await upFiles(files, { case_id: r.id, label: `Ảnh CK ${k === "deposit" ? "cọc" : "thanh toán"} ${amt.toLocaleString("vi-VN")}đ ${dt0}` });
           try { const c2 = (await api(`/api/cases/${encodeURIComponent(r.id)}`)).data || {}; r.deposit_status = c2.deposit_status; r.deposit_amount = c2.deposit_amount; } catch { r.deposit_status = r.deposit_status === "paid_full" ? "paid_full" : "deposited"; }
           toast(files.length ? `Đã ghi nhận ${amt.toLocaleString("vi-VN")}đ + ${files.length} ảnh CK` : `Đã ghi nhận ${amt.toLocaleString("vi-VN")}đ`);
+        } else if (kind === "quote") {
+          const amt = Number(String($("pvoQAmt").value).replace(/[^\d]/g, ""));
+          if (!amt) throw new Error("Nhập số tiền báo giá");
+          const res = await patch(`/api/cases/${r.id}`, { quote_amount: amt, currency: $("pvoQCur").value, quote_date: $("pvoQDate").value || today() });
+          r.quote_amount = amt; r.currency = $("pvoQCur").value; r.quote_date = $("pvoQDate").value;
+          const cn = res && res.data && (res.data.case_number || (res.data.case && res.data.case.case_number));
+          if (cn) r.case_number = cn;
+          toast(`Đã lưu báo giá${cn ? ` · ${cn}` : ""}`);
         } else if (kind === "seat") {
           const ref = $("pvoSeat").value.trim();
           if (!ref && !files.length) throw new Error("Nhập mã xác nhận hoặc chọn ảnh");
@@ -414,6 +434,12 @@
   function quickOwner(r) {
     const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
     openModal(`${sn.prefix ? sn.prefix + " " : ""}${sn.name}`, `<div class="pvq" id="pvqBox"></div>`);
+    /* v1.68: bấm tên khách trên đầu bảng → mở hồ sơ khách */
+    const mt = $("modalTitle");
+    if (mt && r.customer_id) {
+      mt.innerHTML = `<button type="button" class="pvq-titlelink" title="Mở hồ sơ khách">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span> ` : ""}${esc(sn.name)} ${ico("chevron-right", 18)}</button>`;
+      mt.querySelector("button").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
+    }
     const paint = () => {
       const box = $("pvqBox");
       if (!box) return;
@@ -423,13 +449,15 @@
       const quoted = Number(r.quote_amount || 0) > 0;
       const dep = r.deposit_status === "paid_full" ? "done" : r.deposit_status === "deposited" ? "recv" : "todo";
       const info = (ic, st, label, text, form) => form && canWrite()
-        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-pill2"><span class="pvq-st ${st}">${text}</span><span class="pvq-upi ${st === "todo" ? "is-need" : st === "done" ? "is-ok" : "is-view"}" aria-hidden="true">${ico(st === "todo" ? (form === "pay" ? "plus" : "upload") : st === "done" ? "check" : "eye", 16)}</span></span><span class="pvq-go">›</span></li>`
+        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-pill2"><span class="pvq-st ${st}">${text}</span><span class="pvq-upi ${st === "todo" ? "is-need" : st === "done" ? "is-ok" : "is-view"}" aria-hidden="true">${ico(st === "todo" ? (form === "pay" || form === "quote" ? "plus" : "upload") : st === "done" ? "check" : "eye", 16)}</span></span><span class="pvq-go">›</span></li>`
         : `<li class="pvq-ck">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span></li>`;
       const owners = groupByKey(window.pvReqOwnerItems(r));
       box.innerHTML = `
         <div class="pvq-kvs">
           ${kv("Điện thoại", r.customer_phone ? esc(r.customer_phone) : `<span class="muted">Chưa có</span>`)}
-          ${kv("Phụ trách", r.primary_owner_name ? esc(r.primary_owner_name) : `<span class="muted">Chưa giao</span>`)}
+          ${kv("Phụ trách", `<span class="pvq-staffline">${r.primary_owner_name
+            ? `<button type="button" class="pvq-staffbtn" id="pvqStaffChat" title="Nhắn tin cho ${esc(r.primary_owner_name)}"><span class="pvx-sdot is-main" style="--av:${typeof pvStaffColor === "function" ? pvStaffColor(r.primary_owner_id) : "#c2410c"}">${esc(typeof pvStaffInitials === "function" ? pvStaffInitials(r.primary_owner_name) : "")}</span>${esc(r.primary_owner_name)}</button>`
+            : `<span class="muted">Chưa giao</span>`}${canGive() ? `<button type="button" class="pvq-swap" id="pvqStaffSwap" title="${r.primary_owner_name ? "Đổi người phụ trách" : "Giao ca"}" aria-label="${r.primary_owner_name ? "Đổi người phụ trách" : "Giao ca"}">${ico("refresh", 16)}</button>` : ""}</span>`)}
         </div>
         <div class="row-actions pvq-contact">
           ${tel ? `<a class="secondary small" href="${esc(tel)}" data-direct>${ico("phone", 15)} Gọi</a>` : ""}
@@ -437,7 +465,7 @@
         </div>
         <h4 class="pvq-h">Việc của khách · ca ${esc(r.case_number || "")}</h4>
         <ul class="pvq-cks pvr-owner">
-          ${info("receipt", quoted ? "done" : "todo", "Báo giá", quoted ? esc(money(r.quote_amount, r.currency)) : "Chưa báo giá")}
+          ${info("receipt", quoted ? "done" : "todo", "Báo giá", quoted ? esc(money(r.quote_amount, r.currency)) : "Chưa báo giá", typeof can === "function" && can("money.edit") ? "quote" : "")}
           ${info("wallet", dep, "Thanh toán", dep === "done" ? "Đã đủ" : dep === "recv" ? `Đã cọc${r.deposit_amount ? ` ${esc(money(r.deposit_amount, r.currency))}` : ""}` : "Chưa cọc", typeof can === "function" && can("money.edit") ? "pay" : "")}
           ${owners.map((g) => ckRowHtml(g, travel, r.id, window.pvReqGroupOf(g[0].k, g[0].l).ic === "ticket" ? r.owner_ticket_ref : "")).join("")}
           ${owners.some((g) => window.pvReqGroupOf(g[0].k, g[0].l).ic === "ticket") ? "" : r.owner_ticket_ref || r.ticket_issued_at ? info("ticket", "done", "Vé máy bay ba mẹ", esc(r.owner_ticket_ref || "Đã xuất vé"), "ticket") : info("ticket", "todo", "Vé máy bay ba mẹ", "Chưa có", "ticket")}
@@ -450,6 +478,29 @@
         </div>`;
       bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
       bindUp(box, r, () => { paint(); relist(); });
+      const sc = $("pvqStaffChat");
+      if (sc) sc.onclick = async () => {
+        if (!r.primary_owner_id || (state.me && state.me.id === r.primary_owner_id)) { toast("Đây là bạn"); return; }
+        try {
+          const room = (await post("/api/chat/rooms", { kind: "dm", user_id: r.primary_owner_id })).data;
+          closeModal();
+          if (room && typeof window.pvChatOpen === "function") window.pvChatOpen(room.id);
+        } catch (err) { toast(err.message || "Không mở được chat"); }
+      };
+      const sw = $("pvqStaffSwap");
+      if (sw) sw.onclick = async () => {
+        try {
+          const done = typeof pvIsAdmin === "function" && pvIsAdmin() ? await window.pvGiveCase(r.id) : await window.pvClaimCase(r.id);
+          if (!done) return;
+          try {
+            const c2 = (await api(`/api/cases/${encodeURIComponent(r.id)}`)).data || {};
+            const cc = c2.case || c2;
+            if (cc.primary_owner_id) { r.primary_owner_id = cc.primary_owner_id; r.primary_owner_name = cc.primary_owner_name || r.primary_owner_name; }
+          } catch { /* */ }
+          relist();
+          quickOwner(r);
+        } catch (err) { toast(err.message || "Không đổi được"); }
+      };
       box.querySelectorAll("[data-pvq-form]").forEach((li) => {
         const go = () => ownerForm(r, li.dataset.pvqForm, (li.dataset.items || "").split(",").filter(Boolean), paint);
         li.addEventListener("click", (e) => { if (!e.target.closest("button, a, label, input")) go(); });

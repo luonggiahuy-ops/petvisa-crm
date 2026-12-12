@@ -516,7 +516,7 @@
     const code = (c) => (c ? `<span class="pvx-iata">${esc(c)}</span>` : "");
     return `<div class="pvx-route${rt ? " is-rt" : ""}" data-pvx-route="${esc(r.id)}" role="button" tabindex="0" title="Xem / sửa sân bay và chặng bay" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from_iata || r.route_from || "?")} đến ${esc(r.route_to_iata || r.destination_name || r.route_to || "?")}">
       <span class="pvx-stop">${from}${code(r.route_from_iata)}</span>
-      <span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}">${plane("down")}${rt ? plane("up") : ""}</span>
+      <span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}${r.transit_airport ? ` · quá cảnh ${esc(r.transit_airport)}` : ""}">${plane("down")}${rt ? plane("up") : ""}${r.transit_airport ? `<span class="pvx-via" aria-label="Quá cảnh ${esc(r.transit_airport)}">${esc(r.transit_airport)}</span>` : ""}</span>
       <span class="pvx-stop">${to}${code(r.route_to_iata)}</span>
     </div>`;
   }

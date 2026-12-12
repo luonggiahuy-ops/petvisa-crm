@@ -184,6 +184,7 @@ function openRouteForm(c, reopen) {
     <form id="fRoute" class="form-grid">
       ${airportField("origin_airport", "Sân bay đi", c.origin_airport)}
       ${airportField("destination_airport", "Sân bay đến", c.destination_airport)}
+      ${airportField("transit_airport", "Sân bay quá cảnh (nếu có)", c.transit_airport, { placeholder: "Bỏ trống nếu bay thẳng, vd DXB, ICN" })}
       <label class="full check" id="rtTplWrap" hidden><input type="checkbox" name="change_tpl" /> <span id="rtTplText"></span></label>
       <div class="full row-actions"><button class="primary" type="submit">Lưu</button></div>
     </form>`);
@@ -201,7 +202,7 @@ function openRouteForm(c, reopen) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(form));
-    const body = { origin_airport: fd.origin_airport || null, destination_airport: fd.destination_airport || null };
+    const body = { origin_airport: fd.origin_airport || null, destination_airport: fd.destination_airport || null, transit_airport: fd.transit_airport || null };
     if (fd.change_tpl) body.destination_template_id = apTemplateFor(fd.destination_airport);
     try { await patch(`/api/cases/${c.id}`, body); closeModal(); toast("Đã lưu tuyến bay"); if (reopen) reopen(); else openCase(c.id).catch(showError); refresh(); }
     catch (err) { modalError(err); }
