@@ -60,3 +60,9 @@ html[data-theme="dark"] .desk-sidebar .side-brand strong .side-label::after {
   content: "CRM"; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: .08em;
   color: #e8a777; padding: 2px 5px; border: 1px solid rgba(232, 167, 119, .45); border-radius: 5px;
 }
+
+/* v1.81: hàng tab icon — icon chưa có thông tin phải nhạt rõ */
+html[data-theme="dark"] .pvd-tab.is-none { opacity: .42; }
+html[data-theme="dark"] .pvd-tab.is-none.is-active { opacity: .75; }
+html[data-theme="dark"] .pvd-tab.is-full { color: #ff9a5c; }
+html[data-theme="dark"] .pvd-tab.is-part { color: #c98a5e; }
