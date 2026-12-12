@@ -300,3 +300,8 @@ button.pvx-staff:hover .pvx-sdot { transform: translateY(-1px); }
 .pvk-card .pvx-status > * { flex-shrink: 0; }
 .pvk-card .pvk-dest { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pvk-card .pvk-phone { margin-left: auto; }
+.pvq-up { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.pvq-up.is-need { background: var(--primary, #c2410c); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 13px; }
+.pvq-up.is-busy { opacity: .55; pointer-events: none; }
+.pvq-ck-form .pvq-up { margin-left: 4px; }
+@media (max-width: 767px) { .pvq-ck:has(.pvq-up), .pvq-ck:has(.pvq-seg) { flex-wrap: wrap; } .pvq-ck:has(.pvq-up) .pvq-ck-l { flex: 1 1 60%; } }

@@ -40,13 +40,13 @@
       : `<span class="pvq-st ${st}">${ST[st] || st}</span>`;
     const files = items.reduce((a, y) => a + Number(y.f || 0), 0);
     const canUp = typeof can === "function" && can("documents.upload") && canWrite() && x.i;
-    /* đã nhận / đã kiểm tra → có nút tải tệp lên cho đúng mục giấy tờ này */
-    const up = canUp && (st === "received" || st === "verified")
-      ? `<label class="pvq-up secondary small" title="Tải bản scan / ảnh giấy tờ lên">⬆ Tải lên<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(x.i)}" data-case="${esc(caseId)}" /></label>` : "";
+    /* v1.65: mọi mục giấy tờ đều có nút Tải lên; mục còn thiếu thì nút nổi bật, tải xong tự chuyển "Đã nhận" */
+    const up = canUp && st !== "not_applicable"
+      ? `<label class="pvq-up ${st === "missing" ? "is-need" : "secondary"} small" title="Chụp / chọn ảnh giấy tờ để tải lên">${ico("upload", 14)} ${st === "missing" ? "Tải lên" : files ? "Thêm" : "Tải lên"}<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(x.i)}" data-case="${esc(caseId)}" /></label>` : "";
     const fileTag = files ? `<span class="pvq-files" title="Đã có ${files} tệp">📎 ${files}</span>` : "";
     const fk = g.ic === "passport" ? "passport" : g.ic === "ticket" ? "ticket" : "";
     if (fk && canWrite()) {
-      return `<li class="pvq-ck pvq-ck-form" data-pvq-form="${fk}" data-items="${esc(ids)}" role="button" tabindex="0">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${extra ? ` <b class="mono pvq-ref">${esc(extra)}</b>` : ""}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""} ${fileTag}</span><span class="pvq-st ${st}">${ST[st] || st}</span><span class="pvq-go">Nhập ›</span></li>`;
+      return `<li class="pvq-ck pvq-ck-form" data-pvq-form="${fk}" data-items="${esc(ids)}" role="button" tabindex="0">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${extra ? ` <b class="mono pvq-ref">${esc(extra)}</b>` : ""}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""} ${fileTag}</span><span class="pvq-st ${st}">${ST[st] || st}</span>${up}<span class="pvq-go">Nhập ›</span></li>`;
     }
     return `<li class="pvq-ck">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""} ${fileTag}</span>${btns}${up}</li>`;
   }
@@ -83,8 +83,15 @@
       toast(`Đang tải ${f.name}…`);
       try {
         await api("/api/attachments", { method: "POST", body: fd });
-        (r.req_items || []).forEach((x) => { if (x.i === inp.dataset.up) x.f = Number(x.f || 0) + 1; });
-        toast("Đã tải tệp lên");
+        let mk = false;
+        for (const x of r.req_items || []) {
+          if (x.i !== inp.dataset.up) continue;
+          x.f = Number(x.f || 0) + 1;
+          if (!x.s || x.s === "missing") {
+            try { await patch(`/api/cases/${inp.dataset.case}/checklist/${x.i}`, { status: "received" }); x.s = "received"; mk = true; } catch { /* vẫn giữ tệp */ }
+          }
+        }
+        toast(mk ? "Đã tải lên · chuyển Đã nhận" : "Đã tải tệp lên");
         if (after) after();
       } catch (err) { toast(err.message || "Không tải được tệp"); }
       finally { if (lab) lab.classList.remove("is-busy"); inp.value = ""; }
@@ -297,7 +304,7 @@
       const quoted = Number(r.quote_amount || 0) > 0;
       const dep = r.deposit_status === "paid_full" ? "done" : r.deposit_status === "deposited" ? "recv" : "todo";
       const info = (ic, st, label, text, form) => form && canWrite()
-        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span><span class="pvq-go">Nhập ›</span></li>`
+        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span>${st !== "todo" ? `<span class="pvq-go">Nhập ›</span>` : `<span class="pvq-up is-need">${ico(form === "pay" ? "plus" : "upload", 14)} ${form === "pay" ? "Ghi cọc" : "Nhập / tải lên"}</span>`}</li>`
         : `<li class="pvq-ck">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span></li>`;
       const owners = groupByKey(window.pvReqOwnerItems(r));
       box.innerHTML = `
