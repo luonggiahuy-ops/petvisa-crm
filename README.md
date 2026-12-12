@@ -30,6 +30,10 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.74 — Logo Petvisa cho chế độ tối
+
+- Chế độ tối: góc trên bên trái (thanh đầu điện thoại + thanh bên máy tính) hiện logo Petvisa màu trắng kèm nhãn "CRM" thay cho chữ "Petvisa CRM". Ảnh ở web/brand/petvisa-logo-white.png (anh Huy cung cấp, đã cắt viền, cao 96 px). Chế độ sáng giữ nguyên.
+
 ## v1.73 — Xếp tệp chat vào mọi mục của ca
 
 - Tấm "Xếp vào hồ sơ" (tab Ca) chia nhóm như bảng "Việc của khách": 💸 Ảnh chuyển khoản (cọc / phần còn lại, nhập số tiền thì ghi nhận thanh toán luôn), 🧾 Báo giá, 🛂 Hộ chiếu ba mẹ (lưu vào hồ sơ hộ chiếu của khách, tự tạo nếu chưa có), 🎫 Vé máy bay ba mẹ, 💺 Xác nhận chỗ cho bé, các giấy tờ ba mẹ / của bé theo checklist, 📷 Ảnh đại diện bé, 📁 Tệp chung.
