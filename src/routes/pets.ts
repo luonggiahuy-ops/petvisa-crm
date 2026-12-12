@@ -27,6 +27,25 @@ const SEXES = new Set(["male", "female", "unknown"]);
 export const PET_PHOTO_LABEL = "Ảnh đại diện bé";
 const PET_PHOTO_SQL = `(SELECT a.id FROM attachments a WHERE a.pet_id = p.id AND a.deleted_at IS NULL AND a.kind = 'file'
     AND a.label = '${PET_PHOTO_LABEL}' AND IFNULL(a.content_type, '') LIKE 'image/%' ORDER BY a.created_at DESC LIMIT 1)`;
+/** v1.56: gắn photo_id (ảnh đại diện bé) cho danh sách bé, dùng ở thẻ ca / thẻ khách. Lỗi thì bỏ qua. */
+export async function attachPetPhotos(db: D1Database, pets: Record<string, unknown>[]): Promise<void> {
+  const ids = [...new Set(pets.map((p) => String(p.id || "")).filter(Boolean))];
+  const map = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 80) {
+    const chunk = ids.slice(i, i + 80);
+    const rows = await all<{ pet_id: string; id: string }>(
+      db,
+      `SELECT a.pet_id, a.id FROM attachments a
+       WHERE a.pet_id IN (${chunk.map(() => "?").join(",")}) AND a.deleted_at IS NULL AND a.kind = 'file'
+         AND a.label = ? AND IFNULL(a.content_type, '') LIKE 'image/%'
+       ORDER BY a.created_at DESC`,
+      ...chunk, PET_PHOTO_LABEL,
+    ).catch(() => [] as { pet_id: string; id: string }[]);
+    for (const r of rows) if (!map.has(r.pet_id)) map.set(r.pet_id, r.id);
+  }
+  for (const p of pets) p.photo_id = map.get(String(p.id || "")) || null;
+}
+
 const PET_SELECT = `
   SELECT p.*, c.full_name AS customer_name, ${PET_PHOTO_SQL} AS photo_id,
     (SELECT COUNT(*) FROM pet_owners po WHERE po.pet_id = p.id) AS owner_count,

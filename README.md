@@ -30,6 +30,17 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.56: Đợt A — danh sách ca kiểu ClickUp / monday
+
+- Tab xem có sẵn ở đầu danh sách: Tất cả · Của tôi · Hôm nay · Quá hạn · Bay 7 ngày · Chưa giao (thay ô thống kê lớn và tab giai đoạn).
+- Bộ lọc gom vào 1 nút "Lọc (n)": máy tính là bảng nổi bên phải, điện thoại là tấm trượt từ dưới.
+- Danh sách chia nhóm theo giai đoạn (Tư vấn, Đã cọc, Làm giấy tờ, Chờ bay, Đã bay), gập/mở được, nhớ trạng thái; nhóm Đã bay gập sẵn.
+- Máy tính: dòng gọn, nút Gọi / Zalo / bước tiếp theo / ⋯ chỉ hiện khi rê chuột.
+- Bấm giai đoạn trên dòng hoặc thẻ để chuyển bước ngay; Admin bấm phụ trách để đổi ngay.
+- Chuyển giai đoạn / đổi phụ trách xong có thông báo kèm nút "Hoàn tác" (7 giây), không hỏi lại.
+- Bé có ảnh đại diện thì ảnh hiện trong cây bé (thẻ ca, thẻ khách, bảng).
+- Không có migration. Sw cache v25-42.
+
 ## v1.55: thẻ ca kiểu mới (cờ nước, MR/MS, từng bé bấm riêng)
 
 - Thẻ ca: cột trái là cờ nước xuất → mũi tên ↓ (⇅ nếu khứ hồi) → cờ nước nhập; cột phải "MR./MS. Tên chủ" rồi từng bé "– tên · *4 số cuối chip" (hoặc mã tạm BE-xxxx).

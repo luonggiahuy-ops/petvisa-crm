@@ -31,6 +31,7 @@ import { newCaseNumber, OLD_NUMBER_MATCH_SQL, refreshCaseNumber } from "../lib/c
 import { ensurePetCodes } from "../lib/pet-code";
 import { MAX_CASE_PETS, canEditCasePets, casePetSettings, casePetsReady, ensureCasePets, listCasePets, petcWarning } from "../lib/case-pets";
 import { costsPayload } from "./case-pets";
+import { attachPetPhotos } from "./pets";
 import { assignCase, bulkAssign, CASE_OWNER_FIELDS, checkAssignee } from "../lib/assign";
 import { autoAssignNewCase, claimCase, setPrimaryOwner } from "../lib/case-claim";
 import { checklistGaps, checklistSummaries, instantiateChecklist, speciesMismatch } from "../lib/checklist";
@@ -327,7 +328,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
     r.pets = list?.length
       ? list
       : (r.pet_name ? [{ id: r.pet_id, name: String(r.pet_name), species: String(r.pet_species || "") }] : []);
-  }
+  }  await attachPetPhotos(db, rows.flatMap((r) => (r.pets as Record<string, unknown>[]) || [])); // v1.56
 }
 
 async function attachPrimaryOwners(db: D1Database, rows: Record<string, unknown>[]): Promise<void> {
