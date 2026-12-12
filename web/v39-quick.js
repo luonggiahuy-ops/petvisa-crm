@@ -41,8 +41,11 @@
     const files = items.reduce((a, y) => a + Number(y.f || 0), 0);
     const canUp = typeof can === "function" && can("documents.upload") && canWrite() && x.i;
     /* v1.65: mọi mục giấy tờ đều có nút Tải lên; mục còn thiếu thì nút nổi bật, tải xong tự chuyển "Đã nhận" */
-    const up = canUp && st !== "not_applicable"
-      ? `<label class="pvq-upi ${st === "missing" ? "is-need" : ""}" title="Tải ảnh / tệp lên" aria-label="Tải lên ${esc(x.l)}">${ico("upload", 16)}<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(x.i)}" data-case="${esc(caseId)}" /></label>` : "";
+    /* v1.65: nửa phải viên thuốc đổi theo trạng thái: Thiếu → ⬆ tải lên · Đã nhận → 👁 xem · Đã kiểm tra → ✓ */
+    const up = st === "not_applicable" || !x.i ? ""
+      : st === "missing"
+        ? (canUp ? `<label class="pvq-upi is-need" title="Tải ảnh / tệp lên" aria-label="Tải lên ${esc(x.l)}">${ico("upload", 16)}<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(x.i)}" data-case="${esc(caseId)}" /></label>` : "")
+        : `<button type="button" class="pvq-upi ${st === "verified" ? "is-ok" : "is-view"}" data-view="${esc(ids)}" data-st="${st}" data-label="${esc(x.l)}" title="${st === "verified" ? "Đã kiểm tra · xem tệp" : "Xem tệp đã nhận"}" aria-label="Xem tệp ${esc(x.l)}">${ico(st === "verified" ? "check" : "eye", 16)}</button>`;
     const pill = (stHtml) => up ? `<span class="pvq-pill2">${stHtml}${up}</span>` : stHtml;
     const fileTag = files ? `<span class="pvq-files" title="Đã có ${files} tệp">📎 ${files}</span>` : "";
     const fk = g.ic === "passport" ? "passport" : g.ic === "ticket" ? "ticket" : "";
@@ -175,6 +178,102 @@
     if (sb) sb.onclick = () => { closeModal(); openCase(r.id).catch(showError); };
   }
 
+  /* ---------- v1.65: ô tệp + xem trước ảnh / PDF ngay trong app ---------- */
+  const fileUrl = (a, inline) => `/api/attachments/${encodeURIComponent(a.id)}/download${inline ? "?inline=1" : ""}`;
+  const isPdfA = (a) => /pdf/i.test(a.content_type || "") || /\.pdf$/i.test(a.file_name || "");
+  const isImgA = (a) => /^image\//.test(a.content_type || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.file_name || "");
+  function fileTile(a) {
+    const nm = esc(a.file_name || "Tệp");
+    const kind = isImgA(a) ? "img" : isPdfA(a) ? "pdf" : "other";
+    const inner = kind === "img" ? `<img src="${fileUrl(a, true)}" alt="${nm}" loading="lazy" />`
+      : kind === "pdf" ? `<span class="pvo-pdf">${ico("file", 26)}<b>PDF</b></span>` : `<span class="pvo-pdf">${ico("file", 26)}</span>`;
+    return `<button type="button" class="pvo-thumb" data-prev="${esc(a.id)}" data-kind="${kind}" data-name="${nm}">${inner}<span>${nm}</span></button>`;
+  }
+  function bindTiles(box) {
+    box.querySelectorAll("[data-prev]").forEach((b) => b.addEventListener("click", () => pvPreviewFile({ id: b.dataset.prev, file_name: b.dataset.name }, b.dataset.kind)));
+  }
+  function pvPreviewFile(a, kind) {
+    const old = document.getElementById("pvPrev"); if (old) old.remove();
+    const el = document.createElement("div");
+    el.id = "pvPrev"; el.className = "pv-prev"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Xem trước tệp");
+    const body = kind === "img" ? `<img src="${fileUrl(a, true)}" alt="${esc(a.file_name || "")}" />`
+      : kind === "pdf" ? `<div class="pv-prev-pdf" id="pvPrevPdf"><p class="pv-prev-load">Đang mở PDF…</p></div>`
+      : `<p>Không xem trước được loại tệp này.</p>`;
+    el.innerHTML = `<div class="pv-prev-bar"><span>${esc(a.file_name || "")}</span><a class="pv-prev-btn" href="${fileUrl(a, true)}" target="_blank" rel="noopener" aria-label="Mở tab mới">${ico("eye", 18)}</a><a class="pv-prev-btn" href="${fileUrl(a, false)}" aria-label="Tải về">${ico("download", 18)}</a><button type="button" class="pv-prev-btn" aria-label="Đóng">×</button></div><div class="pv-prev-body">${body}</div>`;
+    document.body.appendChild(el);
+    const close = () => { el.remove(); document.removeEventListener("keydown", esc2); };
+    const esc2 = (e) => { if (e.key === "Escape") close(); };
+    el.querySelector("button.pv-prev-btn").onclick = close;
+    el.addEventListener("click", (e) => { if (e.target === el || e.target.classList.contains("pv-prev-body")) close(); });
+    document.addEventListener("keydown", esc2);
+    if (kind === "pdf") renderPdf(fileUrl(a, true), el.querySelector("#pvPrevPdf"));
+  }
+  window.pvPreviewFile = pvPreviewFile;
+  /* PDF xem bằng pdf.js tự host (chạy được trên iPhone + Android, không bị tải về) */
+  let pdfLib = null;
+  async function renderPdf(url, host) {
+    try {
+      if (!pdfLib) {
+        pdfLib = await import("/vendor/pdfjs/pdf.min.mjs");
+        pdfLib.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+      }
+      const doc = await pdfLib.getDocument({ url, withCredentials: true }).promise;
+      host.innerHTML = "";
+      const w = Math.min(host.clientWidth || 360, 900);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (let i = 1; i <= Math.min(doc.numPages, 30); i++) {
+        if (!host.isConnected) return;
+        const page = await doc.getPage(i);
+        const vp1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (w / vp1.width) * dpr });
+        const cv = document.createElement("canvas");
+        cv.width = vp.width; cv.height = vp.height;
+        cv.style.width = w + "px";
+        host.appendChild(cv);
+        await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      }
+      if (doc.numPages > 30) host.insertAdjacentHTML("beforeend", `<p class="pv-prev-load">Còn ${doc.numPages - 30} trang — bấm 👁 để mở đầy đủ</p>`);
+    } catch (err) {
+      host.innerHTML = `<iframe src="${url}" title="PDF"></iframe>`;
+    }
+  }
+
+  /* ---------- v1.65: xem tệp đã nhận của 1 mục giấy tờ ---------- */
+  async function viewFiles(r, ids, label, st, back) {
+    const box = $("pvqBox");
+    if (!box) return;
+    box.innerHTML = `<button type="button" class="ghost pvo-back" id="pvoBack">‹ Việc của khách</button><h4 class="pvq-h">${esc(label || "Tệp")}</h4><p class="small muted">Đang tải…</p>`;
+    $("pvoBack").onclick = back;
+    let rows = [];
+    try { rows = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => ids.includes(a.checklist_item_id)); } catch { /* */ }
+    const canV = typeof can === "function" && can("checklist.verify") && canWrite();
+    const canUp = typeof can === "function" && can("documents.upload") && canWrite();
+    const isImg = (a) => /^image\//.test(a.content_type || "") || /\.(jpe?g|png|webp|gif|heic)$/i.test(a.file_name || "");
+    box.innerHTML = `<button type="button" class="ghost pvo-back" id="pvoBack">‹ Việc của khách</button>
+      <h4 class="pvq-h">${esc(label || "Tệp")} <span class="pvq-st ${st}">${ST[st] || st}</span></h4>
+      ${rows.length ? `<div class="pvo-files">${rows.map((a) => {
+        return fileTile(a);
+      }).join("")}</div>` : `<p class="small muted">Mục này đã đánh dấu nhận nhưng chưa có tệp nào.</p>`}
+      <div class="row-actions pvo-acts">
+        ${canUp ? `<label class="secondary pvo-addfile">${ico("upload", 15)} Tải thêm<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(ids[0])}" data-case="${esc(r.id)}" /></label>` : ""}
+        ${canV && st === "received" ? `<button type="button" class="primary" id="pvoVerify">${ico("check", 15)} Đánh dấu đã kiểm tra</button>` : ""}
+        ${canV && st === "verified" ? `<button type="button" class="secondary" id="pvoUnverify">Bỏ đã kiểm tra</button>` : ""}
+      </div>`;
+    $("pvoBack").onclick = back;
+    bindTiles(box);
+    bindUp(box, r, () => viewFiles(r, ids, label, st, back));
+    const setSt = async (s2) => {
+      try {
+        for (const iid of ids) await patch(`/api/cases/${r.id}/checklist/${iid}`, { status: s2 });
+        applyLocal(r, ids, s2);
+        toast(s2 === "verified" ? "Đã kiểm tra ✓" : "Đã chuyển về Đã nhận");
+        back(); relist();
+      } catch (err) { toast(err.message || "Không đổi được"); }
+    };
+    const v1 = $("pvoVerify"); if (v1) v1.onclick = () => setSt("verified");
+    const v2 = $("pvoUnverify"); if (v2) v2.onclick = () => setSt("received");
+  }
+
   /* ---------- v1.65: form nhập nhanh việc của khách (cọc / vé / hộ chiếu) ---------- */
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   const fileInput = (id, label) => `<label class="pvo-file"><span>${ico("upload", 16)} ${esc(label)}</span><input type="file" id="${id}" accept="image/*,.pdf,.heic" multiple /><small class="muted" id="${id}N">Chưa chọn tệp</small></label>`;
@@ -199,7 +298,7 @@
     const box = $("pvqBox");
     if (!box) return;
     const head = (t) => `<button type="button" class="ghost pvo-back" id="pvoBack">‹ Việc của khách</button><h4 class="pvq-h">${esc(t)}</h4>`;
-    const saveLabel = kind === "pay" ? "Lưu thanh toán" : kind === "ticket" ? "Lưu vé" : "Lưu hộ chiếu";
+    const saveLabel = kind === "pay" ? "Lưu thanh toán" : kind === "ticket" ? "Lưu vé" : kind === "seat" ? "Lưu chỗ cho bé" : "Lưu hộ chiếu";
     const foot = `<div class="row-actions pvo-acts"><button type="button" class="secondary" id="pvoCancel">Huỷ</button><button type="button" class="primary" id="pvoSubmit">${saveLabel}</button></div>`;
     let pp = null;
     if (kind === "pay") {
@@ -218,6 +317,16 @@
           <label>Mã giao dịch / nội dung CK<input id="pvoRef" placeholder="tuỳ chọn" /></label>
           ${fileInput("pvoFiles", "Ảnh chụp màn hình chuyển khoản")}
         </form>${foot}`;
+    } else if (kind === "seat") {
+      let old = [];
+      try { old = ((await api(`/api/attachments?case_id=${encodeURIComponent(r.id)}`)).data || []).filter((a) => /^Chỗ cho bé/.test(a.label || "")); } catch { /* */ }
+      box.innerHTML = `${head("Chỗ cho bé trên chuyến bay")}
+        ${old.length ? `<div class="pvo-files">${old.map(fileTile).join("")}</div>` : ""}
+        <form class="pvo-form" id="pvoForm">
+          <label>Mã xác nhận chỗ / ghi chú hãng bay<input id="pvoSeat" value="${esc(r.pet_space_ref || "")}" placeholder="vd VN-PETC 2 chỗ / mã email hãng" /></label>
+          ${fileInput("pvoFiles", "Ảnh / PDF xác nhận chỗ của hãng")}
+        </form>${foot}`;
+      bindTiles(box);
     } else if (kind === "ticket") {
       box.innerHTML = `${head("Vé máy bay ba mẹ")}
         <form class="pvo-form" id="pvoForm">
@@ -258,6 +367,15 @@
           if (files.length) await upFiles(files, { case_id: r.id, label: `Ảnh CK ${k === "deposit" ? "cọc" : "thanh toán"} ${amt.toLocaleString("vi-VN")}đ ${dt0}` });
           try { const c2 = (await api(`/api/cases/${encodeURIComponent(r.id)}`)).data || {}; r.deposit_status = c2.deposit_status; r.deposit_amount = c2.deposit_amount; } catch { r.deposit_status = r.deposit_status === "paid_full" ? "paid_full" : "deposited"; }
           toast(files.length ? `Đã ghi nhận ${amt.toLocaleString("vi-VN")}đ + ${files.length} ảnh CK` : `Đã ghi nhận ${amt.toLocaleString("vi-VN")}đ`);
+        } else if (kind === "seat") {
+          const ref = $("pvoSeat").value.trim();
+          if (!ref && !files.length) throw new Error("Nhập mã xác nhận hoặc chọn ảnh");
+          if (ref !== (r.pet_space_ref || "")) { await patch(`/api/cases/${r.id}`, { pet_space_ref: ref || null }); r.pet_space_ref = ref; }
+          if (files.length) {
+            await upFiles(files, { case_id: r.id, label: `Chỗ cho bé trên chuyến bay${ref ? " " + ref : ""}` });
+            if (!r.pet_space_ref) { await patch(`/api/cases/${r.id}`, { pet_space_ref: "Đã có xác nhận" }); r.pet_space_ref = "Đã có xác nhận"; }
+          }
+          toast("Đã lưu chỗ cho bé");
         } else if (kind === "ticket") {
           const ref = $("pvoTk").value.trim();
           const body = { owner_ticket_ref: ref || null };
@@ -305,7 +423,7 @@
       const quoted = Number(r.quote_amount || 0) > 0;
       const dep = r.deposit_status === "paid_full" ? "done" : r.deposit_status === "deposited" ? "recv" : "todo";
       const info = (ic, st, label, text, form) => form && canWrite()
-        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-pill2"><span class="pvq-st ${st}">${text}</span><span class="pvq-upi ${st === "todo" ? "is-need" : ""}" aria-hidden="true">${ico(form === "pay" ? "plus" : "upload", 16)}</span></span><span class="pvq-go">›</span></li>`
+        ? `<li class="pvq-ck pvq-ck-form" data-pvq-form="${form}" role="button" tabindex="0">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-pill2"><span class="pvq-st ${st}">${text}</span><span class="pvq-upi ${st === "todo" ? "is-need" : st === "done" ? "is-ok" : "is-view"}" aria-hidden="true">${ico(st === "todo" ? (form === "pay" ? "plus" : "upload") : st === "done" ? "check" : "eye", 16)}</span></span><span class="pvq-go">›</span></li>`
         : `<li class="pvq-ck">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span></li>`;
       const owners = groupByKey(window.pvReqOwnerItems(r));
       box.innerHTML = `
@@ -324,7 +442,7 @@
           ${owners.map((g) => ckRowHtml(g, travel, r.id, window.pvReqGroupOf(g[0].k, g[0].l).ic === "ticket" ? r.owner_ticket_ref : "")).join("")}
           ${owners.some((g) => window.pvReqGroupOf(g[0].k, g[0].l).ic === "ticket") ? "" : r.owner_ticket_ref || r.ticket_issued_at ? info("ticket", "done", "Vé máy bay ba mẹ", esc(r.owner_ticket_ref || "Đã xuất vé"), "ticket") : info("ticket", "todo", "Vé máy bay ba mẹ", "Chưa có", "ticket")}
           ${!owners.some((g) => window.pvReqGroupOf(g[0].k, g[0].l).ic === "passport") ? info("passport", "todo", "Hộ chiếu ba mẹ", "Xem / nhập", "passport") : ""}
-          ${info("seat", r.pet_space_ref ? "done" : "todo", "Chỗ cho bé trên chuyến bay", r.pet_space_ref ? esc(r.pet_space_ref) : "Chưa có")}
+          ${info("seat", r.pet_space_ref ? "done" : "todo", "Chỗ cho bé trên chuyến bay", r.pet_space_ref ? esc(r.pet_space_ref) : "Chưa có", "seat")}
         </ul>
         <div class="row-actions pvq-acts">
           <button type="button" class="secondary" id="pvqOpenCase">Mở ca</button>
@@ -337,6 +455,10 @@
         li.addEventListener("click", (e) => { if (!e.target.closest("button, a, label, input")) go(); });
         li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       });
+      box.querySelectorAll("[data-view]").forEach((bt) => bt.addEventListener("click", (e) => {
+        e.stopPropagation();
+        viewFiles(r, bt.dataset.view.split(",").filter(Boolean), bt.dataset.label, bt.dataset.st, paint);
+      }));
       $("pvqOpenFull").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
       $("pvqOpenCase").onclick = () => { closeModal(); openCase(r.id).catch(showError); };
     };

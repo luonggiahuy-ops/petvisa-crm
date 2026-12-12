@@ -36,6 +36,9 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - Thẻ khách gọn: chấm màu người phụ trách cạnh tên, cây bé, một dòng trạng thái (trạng thái · số ca · nước đến · SĐT), nút Gọi / Zalo / Tạo ca.
 - Bảng "Việc của khách" (bấm tên khách trên thẻ ca): bấm Thanh toán → ghi cọc / phần còn lại + ảnh chụp chuyển khoản; bấm Vé máy bay → mã vé, đã xuất vé + ảnh vé; bấm Hộ chiếu → họ tên, số, ngày sinh, ngày hết hạn + ảnh trang hộ chiếu. Có tệp thì mục giấy tờ tự chuyển "Đã nhận".
 - Trạng thái giấy tờ là viên thuốc 2 nửa [Thiếu | ⬆ tải lên]; bấm nửa phải để chụp / chọn ảnh, tải xong tự "Đã nhận". Thanh toán: [Chưa cọc | ＋].
+- Nửa phải đổi theo trạng thái: Thiếu → ⬆ tải lên · Đã nhận → 👁 xem tệp (có nút "Đánh dấu đã kiểm tra") · Đã kiểm tra → ✓.
+- Chỗ cho bé trên chuyến bay: nhập mã xác nhận + tải ảnh / PDF xác nhận của hãng.
+- Xem trước ảnh và PDF ngay trong app (pdf.js tự host ở web/vendor/pdfjs, chạy trên iPhone và Android).
 
 ## v1.64: nút chat nổi
 
