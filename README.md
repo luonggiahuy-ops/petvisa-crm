@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.70 — Chế độ tối (night mode)
+
+- Chọn giao diện Sáng / Tối / Theo máy: điện thoại ở menu Thêm (mục "Giao diện" trên cùng), máy tính ở cuối thanh bên trái. Lưu trên từng máy; "Theo máy" tự đổi theo cài đặt sáng / tối của điện thoại / máy tính.
+- web/v44-dark.css TỰ SINH từ toàn bộ CSS sáng bằng `npm run gen:dark` (scripts/gen-dark.py, cần `pip install tinycss2`): đổi mọi màu sang bản tối giữ nguyên thứ tự ưu tiên. Sau khi sửa CSS nhớ chạy lại lệnh này.
+- Chỉnh tay cho chế độ tối đặt trong web/v44-dark-fix.css. Đoạn script nhỏ trong <head> đặt giao diện trước khi vẽ trang để không bị nháy trắng.
+
 ## v1.69 — Trang chi tiết khách gọn, tuỳ chỉnh được
 
 - Thẻ đầu giống thẻ ngoài tab Khách: cờ + chiều bay, tên (MR/MS), phụ trách + nút ↻ đổi người, người đi cùng / uỷ quyền, SĐT · nguồn, nhãn trạng thái · số ca mở · số bé · ngày bay gần nhất; hàng nút Sửa / +Pet / +Việc / Gọi / Zalo / ⋯ một hàng; nút chính 📂 mã ca đang mở (hoặc Tạo ca).

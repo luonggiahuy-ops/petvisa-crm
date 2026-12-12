@@ -25,7 +25,8 @@
     "test:doc-templates": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/doc-templates-unit.ts",
     "test:claim": "npx esbuild scripts/case-claim-unit.ts --bundle --platform=node --format=esm --outfile=/tmp/petvisa-claim-unit.mjs --external:node:sqlite --external:node:fs --external:node:path --external:node:url --log-level=error && CLAIM_TEST_ROOT=$PWD node /tmp/petvisa-claim-unit.mjs",
     "test:onedrive": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/onedrive-unit.ts",
-    "test:tally-notify": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-notify-unit.ts"
+    "test:tally-notify": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-notify-unit.ts",
+    "gen:dark": "python3 scripts/gen-dark.py"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
