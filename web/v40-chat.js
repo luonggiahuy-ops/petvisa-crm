@@ -47,51 +47,26 @@
     playBuzzFile().catch(() => { try { buzzSound(); } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ } });
     if (from && typeof toast === "function") toast(`⚡ ${from} BUZZ bạn!`);
   }
-  /* v1.72: tiếng BUZZ = tiếng mèo kêu "meo… meooo" (tự tạo bằng WebAudio: nguồn âm răng cưa + lọc formant như giọng mèo,
-     cao độ vút lên rồi hạ xuống, khẩu hình "m → e → a → o"). Không dùng tệp âm thanh có sẵn. */
+  /* tiếng BUZZ dự phòng (khi không tải được /sounds/buzz.mp3): tiếng "bíp bíp bíp" ban đầu của v1.60 */
   function buzzSound() {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if (audio.state === "suspended") audio.resume().catch(() => {});
-    const A = audio, t0 = A.currentTime + 0.03;
-    const out = A.createGain(); out.gain.value = 1.4;
-    const comp = A.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
-    out.connect(comp).connect(A.destination);
-    const meow = (start, dur, f0, peak, level) => {
-      const end = start + dur;
-      /* nguồn: răng cưa + rung nhẹ (vibrato) cho tự nhiên */
-      const src = A.createOscillator(); src.type = "sawtooth";
-      src.frequency.setValueAtTime(f0 * 0.85, start);
-      src.frequency.linearRampToValueAtTime(peak, start + dur * 0.35);
-      src.frequency.linearRampToValueAtTime(peak * 0.95, start + dur * 0.55);
-      src.frequency.exponentialRampToValueAtTime(f0 * 0.7, end);
-      const vib = A.createOscillator(); vib.frequency.value = 6.5;
-      const vibG = A.createGain(); vibG.gain.value = peak * 0.02;
-      vib.connect(vibG).connect(src.frequency);
-      /* 3 formant chạy theo khẩu hình m → e → a → o */
-      const F = [[350, 1200, 2600], [550, 1900, 2900], [900, 1500, 2700], [600, 950, 2500]];
-      const T = [0, 0.18, 0.45, 1];
-      const mix = A.createGain(); mix.gain.value = 1;
-      [0, 1, 2].forEach((k) => {
-        const bp = A.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = k === 0 ? 6 : 9;
-        T.forEach((tt, idx) => { const at = start + dur * tt; if (idx === 0) bp.frequency.setValueAtTime(F[idx][k], at); else bp.frequency.linearRampToValueAtTime(F[idx][k], at); });
-        const g = A.createGain(); g.gain.value = [1, 0.55, 0.25][k];
-        src.connect(bp).connect(g).connect(mix);
-      });
-      /* âm lượng: mở từ từ ("m"), to ở giữa, tắt dần ở "o" */
-      const env = A.createGain();
-      env.gain.setValueAtTime(0.0001, start);
-      env.gain.exponentialRampToValueAtTime(level * 0.4, start + dur * 0.12);
-      env.gain.exponentialRampToValueAtTime(level, start + dur * 0.35);
-      env.gain.setValueAtTime(level, start + dur * 0.6);
-      env.gain.exponentialRampToValueAtTime(0.0001, end);
-      mix.connect(env).connect(out);
-      [src, vib].forEach((x) => { x.start(start); x.stop(end + 0.02); });
-    };
-    meow(t0, 0.42, 520, 780, 0.9);          // "meo"
-    meow(t0 + 0.55, 0.85, 480, 820, 1.0);   // "meooo"
+    const t0 = audio.currentTime;
+    [0, 0.18, 0.36].forEach((dt) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.type = "square";
+      o.frequency.setValueAtTime(140, t0 + dt);
+      o.frequency.linearRampToValueAtTime(90, t0 + dt + 0.14);
+      g.gain.setValueAtTime(0.18, t0 + dt);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.15);
+      o.connect(g).connect(audio.destination);
+      o.start(t0 + dt);
+      o.stop(t0 + dt + 0.16);
+    });
   }
   /* v1.72: tiếng BUZZ dùng tệp /sounds/buzz.mp3 do anh Huy cung cấp; tải 1 lần rồi giữ sẵn.
-     Nếu tệp không tải được thì dùng tiếng mèo tự tạo ở trên. */
+     Nếu tệp không tải được thì dùng tiếng "bíp bíp bíp" ban đầu ở trên. */
   let buzzBuf = null, buzzLoading = null;
   function loadBuzzFile() {
     if (buzzBuf) return Promise.resolve(buzzBuf);
