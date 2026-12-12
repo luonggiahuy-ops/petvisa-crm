@@ -30,6 +30,11 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.73 — Xếp tệp chat vào mọi mục của ca
+
+- Tấm "Xếp vào hồ sơ" (tab Ca) chia nhóm như bảng "Việc của khách": 💸 Ảnh chuyển khoản (cọc / phần còn lại, nhập số tiền thì ghi nhận thanh toán luôn), 🧾 Báo giá, 🛂 Hộ chiếu ba mẹ (lưu vào hồ sơ hộ chiếu của khách, tự tạo nếu chưa có), 🎫 Vé máy bay ba mẹ, 💺 Xác nhận chỗ cho bé, các giấy tờ ba mẹ / của bé theo checklist, 📷 Ảnh đại diện bé, 📁 Tệp chung.
+- Tự đoán mục theo tên tệp (ck / chuyen khoan → CK, bao gia, ho chieu / passport, ve / ticket, cho be / petc…).
+
 ## v1.72 — Xếp tệp chat vào hồ sơ, thông báo bật mặc định
 
 - Chat: mỗi ảnh / tệp có nút "📁 Xếp vào hồ sơ" → chọn Ca / Bé / Khách, tìm, chọn mục (giấy tờ checklist của ca, tệp chung, ảnh đại diện bé, tệp của bé, tệp của khách), mô tả → lưu. Mục giấy tờ đang thiếu tự chuyển "Đã nhận"; phòng chat nhận tin "📁 Đã xếp … vào …". Phòng chat của ca tự chọn sẵn ca đó.

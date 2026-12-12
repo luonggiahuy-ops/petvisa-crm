@@ -364,11 +364,31 @@
       title = `${p.case_number} · ${p.customer_name || ""}`;
       const pets = (Array.isArray(p.pets) && p.pets.length) ? p.pets : [{ id: p.pet_id, name: p.pet_name }];
       const items = (p.req_items || []).filter((x) => x.s !== "not_applicable");
-      opts = `<option value="case">Tệp chung của ca</option>${items.map((x) => {
-        const g = window.pvReqGroupOf ? window.pvReqGroupOf(x.k, x.l) : { owner: false };
+      /* v1.73: xếp được vào mọi mục như bảng "Việc của khách" trên tab Ca */
+      const ckIc = (x) => (window.pvReqGroupOf ? window.pvReqGroupOf(x.k, x.l) : { ic: "doc", owner: false });
+      const ckFor = (ic) => items.find((x) => ckIc(x).ic === ic && ckIc(x).owner);
+      const ckOpt = (x) => {
+        const g = ckIc(x);
         const pn = (pets.find((q) => q.id === x.p) || {}).name || "";
-        return `<option value="ck:${esc(x.i)}" ${x.s === "missing" ? "" : ""}>${esc(x.l)}${g.owner ? " · Ba mẹ" : pn ? ` · ${esc(pn)}` : ""} (${ST_L[x.s] || x.s})</option>`;
-      }).join("")}${img ? pets.filter((q) => q.id).map((q) => `<option value="photo:${esc(q.id)}">Ảnh đại diện bé ${esc(q.name || "")}</option>`).join("") : ""}`;
+        return `<option value="ck:${esc(x.i)}">${esc(x.l)}${g.owner ? " · Ba mẹ" : pn ? ` · ${esc(pn)}` : ""} (${ST_L[x.s] || x.s})</option>`;
+      };
+      const ownerItems = items.filter((x) => ckIc(x).owner);
+      const petItems = items.filter((x) => !ckIc(x).owner);
+      const canMoney = typeof can === "function" && can("money.edit");
+      const guess = sortGuess(SORT.m.file.name || "");
+      opts = `<optgroup label="Việc của khách">
+          ${canMoney ? `<option value="pay" ${guess === "pay" ? "selected" : ""}>💸 Ảnh chuyển khoản (cọc / thanh toán)</option>` : ""}
+          <option value="lbl:Báo giá" ${guess === "quote" ? "selected" : ""}>🧾 Báo giá (ảnh / PDF)</option>
+          <option value="passport" ${guess === "passport" ? "selected" : ""}>🛂 Hộ chiếu ba mẹ (trang thông tin)</option>
+          <option value="${ckFor("ticket") ? `ck:${esc(ckFor("ticket").i)}` : "lbl:Vé máy bay ba mẹ"}" ${guess === "ticket" ? "selected" : ""}>🎫 Vé máy bay ba mẹ</option>
+          ${ownerItems.filter((x) => !["passport", "ticket"].includes(ckIc(x).ic)).map(ckOpt).join("")}
+          <option value="lbl:Chỗ cho bé trên chuyến bay" ${guess === "seat" ? "selected" : ""}>💺 Xác nhận chỗ cho bé (hãng bay)</option>
+        </optgroup>
+        ${petItems.length ? `<optgroup label="Giấy tờ của bé">${petItems.map(ckOpt).join("")}</optgroup>` : ""}
+        <optgroup label="Khác">
+          ${img ? pets.filter((q) => q.id).map((q) => `<option value="photo:${esc(q.id)}">📷 Ảnh đại diện bé ${esc(q.name || "")}</option>`).join("") : ""}
+          <option value="case" ${!guess ? "selected" : ""}>📁 Tệp chung của ca</option>
+        </optgroup>`;
     } else if (SORT.tab === "pet") {
       title = `${p.name || "Bé"}${p.customer_name ? ` · ${p.customer_name}` : ""}`;
       opts = `<option value="pet">Tệp của bé</option>${img ? `<option value="photo:${esc(p.id)}">Ảnh đại diện của bé</option>` : ""}`;
@@ -378,10 +398,19 @@
     }
     box.innerHTML = `<div class="pvc-sort-pick"><span>${esc(title)}</span><button type="button" class="pvc-sort-chg" id="pvcSortChg">Đổi</button></div>
       <label class="pvc-sort-lab">Xếp vào mục<select id="pvcSortSel">${opts}</select></label>
+      <div class="pvc-sort-pay" id="pvcSortPay" hidden>
+        <div class="pvc-sort-seg"><label><input type="radio" name="pvcPayKind" value="deposit" checked /> Cọc</label><label><input type="radio" name="pvcPayKind" value="balance" /> Phần còn lại</label></div>
+        <label class="pvc-sort-lab">Số tiền (đ) — bỏ trống nếu chỉ lưu ảnh<input id="pvcSortAmt" inputmode="numeric" placeholder="vd 5.000.000" /></label>
+      </div>
       <label class="pvc-sort-lab">Mô tả<input id="pvcSortLabel" value="${esc((SORT.m.file.name || "").replace(/\.[a-z0-9]+$/i, ""))}" /></label>
       <button type="button" class="pvc-sort-go" id="pvcSortGo">Lưu vào hồ sơ</button>`;
     $("pvcSortChg").onclick = () => { SORT.pick = null; paintSort(); };
     $("pvcSortGo").onclick = doSort;
+    const sel = $("pvcSortSel");
+    const syncPay = () => { const pp = $("pvcSortPay"); if (pp) pp.hidden = sel.value !== "pay"; };
+    sel.addEventListener("change", syncPay); syncPay();
+    const amt = $("pvcSortAmt");
+    if (amt) amt.addEventListener("input", () => { const n = Number(amt.value.replace(/[^\d]/g, "")); amt.value = n ? n.toLocaleString("vi-VN") : ""; });
   }
   async function loadSort() {
     const list = $("pvcSortList");
@@ -407,6 +436,16 @@
       list.querySelectorAll("[data-sid]").forEach((b) => b.addEventListener("click", () => { SORT.pick = SORT.rows.find((r) => r.id === b.dataset.sid); paintSort(); }));
     } catch (err) { list.innerHTML = `<p class="pvc-empty">${esc(err.message || "Không tải được")}</p>`; }
   }
+  /* đoán mục theo tên tệp (không dấu): ck / chuyen khoan → CK, bao gia → báo giá, passport / ho chieu, ve / ticket, cho / seat */
+  function sortGuess(name) {
+    const n = String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+    if (/\bck\b|chuyen.?khoan|transfer|bank|unc|bien.?lai/.test(n)) return "pay";
+    if (/bao.?gia|quote|quotation/.test(n)) return "quote";
+    if (/passport|ho.?chieu|\bhc\b/.test(n)) return "passport";
+    if (/\bve\b|ticket|e-?ticket|boarding|itinerary|hanh.?trinh/.test(n)) return "ticket";
+    if (/cho.?(cho)?.?be|pet.?(space|booking)|petc|avih|seat/.test(n)) return "seat";
+    return "";
+  }
   async function doSort() {
     const go = $("pvcSortGo");
     const m = SORT.m, p = SORT.pick;
@@ -420,6 +459,42 @@
       const fd = new FormData();
       fd.append("file", file);
       let where = "";
+      if (SORT.tab === "case" && val === "passport") {
+        /* lưu vào hồ sơ hộ chiếu của khách (tạo hộ chiếu ba mẹ nếu chưa có) */
+        const base = `/api/customers/${encodeURIComponent(p.customer_id)}/passports`;
+        const list = (await api(base)).data || [];
+        let pp = list.find((x) => x.traveler_role === "primary") || list[0];
+        if (!pp) {
+          const nm = String(p.customer_name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toUpperCase();
+          pp = (await post(base, { traveler_role: "primary", full_name: nm || "BA ME" })).data;
+        }
+        const fp = new FormData(); fp.append("file", file);
+        await api(`${base}/${pp.id}/photo`, { method: "POST", body: fp });
+        const it = (p.req_items || []).find((x) => window.pvReqGroupOf && window.pvReqGroupOf(x.k, x.l).ic === "passport" && window.pvReqGroupOf(x.k, x.l).owner);
+        if (it && it.s === "missing") { try { await patch(`/api/cases/${p.id}/checklist/${it.i}`, { status: "received" }); } catch { /* */ } }
+        where = `hộ chiếu của ${p.customer_name || "khách"}`;
+        return finishSort(m, where);
+      }
+      if (SORT.tab === "case" && val === "pay") {
+        const amt = Number(String(($("pvcSortAmt") || {}).value || "").replace(/[^\d]/g, ""));
+        const kind = (document.querySelector('input[name="pvcPayKind"]:checked') || {}).value || "deposit";
+        const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        if (amt) await post(`/api/cases/${p.id}/payments`, { kind, amount: amt, currency: "VND", method: "bank_transfer", paid_at: today });
+        fd.append("case_id", p.id);
+        fd.append("label", `Ảnh CK ${kind === "deposit" ? "cọc" : "thanh toán"}${amt ? ` ${amt.toLocaleString("vi-VN")}đ` : ""} ${today}`);
+        await api("/api/attachments", { method: "POST", body: fd });
+        where = amt ? `ca ${p.case_number} (ghi nhận ${amt.toLocaleString("vi-VN")}đ)` : `ca ${p.case_number} (ảnh CK)`;
+        return finishSort(m, where);
+      }
+      if (SORT.tab === "case" && val.startsWith("lbl:")) {
+        const lab = val.slice(4);
+        fd.append("case_id", p.id);
+        fd.append("label", label && label !== lab ? `${lab} · ${label}` : lab);
+        await api("/api/attachments", { method: "POST", body: fd });
+        if (lab === "Chỗ cho bé trên chuyến bay" && !p.pet_space_ref) { try { await patch(`/api/cases/${p.id}`, { pet_space_ref: "Đã có xác nhận" }); } catch { /* */ } }
+        where = `ca ${p.case_number} · ${lab.toLowerCase()}`;
+        return finishSort(m, where);
+      }
       if (val.startsWith("photo:")) { fd.append("pet_id", val.slice(6)); fd.append("label", PET_PHOTO_LABEL); where = "ảnh đại diện bé"; }
       else {
         if (label) fd.append("label", label);
@@ -432,15 +507,19 @@
         const it = (p.req_items || []).find((x) => x.i === val.slice(3));
         if (it && it.s === "missing") { try { await patch(`/api/cases/${p.id}/checklist/${it.i}`, { status: "received" }); } catch { /* không có quyền */ } }
       }
-      sortClose();
-      toast(`Đã xếp vào ${where}`);
-      /* báo cho cả phòng biết tệp đã được xếp */
-      try { await post(`/api/chat/rooms/${encodeURIComponent(S.roomId)}/messages`, { body: `📁 Đã xếp "${m.file.name || "tệp"}" vào ${where}` }); poll(); } catch { /* */ }
-      if (typeof window.pvCasesRerender === "function" && state.view === "cases") window.pvCasesRerender();
+      return finishSort(m, where);
     } catch (err) {
       toast(err.message || "Không lưu được");
       go.disabled = false; go.textContent = "Thử lại";
     }
+  }
+
+  async function finishSort(m, where) {
+    sortClose();
+    toast(`Đã xếp vào ${where}`);
+    /* báo cho cả phòng biết tệp đã được xếp */
+    try { await post(`/api/chat/rooms/${encodeURIComponent(S.roomId)}/messages`, { body: `📁 Đã xếp "${m.file.name || "tệp"}" vào ${where}` }); poll(); } catch { /* */ }
+    if (typeof window.pvCasesRerender === "function" && state.view === "cases") window.pvCasesRerender();
   }
 
   function paintMsgs(scrollEnd) {
