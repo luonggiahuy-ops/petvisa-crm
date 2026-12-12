@@ -44,7 +44,7 @@
     document.documentElement.classList.add("pvc-shake");
     setTimeout(() => document.documentElement.classList.remove("pvc-shake"), 900);
     try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 600]); } catch { /* */ }
-    try { buzzSound(); } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ }
+    playBuzzFile().catch(() => { try { buzzSound(); } catch { /* trình duyệt chặn âm thanh khi chưa chạm màn hình */ } });
     if (from && typeof toast === "function") toast(`⚡ ${from} BUZZ bạn!`);
   }
   /* v1.72: tiếng BUZZ = tiếng mèo kêu "meo… meooo" (tự tạo bằng WebAudio: nguồn âm răng cưa + lọc formant như giọng mèo,
@@ -90,12 +90,35 @@
     meow(t0, 0.42, 520, 780, 0.9);          // "meo"
     meow(t0 + 0.55, 0.85, 480, 820, 1.0);   // "meooo"
   }
+  /* v1.72: tiếng BUZZ dùng tệp /sounds/buzz.mp3 do anh Huy cung cấp; tải 1 lần rồi giữ sẵn.
+     Nếu tệp không tải được thì dùng tiếng mèo tự tạo ở trên. */
+  let buzzBuf = null, buzzLoading = null;
+  function loadBuzzFile() {
+    if (buzzBuf) return Promise.resolve(buzzBuf);
+    if (buzzLoading) return buzzLoading;
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    buzzLoading = fetch("/sounds/buzz.mp3").then((r) => { if (!r.ok) throw new Error("no buzz file"); return r.arrayBuffer(); })
+      .then((ab) => new Promise((res, rej) => audio.decodeAudioData(ab, res, rej)))
+      .then((b) => { buzzBuf = b; return b; })
+      .catch((e) => { buzzLoading = null; throw e; });
+    return buzzLoading;
+  }
+  async function playBuzzFile() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") { try { await audio.resume(); } catch { /* */ } }
+    const b = await loadBuzzFile();
+    const src = audio.createBufferSource();
+    const g = audio.createGain(); g.gain.value = 1;
+    src.buffer = b;
+    src.connect(g).connect(audio.destination);
+    src.start();
+  }
   /* trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên: mở khoá âm thanh sẵn */
   ["pointerdown", "keydown", "touchstart"].forEach((ev) => window.addEventListener(ev, function unlock() {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); } catch { /* */ }
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume(); loadBuzzFile().catch(() => {}); } catch { /* */ }
     window.removeEventListener(ev, unlock);
   }, { once: true, passive: true }));
-  window.pvBuzzSound = () => { try { buzzSound(); } catch { /* */ } };
+  window.pvBuzzSound = () => playBuzzFile().catch(() => { try { buzzSound(); } catch { /* */ } });
 
   function ding() {
     try {
