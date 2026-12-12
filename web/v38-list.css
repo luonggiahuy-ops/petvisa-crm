@@ -240,3 +240,9 @@
 .pva-give-btn:hover { background: #fff1e6; border-color: rgba(194, 65, 12, .35); }
 .pva-give-btn b { color: var(--heading); }
 .pva-give-btn small { color: #8a6f5a; }
+/* v1.62: tên phụ trách trên thẻ */
+.pvx-ownerline { margin-top: -2px; }
+.pvx-ownerchip .pvl-av { width: 22px; height: 22px; font-size: 10px; }
+.pvx-ownerchip { font-size: 13px; }
+.pvx-ownerchip .pvl-stage-chev { opacity: 1; }
+.pvx-subrow { gap: 8px; }

@@ -200,6 +200,15 @@
     }
     return `<span class="pvl-ownertxt">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
   }
+  /* v1.62: tên người phụ trách trên thẻ ca (Admin bấm để giao / đổi); chưa ai nhận thì ghi rõ */
+  function ownerChipHtml(r) {
+    if (isPartner()) return "";
+    const name = r.primary_owner_name || "";
+    if (typeof pvIsAdmin === "function" && pvIsAdmin() && canWrite() && !r.archived_at) {
+      return `<button type="button" class="pvl-ownerbtn pvx-ownerchip" data-ownerpick="${esc(r.id)}" aria-haspopup="listbox" title="${name ? "Đổi người phụ trách" : "Giao ca cho nhân viên"}">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa giao")}</span><span class="pvl-stage-chev">${ico("chevron-down", 12)}</span></button>`;
+    }
+    return `<span class="pvl-ownertxt pvx-ownerchip">${ownerAv(name)}<span class="pvl-owner-name ${name ? "" : "none"}">${esc(name || "Chưa nhận")}</span></span>`;
+  }
   function ownerChoices() {
     return (state.staff || []).filter((u) => u.is_active !== 0 && (u.user_kind || "internal") === "internal" && u.role !== "viewer" && (u.signup_status || "approved") === "approved");
   }
@@ -505,6 +514,7 @@
           ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
           ${petsListHtml(r)}
           <div class="pvx-row pvx-status">${archPill(r)}${stagePickHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
+          <div class="pvx-row pvx-ownerline">${ownerChipHtml(r)}</div>
           ${reminderHtml(r, today)}
           <div class="pv18-acts labeled pvx-acts">${cardPrimary(r)}</div>
         </div>
@@ -537,7 +547,7 @@
       const na = nextAction(r, today);
       return `<div class="pv18-trip-pet pvx-sub" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />
-        ${sameStage && allOk ? `<span class="pvx-cnum pvx-subnum">${esc(r.case_number || "")}</span>` : `<div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>`}
+        <div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}${ownerChipHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
         ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
         ${petsListHtml(r)}
         ${allOk ? "" : `<div class="pvx-subact">${cardPrimary(r)}</div>`}

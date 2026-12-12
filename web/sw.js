@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.9: chỉ cache vỏ tĩnh (HTML/CSS/JS/icon/manifest).
    Không cache /api, trang tra cứu / khảo sát, hay phản hồi Access. */
-const CACHE = "petvisa-crm-shell-v25-47";
+const CACHE = "petvisa-crm-shell-v25-48";
 const SHELL = [
   "/",
   "/index.html",
@@ -76,6 +76,8 @@ const SHELL = [
   "/v39-quick.js",
   "/v40-chat.js",
   "/v40-chat.css",
+  "/v41-share.js",
+  "/v41-share.css",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -130,9 +132,38 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))),
+      Promise.all(keys.filter((k) => k !== CACHE && k !== SHARE_CACHE).map((k) => caches.delete(k))),
     ).then(() => self.clients.claim()),
   );
+});
+
+/* v1.62: nhận ảnh / tệp "Chia sẻ" (Open with) từ điện thoại vào app đã cài. Cất tạm vào cache rồi mở màn xếp tệp. */
+const SHARE_CACHE = "pv-share-inbox";
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "POST") return;
+  let url;
+  try { url = new URL(req.url); } catch { return; }
+  if (url.origin !== self.location.origin || url.pathname !== "/share-target") return;
+  event.respondWith((async () => {
+    try {
+      const fd = await req.formData();
+      const files = fd.getAll("files").filter((f) => f && typeof f === "object" && f.size);
+      const cache = await caches.open(SHARE_CACHE);
+      const old = await cache.keys();
+      await Promise.all(old.map((k) => cache.delete(k)));
+      const id = Date.now();
+      const keys = [];
+      for (let i = 0; i < files.length && i < 20; i++) {
+        const f = files[i];
+        const key = `/share-inbox/${id}-${i}`;
+        await cache.put(key, new Response(f, { headers: { "content-type": f.type || "application/octet-stream", "x-name": encodeURIComponent(f.name || `tep-${i + 1}`) } }));
+        keys.push(key);
+      }
+      await cache.put("/share-inbox/meta", new Response(JSON.stringify({ id, keys, title: String(fd.get("title") || ""), text: String(fd.get("text") || ""), at: Date.now() }), { headers: { "content-type": "application/json" } }));
+    } catch { /* lỗi đọc tệp: vẫn mở app */ }
+    return Response.redirect("/#share", 303);
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
