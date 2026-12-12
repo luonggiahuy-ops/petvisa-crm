@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.7.1+: hộ chiếu ba mẹ trên khách, vé máy bay trên khách. Dùng chung hàm app.js / v14. */
 const LTravel = {
-  role: { primary: "Ba mẹ", companion: "Người đi cùng" },
+  role: { primary: "Ba mẹ", companion: "Người đi cùng", proxy: "Người được uỷ quyền mang hộ" },
   sex: { male: "Nam", female: "Nữ", unknown: "Chưa ghi" },
   tix: { held: "Giữ chỗ", issued: "Đã xuất vé", changed: "Đã đổi", cancelled: "Đã hủy" },
   tixCls: { held: "warn", issued: "ok", changed: "info", cancelled: "grey" },
@@ -33,7 +33,7 @@ function mountCustomerTravel(c, reopen) {
         <article class="travel-card" data-psp="${esc(p.id)}">
           <div class="travel-card-top">
             ${p.full_name ? `<strong>${esc(p.full_name)}</strong>` : ""}
-            ${chip(LTravel.role[p.traveler_role] || p.traveler_role, p.traveler_role === "companion" ? "info" : "")}
+            ${chip(Number(p.is_proxy) === 1 ? LTravel.role.proxy : (LTravel.role[p.traveler_role] || p.traveler_role), p.traveler_role === "companion" ? "info" : "")}
             ${pspWarnBadge(p)}
           </div>
           <dl class="travel-kv">
@@ -82,7 +82,7 @@ function mountCustomerTravel(c, reopen) {
   const html = `
     ${showPsp ? `<section class="travel-sec pvc-sec" id="secPassports">
       <div class="travel-head pvc-sec-head">
-        <h3>Hộ chiếu ba mẹ</h3>
+        <h3>Hộ chiếu ba mẹ / người đi cùng</h3>
         ${canEditPsp ? `<button type="button" class="crm-icon-btn pvc-ico-btn" id="btnPspAdd" title="Thêm hộ chiếu" aria-label="Thêm hộ chiếu">${typeof ico === "function" ? ico("plus", 18) : "+"}</button>` : ""}
       </div>
       ${canViewPsp ? pspCards : `<p class="empty">Tài khoản này không xem hộ chiếu.</p>`}
@@ -139,7 +139,7 @@ function openPassportForm(c, p, reopen) {
   const isEdit = Boolean(p.id);
   openModal(isEdit ? "Sửa hộ chiếu" : "Thêm hộ chiếu", `
     <form id="fPsp" class="form-grid">
-      <label>Vai trò người đi<select name="traveler_role">${opt(LTravel.role, p.traveler_role || "primary")}</select></label>
+      <label>Vai trò người đi<select name="traveler_role">${opt(LTravel.role, Number(p.is_proxy) === 1 ? "proxy" : (p.traveler_role || "primary"))}</select></label>
       <label>Họ tên như trên hộ chiếu<input name="full_name" required value="${v("full_name") || esc(c.full_name || "")}" /></label>
       <label>Số hộ chiếu<input name="passport_number" required value="${can("passports.view") ? v("passport_number") : ""}" placeholder="${!can("passports.view") && p.passport_number ? esc(p.passport_number) : "C12345678"}" autocomplete="off" /></label>
       <label>Quốc tịch<input name="nationality" value="${v("nationality") || "Việt Nam"}" /></label>
