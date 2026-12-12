@@ -30,6 +30,11 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.85 — Màu trạng thái của hàng tab icon dễ phân biệt
+
+- 4 tông tách hẳn nhau (khớp icon giấy tờ của bé): **xanh lá** = đã đủ · **vàng** = còn thiếu một phần / còn việc chưa xong · **đỏ + chấm** = cần xử lý (trễ, hết hạn, phản ánh mở) · **xám** = chưa có. Mỗi tab có nền nhạt cùng tông. Tab đang chọn: viền nâu đậm (không trùng màu trạng thái). Có bản riêng cho chế độ tối.
+- Tab **Việc** của khách: còn việc đang mở = vàng (trước là màu "đã đủ"), có việc trễ = đỏ, hết việc = xám.
+
 ## v1.84 — Thống nhất từ ngữ; giữ icon để xem giải thích
 
 - **Từ ngữ thống nhất** trong giao diện nội bộ và câu báo lỗi: **Ca** (thay "hồ sơ" khi nói về ca), **Ba mẹ** (thay "chủ"), **Bé** (thay "Pet"), **Phản ánh** (thay "Ticket"), giai đoạn **Tiếp nhận / Vận hành** (thay "Lead / Operation"), vai trò **Giấy tờ** (thay "Hồ sơ"), nhãn vé ba mẹ **Có vé** (thay "TICKET"). Giữ nguyên nghĩa giấy tờ: "hồ sơ gốc", "giữ hồ sơ", "Xếp vào hồ sơ", "Hồ sơ từ Tally"… Chữ **khách hàng nhìn thấy** (trang tra cứu, PDF báo giá, khảo sát, tin nhắn xin giấy tờ) vẫn dùng "hồ sơ".

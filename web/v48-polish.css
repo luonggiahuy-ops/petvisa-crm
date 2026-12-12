@@ -122,3 +122,23 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pvd-tabs, .pvk-tabbar, .pv-pet-icons, .pvx-card { -webkit-touch-callout: none; }
 .pvd-tabbar { flex-wrap: wrap; }
 .pvd-tabbar > .pv-tip-hint { flex: 0 0 100%; order: 9; margin: 2px 2px 0; }
+
+/* v1.85: màu trạng thái của hàng tab icon — 4 tông tách hẳn nhau (khớp icon giấy tờ của bé: xanh = xong, vàng = đã nhận)
+   đủ = xanh lá · thiếu một phần = vàng hổ phách · cần xử lý = đỏ · chưa có = xám. Tab đang chọn: viền nâu đậm. */
+.pvd-tab.is-full { color: #15803d !important; background: #effaf2 !important; }
+.pvd-tab.is-full .pvd-tab-l { color: #166534 !important; }
+.pvd-tab.is-full .pvd-tab-n { background: #16a34a !important; color: #fff !important; }
+.pvd-tab.is-part { color: #c27c00 !important; background: #fff8e6 !important; }
+.pvd-tab.is-part .pvd-tab-l { color: #92600a !important; }
+.pvd-tab.is-part .pvd-tab-n { background: #f2b200 !important; color: #3d2a00 !important; }
+.pvd-tab.is-alert { color: #dc2626 !important; background: #fff0f0 !important; }
+.pvd-tab.is-alert .pvd-tab-l { color: #b91c1c !important; }
+.pvd-tab.is-alert .pvd-tab-n { background: #dc2626 !important; color: #fff !important; }
+.pvd-tab.is-none { color: #b9b2ab !important; background: #fff !important; }
+.pvd-tab.is-none .pvd-tab-l { color: #a49c94 !important; }
+.pvd-tab.is-none .pvd-tab-n { background: #ece8e4 !important; color: #8a837c !important; }
+.pvd-tab.is-active { border-color: #5a2d0c !important; box-shadow: 0 0 0 1px #5a2d0c inset, 0 2px 6px rgba(90, 45, 12, .12) !important; }
+.pv-tip-hint b { color: #15803d !important; }
+.pv-tip-hint .is-part { color: #c27c00 !important; }
+.pv-tip-hint .is-none { color: #a49c94 !important; }
+.pv-tip-hint .is-alert { color: #dc2626 !important; }
