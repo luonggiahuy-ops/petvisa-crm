@@ -549,7 +549,7 @@ async function openCustomer(id) {
         <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}</span>
         <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
       </button>
-      ${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(pets, { clickable: true }) : ""}
+      ${typeof pvPetTreeHtml === "function" ? pvPetTreeHtml(pets, { clickable: true, caseRow: { ...cs, pets: pets.map((p) => ({ ...p, role: p.id === cs.pet_id ? "primary" : "extra" })) } }) : ""}
     </li>`;
   });
   const freePets = (c.pets || []).filter((p) => !usedPets.has(p.id));
@@ -785,7 +785,7 @@ async function openPet(id) {
     <h3>Chủ của bé</h3>
     <table><thead><tr><th>Khách</th><th>Vai trò</th><th>Liên hệ</th><th></th></tr></thead><tbody>${ownersHtml}</tbody></table>
     <h3>Hồ sơ của bé</h3>
-    ${p.cases.length ? `<ul class="list">${p.cases.map((cs) => `<li class="clickable" data-case="${esc(cs.id)}"><span>${esc(cs.case_number)} · ${esc(cs.destination_name || "")}</span><span>${stageChip(cs.stage)} ${d(cs.travel_date)}</span></li>`).join("")}</ul>` : `<p class="empty">Chưa có hồ sơ.</p>`}
+    ${p.cases.length ? `<ul class="list">${p.cases.map((cs) => `<li class="clickable" data-case="${esc(cs.id)}"><span>${esc(cs.case_number)} · ${esc(cs.destination_name || "")}${(cs.req_items || []).length && typeof pvReqPetHtml === "function" ? `<span class="pvq-caseicons">${pvReqPetHtml({ req_items: cs.req_items, travel_date: cs.travel_date, pets: [{ ...p, role: "primary" }] }, { ...p, role: "primary" })}</span>` : ""}</span><span>${stageChip(cs.stage)} ${d(cs.travel_date)}</span></li>`).join("")}</ul>` : `<p class="empty">Chưa có hồ sơ.</p>`}
     <h3>Tệp và link của bé</h3>
     ${attachmentsBlock(p.attachments || [], {})}
     ${p.tickets && canSeeTickets() ? `<h3>Phản ánh</h3>

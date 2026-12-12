@@ -410,7 +410,7 @@
     const hhMiss = !isPartner() && !r.primary_source && (r.stage || r.current_stage) !== "complete" && !Number(r.is_cancelled || 0);
     return `<tr class="pv18-row pvl-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}" title="Cập nhật ${esc(up.text)}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
-        <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}${petsListHtml(r)}</td>
+        <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}${petsListHtml(r)}</td>
         <td><div class="pvx-route-inline">${flagRouteHtml(r)}<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>${kind}</div><div class="pvl-sub">${fl.html}</div></td>
         <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${hhMiss ? `<span class="pvl-warn" title="Thiếu nguồn chia HH (cần trước khi Hoàn tất)">${ico("alert", 13)}</span>` : ""}</div></td>
         ${isPartner() ? "" : `<td>${ownerCellHtml(r)}</td>`}
@@ -469,7 +469,7 @@
     const rt = Number(r.round_trip || 0) === 1;
     const plane = (cls) => `<svg class="pvx-plane ${cls}" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5L12 19.5 8.5 20.5V19l2-1.5V13l-7 2v-2l7-4V3.5C10.5 2.7 11.2 2 12 2z"/></svg>`;
     const code = (c) => (c ? `<span class="pvx-iata">${esc(c)}</span>` : "");
-    return `<div class="pvx-route${rt ? " is-rt" : ""}" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from_iata || r.route_from || "?")} đến ${esc(r.route_to_iata || r.destination_name || r.route_to || "?")}">
+    return `<div class="pvx-route${rt ? " is-rt" : ""}" data-pvx-route="${esc(r.id)}" role="button" tabindex="0" title="Xem / sửa sân bay và chặng bay" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from_iata || r.route_from || "?")} đến ${esc(r.route_to_iata || r.destination_name || r.route_to || "?")}">
       <span class="pvx-stop">${from}${code(r.route_from_iata)}</span>
       <span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}">${plane("down")}${rt ? plane("up") : ""}</span>
       <span class="pvx-stop">${to}${code(r.route_to_iata)}</span>
@@ -483,9 +483,9 @@
         ? `<img class="pvl-petpic" src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" loading="lazy" width="20" height="20" />`
         : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
       const req = Array.isArray(r.req_items) && typeof pvReqPetHtml === "function" ? pvReqPetHtml(r, p) : "";
-      return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
-        ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
-      </button>${req ? `<div class="pvr-line">${req}</div>` : ""}</li>`;
+      return `<li><button type="button" class="pvx-pet${req ? " has-req" : ""}" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Xem bé ${esc(p.name)}">
+        ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${req ? `<span class="pvx-pet-req">${req}</span>` : `<span></span>`}${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
+      </button></li>`;
     }).join("")}</ul>`;
   }
   window.pvPetsListHtml = petsListHtml;
@@ -502,7 +502,7 @@
           <div class="pvx-rail"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />${flagRouteHtml(r)}</div>
           <button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}" aria-label="Mở khách ${esc(r.customer_name || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button>
           <button type="button" class="pv18-more crm-kebab-btn pvx-kebab" data-act="more" data-id="${esc(r.id)}" aria-label="Thao tác khác" aria-haspopup="menu">...</button>
-          ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}
+          ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
           ${petsListHtml(r)}
           <div class="pvx-row pvx-status">${archPill(r)}${stagePickHtml(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>
           ${reminderHtml(r, today)}
@@ -538,7 +538,7 @@
       return `<div class="pv18-trip-pet pvx-sub" data-case-row="${esc(r.id)}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}">
         <input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" />
         ${sameStage && allOk ? `<span class="pvx-cnum pvx-subnum">${esc(r.case_number || "")}</span>` : `<div class="pvx-row pvx-subrow">${sameStage ? "" : stagePill(r)}<span class="pvx-cnum">${esc(r.case_number || "")}</span></div>`}
-        ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline">${pvReqOwnerHtml(r)}</div>` : ""}
+        ${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}
         ${petsListHtml(r)}
         ${allOk ? "" : `<div class="pvx-subact">${cardPrimary(r)}</div>`}
         ${na && na.cls === "over" ? reminderHtml(r, today) : ""}
@@ -871,6 +871,8 @@
     });
   }
   function findRow(id) { return lastRows.find((r) => r.id === id); }
+  window.pvCaseRow = findRow; // v1.59: bảng xem nhanh (v39-quick.js)
+  window.pvCasesRerender = () => rerender(false);
   function bindSwipe(el) {
     el.querySelectorAll(".pv18-card.pv18-swipe").forEach((card) => {
       const front = card.querySelector(".pv18-swipe-front");
