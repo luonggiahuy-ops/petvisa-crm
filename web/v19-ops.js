@@ -179,7 +179,7 @@ async function renderNotifications(filter) {
         ${r.body ? `<span class="pvn-body">${esc(r.body)}</span>` : ""}
       </span>
       <span class="pvn-side">
-        ${claim ? `<button type="button" class="primary small pvn-claim" data-claim="${esc(r.case_id)}" data-nid="${esc(r.id)}">Nhận ca</button>` : (r.customer_id ? `<button type="button" class="secondary small pvn-open-cust" data-customer="${esc(r.customer_id)}" data-nid="${esc(r.id)}">Mở khách</button>` : "")}
+        ${claim ? `<button type="button" class="primary small pvn-claim" data-claim="${esc(r.case_id)}" data-nid="${esc(r.id)}">${typeof pvClaimLabel === "function" ? pvClaimLabel() : "Nhận ca"}</button>` : (r.customer_id ? `<button type="button" class="secondary small pvn-open-cust" data-customer="${esc(r.customer_id)}" data-nid="${esc(r.id)}">Mở khách</button>` : "")}
         <span class="pvn-meta">${esc(ntfWhen(r.last_seen_at || r.created_at))}${r.resolved_at ? " · đã xong" : unread ? " · chưa đọc" : ""}</span>
       </span>
     </li>`;

@@ -29,7 +29,7 @@
   /* một dòng giấy tờ: biểu tượng + tên + 3 nút trạng thái (hoặc chữ trạng thái nếu không có quyền sửa) */
   function ckRowHtml(items, travel, caseId) {
     const x = items[0];
-    const g = window.pvReqGroupOf(x.k);
+    const g = window.pvReqGroupOf(x.k, x.l);
     const st = items.every((y) => y.s === "verified") ? "verified" : items.every((y) => y.s === "not_applicable") ? "not_applicable"
       : items.every((y) => y.s === "verified" || y.s === "received" || y.s === "not_applicable") ? "received" : "missing";
     const vis = window.pvReqItemState({ ...x, s: st }, travel);
@@ -38,7 +38,13 @@
       ? `<span class="pvq-seg" role="group" aria-label="Trạng thái ${esc(x.l)}">${["missing", "received", "verified"].map((s2) =>
         `<button type="button" class="${st === s2 ? `on ${s2}` : ""}" data-ck="${esc(ids)}" data-case="${esc(caseId)}" data-st="${s2}">${ST[s2]}</button>`).join("")}</span>`
       : `<span class="pvq-st ${st}">${ST[st] || st}</span>`;
-    return `<li class="pvq-ck">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""}</span>${btns}</li>`;
+    const files = items.reduce((a, y) => a + Number(y.f || 0), 0);
+    const canUp = typeof can === "function" && can("documents.upload") && canWrite() && x.i;
+    /* đã nhận / đã kiểm tra → có nút tải tệp lên cho đúng mục giấy tờ này */
+    const up = canUp && (st === "received" || st === "verified")
+      ? `<label class="pvq-up secondary small" title="Tải bản scan / ảnh giấy tờ lên">⬆ Tải lên<input type="file" hidden accept="image/*,.pdf,.doc,.docx,.heic" data-up="${esc(x.i)}" data-case="${esc(caseId)}" /></label>` : "";
+    const fileTag = files ? `<span class="pvq-files" title="Đã có ${files} tệp">📎 ${files}</span>` : "";
+    return `<li class="pvq-ck">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""} ${fileTag}</span>${btns}${up}</li>`;
   }
   function groupByKey(items) {
     const m = new Map();
@@ -58,6 +64,26 @@
         toast(err.message || "Không cập nhật được");
         b.closest(".pvq-seg").querySelectorAll("button").forEach((x) => { x.disabled = false; });
       }
+    }));
+  }
+  function bindUp(box, r, after) {
+    box.querySelectorAll("[data-up]").forEach((inp) => inp.addEventListener("change", async () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const fd = new FormData();
+      fd.append("file", f);
+      fd.append("case_id", inp.dataset.case);
+      fd.append("checklist_item_id", inp.dataset.up);
+      const lab = inp.closest("label");
+      if (lab) lab.classList.add("is-busy");
+      toast(`Đang tải ${f.name}…`);
+      try {
+        await api("/api/attachments", { method: "POST", body: fd });
+        (r.req_items || []).forEach((x) => { if (x.i === inp.dataset.up) x.f = Number(x.f || 0) + 1; });
+        toast("Đã tải tệp lên");
+        if (after) after();
+      } catch (err) { toast(err.message || "Không tải được tệp"); }
+      finally { if (lab) lab.classList.remove("is-busy"); inp.value = ""; }
     }));
   }
   function applyLocal(r, ids, st) {
@@ -96,6 +122,7 @@
           <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ bé</button>
         </div>`;
       bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
+      bindUp(box, r, () => { paint(); relist(); });
       $("pvqOpenFull").onclick = () => { closeModal(); openPet(petId).catch(showError); };
       $("pvqOpenCase").onclick = () => { closeModal(); openCase(r.id).catch(showError); };
     };
@@ -172,6 +199,7 @@
           <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ khách</button>
         </div>`;
       bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
+      bindUp(box, r, () => { paint(); relist(); });
       $("pvqOpenFull").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
       $("pvqOpenCase").onclick = () => { closeModal(); openCase(r.id).catch(showError); };
     };

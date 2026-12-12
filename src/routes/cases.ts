@@ -27,7 +27,7 @@ import {
 } from "../lib/tracking";
 import { requirePerm, requireWrite } from "../middleware/rbac";
 import { withMilestoneStatus } from "../lib/milestones";
-import { newCaseNumber, OLD_NUMBER_MATCH_SQL, refreshCaseNumber } from "../lib/case-number";
+import { newCaseNumber, normalizeAllCaseNumbers, OLD_NUMBER_MATCH_SQL, refreshCaseNumber } from "../lib/case-number";
 import { ensurePetCodes } from "../lib/pet-code";
 import { MAX_CASE_PETS, canEditCasePets, casePetSettings, casePetsReady, ensureCasePets, listCasePets, petcWarning } from "../lib/case-pets";
 import { costsPayload } from "./case-pets";
@@ -290,7 +290,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
   type PetRow = { case_id: string; pet_id: string; name: string; species: string | null; sex?: string | null; role: string; microchip_number: string | null; pet_code: string | null };
   const found: PetRow[] = [];
   const docs = new Map<string, { total: number; done: number }>();
-  const reqItems = new Map<string, { i: string; k: string; p: string | null; s: string; l: string; d: number | null }[]>();
+  const reqItems = new Map<string, { i: string; k: string; p: string | null; s: string; l: string; d: number | null; f?: number }[]>();
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
     const ph = chunk.map(() => "?").join(",");
@@ -325,7 +325,8 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
     // v1.57: trạng thái từng giấy tờ (gọn) để vẽ biểu tượng trạng thái trên thẻ / dòng ca
     const it = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }>(
       db,
-      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight
+      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight,
+              (SELECT COUNT(*) FROM attachments a WHERE a.checklist_item_id = case_checklist_items.id AND a.deleted_at IS NULL) AS f
        FROM case_checklist_items
        WHERE case_id IN (${ph}) AND IFNULL(pet_hidden, 0) = 0 AND IFNULL(kind_hidden, 0) = 0 AND IFNULL(tpl_hidden, 0) = 0
          AND IFNULL(species_hidden, 0) = 0 AND IFNULL(rule_hidden, 0) = 0
@@ -334,7 +335,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
     ).catch(() => [] as { id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }[]);
     for (const x of it) {
       const list = reqItems.get(x.case_id) || [];
-      list.push({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null });
+      list.push({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null, f: Number((x as { f?: number }).f || 0) });
       reqItems.set(x.case_id, list);
     }
   }
@@ -378,6 +379,7 @@ async function attachPrimaryOwners(db: D1Database, rows: Record<string, unknown>
 }
 
 cases.get("/", async (c) => {
+  await normalizeAllCaseNumbers(c.env.DB).catch(() => 0); // v1.61: chuẩn hoá mã HS/BG, bỏ hậu tố (1 lần / lần khởi động)
   const stage = c.req.query("stage");
   const workTab = c.req.query("work_tab");
   const customerId = c.req.query("customer_id");
@@ -1319,7 +1321,7 @@ cases.patch("/:id", requireWrite, async (c) => {
     await ensureCasePets(c.env.DB, id);
     if ("pet_travel_mode" in body) await run(c.env.DB, "UPDATE case_pets SET travel_mode = ?, updated_at = ? WHERE case_id = ? AND role = 'primary' AND removed_at IS NULL", after.pet_travel_mode || "tbd", now, id);
   }
-  if ("pet_id" in body) {
+  if ("pet_id" in body || "quote_amount" in body || "quote_date" in body) { // v1.61: có báo giá → HS đổi thành BG
     const renamed = await refreshCaseNumber(c.env.DB, id, user.id);
     if (renamed) after.case_number = renamed;
   }
