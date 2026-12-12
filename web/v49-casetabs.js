@@ -181,7 +181,15 @@
     const body = document.getElementById("drawerBody");
     if (!body || body._pvkTabs) return Boolean(body);
     body._pvkTabs = true;
-    new MutationObserver(() => { clearTimeout(t); t = setTimeout(paint, 60); }).observe(body, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      /* v1.88: lần đầu các mục của ca vừa xuất hiện mà chưa có hàng tab → dựng ngay (trước phải chờ trang "yên" ~0,3 giây,
+         thấy cả trang dài nháy lên rồi mới gom vào tab); các thay đổi sau vẫn gom lại 60ms một lần */
+      if (!body.querySelector(":scope > #pvkTabs") && body.querySelector(":scope > .pvk-sec[data-acc], :scope > .pvk-slimsec[data-acc]")) {
+        clearTimeout(t); try { paint(); } catch (err) { console.warn("pvk tabs", err); }
+        return;
+      }
+      clearTimeout(t); t = setTimeout(paint, 60);
+    }).observe(body, { childList: true, subtree: true });
     const dr = document.getElementById("drawer");
     if (dr) new MutationObserver(() => { if (!dr.classList.contains("is-case")) { body.classList.remove("pvk-tabbed"); } else { clearTimeout(t); t = setTimeout(paint, 60); } }).observe(dr, { attributes: true, attributeFilter: ["class"] });
     return true;

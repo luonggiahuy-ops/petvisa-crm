@@ -208,3 +208,7 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
   .pvd-tabbar .pvd-tab { gap: 14px !important; }
   .pvd-tabbar .pvd-tab-n { top: -8px; right: -13px; transform: scale(.9); }
 }
+
+/* v1.88: link / tên tệp rất dài (link có chuỗi tham số) không đẩy tràn khung: tự ngắt dòng */
+.att-list > li, .att-list > li *:not(svg):not(path) { overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+.att-list > li > span:first-child { max-width: 100%; }

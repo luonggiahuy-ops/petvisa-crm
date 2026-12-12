@@ -226,10 +226,17 @@
 /* ---------- Checklist: trạng thái template + lưu làm template (Admin) ---------- */
 (function () {
   const cache = {};
+  /* v1.88: dùng chung 1 yêu cầu khi bị gọi chồng lúc mở ca (trước gọi 2 lần), giữ kết quả 3 giây */
+  const inflight = {};
   async function target(caseId) {
-    const r = await api(`/api/cases/${caseId}/checklist/template-target`);
-    cache[caseId] = r.data;
-    return r.data;
+    const hit = cache[caseId];
+    if (hit && Date.now() - hit.at < 3000) return hit.data;
+    if (!inflight[caseId]) {
+      inflight[caseId] = api(`/api/cases/${caseId}/checklist/template-target`)
+        .then((r) => { cache[caseId] = { data: r.data, at: Date.now() }; return r.data; })
+        .finally(() => { delete inflight[caseId]; });
+    }
+    return inflight[caseId];
   }
   function isAdmin() { return state.me && (state.me.role === "admin" || state.me.base_role === "admin"); }
 
@@ -255,6 +262,7 @@
   async function saveTpl(caseId, overwrite) {
     try {
       const r = await api(`/api/cases/${caseId}/checklist/save-template`, { method: "POST", body: JSON.stringify({ overwrite: !!overwrite }) });
+      delete cache[caseId]; // vừa lưu template: lần mở lại phải lấy trạng thái mới
       const d = r.data;
       toast(`${d.overwrote ? "Đã cập nhật" : "Đã lưu"} template "${d.template_name}" (${d.items} giấy tờ). Ca mới cùng nước và loại ca sẽ tự có checklist này.`);
       closeModal();
