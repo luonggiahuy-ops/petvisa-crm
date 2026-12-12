@@ -35,6 +35,7 @@ Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ t
 - Chat: mỗi ảnh / tệp có nút "📁 Xếp vào hồ sơ" → chọn Ca / Bé / Khách, tìm, chọn mục (giấy tờ checklist của ca, tệp chung, ảnh đại diện bé, tệp của bé, tệp của khách), mô tả → lưu. Mục giấy tờ đang thiếu tự chuyển "Đã nhận"; phòng chat nhận tin "📁 Đã xếp … vào …". Phòng chat của ca tự chọn sẵn ca đó.
 - Thông báo đẩy: máy đã cho phép thì mỗi lần mở app tự đăng ký lại (im lặng); máy chưa hỏi thì hiện thanh "Bật thông báo" 1 chạm; iPhone chưa thêm vào Màn hình chính thì hướng dẫn thêm; máy đã chặn thì hướng dẫn mở cài đặt. Trang Thông báo có nút "Gửi thử" (POST /api/push/test).
 - Phòng chat "Cả công ty" giờ cũng đẩy thông báo tin thường (giới hạn 1 lần / 2 phút / người như các phòng khác).
+- Tiếng BUZZ mới: tiếng rung "rè rè" 2 nhịp tự tạo bằng WebAudio (không dùng tệp âm thanh của bên khác); app mở khoá âm thanh ở lần chạm đầu tiên để Buzz kêu được.
 
 ## v1.71 — Danh bạ đối tác & người giới thiệu
 
