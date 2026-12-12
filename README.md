@@ -30,6 +30,15 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.59: bảng xem nhanh, biểu tượng bé ngang hàng tên bé
+
+- Bấm bé trên thẻ / dòng ca → bảng xem nhanh của bé: ảnh, giới tính, chip, ngày sinh… và giấy tờ của bé trong ca (đổi Thiếu / Đã nhận / Đã kiểm tra ngay).
+- Bấm cờ / máy bay → tuyến bay: sửa sân bay đi / đến, xem các chặng bay.
+- Bấm tên chủ hoặc dải biểu tượng khách → liên hệ (Gọi, Zalo) + việc của khách (báo giá, thanh toán, hộ chiếu, vé, tờ khai, chỗ bay).
+- Mỗi bảng có nút Mở ca / Mở hồ sơ đầy đủ; bấm chỗ khác trên thẻ vẫn mở ca.
+- Biểu tượng giấy tờ của bé nằm cùng hàng tên bé; trang chi tiết bé có dải biểu tượng của ca đang làm.
+- API: req_items có id mục checklist; GET /api/pets/:id trả req_items theo từng ca (gồm ca nhiều bé). Không migration. Sw cache v25-45.
+
 ## v1.58: giới tính bé, mã sân bay, máy bay
 
 - Cạnh tên bé: ♂ (xanh) đực, ♀ (hồng) cái.

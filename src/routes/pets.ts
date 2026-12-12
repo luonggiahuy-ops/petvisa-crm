@@ -158,9 +158,15 @@ pets.get("/:id", async (c) => {
       c.env.DB,
       `SELECT cs.id, cs.case_number, cs.current_stage AS stage, cs.travel_date, cs.customer_id, (CASE WHEN dt.id = 'dst_other' THEN COALESCE((SELECT ap.country FROM airports ap WHERE ap.iata = cs.destination_airport), dt.country_name) ELSE dt.country_name END) AS destination_name
        FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+       WHERE (cs.pet_id = ? OR cs.id IN (SELECT cp.case_id FROM case_pets cp WHERE cp.pet_id = ? AND cp.removed_at IS NULL)) AND ${CASE_NOT_HIDDEN_SQL} ORDER BY cs.created_at DESC`,
+      id, id,
+    ).catch(() => all(
+      c.env.DB,
+      `SELECT cs.id, cs.case_number, cs.current_stage AS stage, cs.travel_date, cs.customer_id, dt.country_name AS destination_name
+       FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
        WHERE cs.pet_id = ? AND ${CASE_NOT_HIDDEN_SQL} ORDER BY cs.created_at DESC`,
       id,
-    ),
+    )),
     all(
       c.env.DB,
       `SELECT id, ticket_number, ticket_type, priority, status, title, due_date FROM tickets WHERE pet_id = ? ORDER BY created_at DESC`,
@@ -176,6 +182,24 @@ pets.get("/:id", async (c) => {
     ),
   ]);
   let owners = ownersRaw;
+  // v1.59: giấy tờ của bé theo từng ca (để vẽ biểu tượng chip / tiêm / xét nghiệm… ở trang bé)
+  const caseList = cases as Record<string, unknown>[];
+  if (caseList.length) {
+    const cids = caseList.map((x) => String(x.id)).slice(0, 40);
+    const items = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null; primary_pet: string | null }>(
+      c.env.DB,
+      `SELECT ci.id, ci.case_id, ci.pet_id, ci.item_key, ci.status, ci.label, ci.due_days_before_flight, cs.pet_id AS primary_pet
+       FROM case_checklist_items ci JOIN cases cs ON cs.id = ci.case_id
+       WHERE ci.case_id IN (${cids.map(() => "?").join(",")}) AND (ci.pet_id = ? OR (ci.pet_id IS NULL AND cs.pet_id = ?))
+         AND IFNULL(ci.pet_hidden, 0) = 0 AND IFNULL(ci.kind_hidden, 0) = 0 AND IFNULL(ci.tpl_hidden, 0) = 0
+         AND IFNULL(ci.species_hidden, 0) = 0 AND IFNULL(ci.rule_hidden, 0) = 0
+       ORDER BY ci.sort_order`,
+      ...cids, id, id,
+    ).catch(() => []);
+    for (const cs of caseList) {
+      cs.req_items = items.filter((x) => x.case_id === cs.id).map((x) => ({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || id, s: x.status, l: x.label, d: x.due_days_before_flight ?? null }));
+    }
+  }
   return c.json({ ok: true, data: redactForViewer({ ...row, owners, cases, tickets, attachments }, user) });
 });
 

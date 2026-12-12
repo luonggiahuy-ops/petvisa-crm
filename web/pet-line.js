@@ -226,14 +226,23 @@
     </div>`;
   }
   root.pvReqLegendHtml = pvReqLegendHtml;
+  /* v1.59: dùng cho bảng xem nhanh / trang bé */
+  function groupOfKey(k) {
+    if (OWNER_KEYS[k]) return { ic: OWNER_KEYS[k][0], label: OWNER_KEYS[k][1], owner: true };
+    const g = PET_GROUPS.find((x) => x[2].includes(k));
+    return g ? { ic: g[0], label: g[1], owner: false } : { ic: "doc", label: "Giấy khác", owner: false };
+  }
+  root.pvReqGroupOf = groupOfKey;
+  root.pvReqIcon = (ic, st, label, extra) => icon(ic, st || "todo", label || "", extra || "");
+  root.pvReqItemState = (x, travel) => stateOf([x], travel) || "todo";
+  root.pvReqPetItems = (r, pet) => {
+    const all = Array.isArray(r.req_items) ? r.req_items : [];
+    const pets = Array.isArray(r.pets) ? r.pets : [];
+    const isPrimary = pet && (pet.role === "primary" || pets.length <= 1);
+    return all.filter((x) => (x.p ? x.p === pet.id : isPrimary) && !OWNER_KEYS[x.k]);
+  };
+  root.pvReqOwnerItems = (r) => (Array.isArray(r.req_items) ? r.req_items : []).filter((x) => OWNER_KEYS[x.k])
+    .filter((x, i, arr) => arr.findIndex((y) => y.k === x.k) === i || x.s !== "not_applicable");
   root.pvReqOwnerHtml = pvReqOwnerHtml;
   root.pvReqPetHtml = pvReqPetHtml;
-  /* điện thoại không có tooltip: chạm biểu tượng hiện giải thích */
-  if (typeof document !== "undefined") document.addEventListener("click", (e) => {
-    const t = e.target && e.target.closest ? e.target.closest("[data-pvr-tip]") : null;
-    if (!t) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (typeof toast === "function") toast(t.dataset.pvrTip);
-  }, true);
 })(typeof window !== "undefined" ? window : this);

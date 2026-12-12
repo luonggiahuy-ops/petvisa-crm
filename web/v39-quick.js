@@ -1,0 +1,236 @@
+/* Petvisa CRM v1.59: bảng xem nhanh trên thẻ / dòng ca.
+   Bấm đúng chỗ nào thì chỉ hiện phần đó, không mở cả ca:
+     - bấm bé (tên hoặc biểu tượng)  → thông tin bé + giấy tờ của bé trong ca này (đổi trạng thái được)
+     - bấm cờ / máy bay              → tuyến bay: sân bay đi / đến (sửa được) + các chặng bay
+     - bấm tên chủ / biểu tượng khách → liên hệ + việc của khách (báo giá, thanh toán, hộ chiếu, vé, tờ khai, chỗ bay)
+   Mỗi bảng có nút mở hồ sơ đầy đủ. Bấm chỗ khác trên thẻ vẫn mở ca như cũ. */
+(function () {
+  "use strict";
+  const ST = { missing: "Thiếu", received: "Đã nhận", verified: "Đã kiểm tra", not_applicable: "Không áp dụng" };
+  const SEX = { male: ["♂", "Đực", "m"], female: ["♀", "Cái", "f"] };
+  const SPECIES = { dog: "Chó", cat: "Mèo", other: "Loài khác" };
+
+  const caseRow = (id) => (typeof window.pvCaseRow === "function" ? window.pvCaseRow(id) : null);
+  const relist = () => { if (typeof window.pvCasesRerender === "function") window.pvCasesRerender(); };
+  const canEditCk = () => typeof can === "function" && can("checklist.edit") && canWrite();
+  const sexHtml = (s) => (SEX[s] ? `<span class="pv-sex ${SEX[s][2]}" title="${SEX[s][1]}">${SEX[s][0]}</span>` : "");
+  function age(dob) {
+    if (!dob) return "";
+    const b = new Date(String(dob).slice(0, 10) + "T00:00:00Z");
+    if (isNaN(b)) return "";
+    const n = new Date();
+    let m = (n.getUTCFullYear() - b.getUTCFullYear()) * 12 + (n.getUTCMonth() - b.getUTCMonth());
+    if (n.getUTCDate() < b.getUTCDate()) m -= 1;
+    if (m < 0) return "";
+    return m < 12 ? `${m} tháng` : `${Math.floor(m / 12)} tuổi${m % 12 ? ` ${m % 12} tháng` : ""}`;
+  }
+  const kv = (k, v) => (v ? `<div class="pvq-kv"><span>${esc(k)}</span><b>${v}</b></div>` : "");
+
+  /* một dòng giấy tờ: biểu tượng + tên + 3 nút trạng thái (hoặc chữ trạng thái nếu không có quyền sửa) */
+  function ckRowHtml(items, travel, caseId) {
+    const x = items[0];
+    const g = window.pvReqGroupOf(x.k);
+    const st = items.every((y) => y.s === "verified") ? "verified" : items.every((y) => y.s === "not_applicable") ? "not_applicable"
+      : items.every((y) => y.s === "verified" || y.s === "received" || y.s === "not_applicable") ? "received" : "missing";
+    const vis = window.pvReqItemState({ ...x, s: st }, travel);
+    const ids = items.map((y) => y.i).filter(Boolean).join(",");
+    const btns = canEditCk() && ids
+      ? `<span class="pvq-seg" role="group" aria-label="Trạng thái ${esc(x.l)}">${["missing", "received", "verified"].map((s2) =>
+        `<button type="button" class="${st === s2 ? `on ${s2}` : ""}" data-ck="${esc(ids)}" data-case="${esc(caseId)}" data-st="${s2}">${ST[s2]}</button>`).join("")}</span>`
+      : `<span class="pvq-st ${st}">${ST[st] || st}</span>`;
+    return `<li class="pvq-ck">${window.pvReqIcon(g.ic, vis, g.label)}<span class="pvq-ck-l">${esc(x.l)}${vis === "over" ? ` <em class="pvq-over">quá hạn</em>` : ""}</span>${btns}</li>`;
+  }
+  function groupByKey(items) {
+    const m = new Map();
+    items.forEach((x) => { const l = m.get(x.k) || []; l.push(x); m.set(x.k, l); });
+    return [...m.values()];
+  }
+  function bindCk(box, after) {
+    box.querySelectorAll("[data-ck]").forEach((b) => b.addEventListener("click", async () => {
+      const ids = b.dataset.ck.split(",");
+      const st = b.dataset.st;
+      b.closest(".pvq-seg").querySelectorAll("button").forEach((x) => { x.disabled = true; });
+      try {
+        for (const iid of ids) await patch(`/api/cases/${b.dataset.case}/checklist/${iid}`, { status: st });
+        toast(`Đã cập nhật: ${ST[st]}`);
+        if (after) after(ids, st);
+      } catch (err) {
+        toast(err.message || "Không cập nhật được");
+        b.closest(".pvq-seg").querySelectorAll("button").forEach((x) => { x.disabled = false; });
+      }
+    }));
+  }
+  function applyLocal(r, ids, st) {
+    (r.req_items || []).forEach((x) => { if (ids.includes(x.i)) x.s = st; });
+  }
+
+  /* ---------- bé ---------- */
+  async function quickPet(r, petId) {
+    const pet = (r.pets || []).find((p) => p.id === petId) || { id: petId, name: r.pet_name };
+    openModal(`Bé ${pet.name || ""}`, `<div class="pvq" id="pvqBox"><p class="small muted">Đang tải…</p></div>`);
+    let p = {};
+    try { p = (await api(`/api/pets/${encodeURIComponent(petId)}`)).data || {}; } catch (err) { p = { ...pet }; }
+    const paint = () => {
+      const box = $("pvqBox");
+      if (!box) return;
+      const items = window.pvReqPetItems(r, pet);
+      const travel = r.travel_date || r.earliest_flight || "";
+      const photo = p.photo_id ? `<img class="pvq-photo" src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" />`
+        : `<span class="pvq-photo is-empty">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species || pet.species) : "🐾"}</span>`;
+      box.innerHTML = `
+        <div class="pvq-hero">${photo}
+          <div><div class="pvq-name">${esc(p.name || pet.name || "")} ${sexHtml(p.sex || pet.sex)}</div>
+          <div class="small muted">${esc([SPECIES[p.species] || "", p.breed || "", age(p.date_of_birth)].filter(Boolean).join(" · "))}</div></div>
+        </div>
+        <div class="pvq-kvs">
+          ${kv("Số chip", p.microchip_number ? `<span class="pv-pid is-chip">${esc(p.microchip_number)}</span>` : `<span class="muted">Chưa có</span>${p.pet_code ? ` · mã tạm <span class="pv-pid">${esc(p.pet_code)}</span>` : ""}`)}
+          ${kv("Ngày sinh", p.date_of_birth ? esc(d(p.date_of_birth)) : "")}
+          ${kv("Cân nặng", p.weight_kg ? `${esc(p.weight_kg)} kg` : "")}
+          ${kv("Màu lông", p.color ? esc(p.color) : "")}
+        </div>
+        <h4 class="pvq-h">Giấy tờ của bé · ca ${esc(r.case_number || "")}</h4>
+        ${items.length ? `<ul class="pvq-cks">${groupByKey(items).map((g) => ckRowHtml(g, travel, r.id)).join("")}</ul>`
+          : `<p class="small muted">Ca chưa có checklist giấy tờ theo nước đến. Mở ca để áp dụng mẫu checklist.</p>`}
+        <div class="row-actions pvq-acts">
+          <button type="button" class="secondary" id="pvqOpenCase">Mở ca</button>
+          <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ bé</button>
+        </div>`;
+      bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
+      $("pvqOpenFull").onclick = () => { closeModal(); openPet(petId).catch(showError); };
+      $("pvqOpenCase").onclick = () => { closeModal(); openCase(r.id).catch(showError); };
+    };
+    paint();
+  }
+
+  /* ---------- tuyến bay ---------- */
+  async function quickRoute(r) {
+    if (typeof openRouteForm !== "function") { openCase(r.id).catch(showError); return; }
+    openRouteForm(r, () => relist());
+    const t = $("modalTitle");
+    if (t) t.textContent = `Tuyến bay · ${r.case_number || ""}`;
+    const body = $("modalBody");
+    const flag = (c, n) => (typeof pvFlag === "function" ? pvFlag(c, n) : "");
+    const rt = Number(r.round_trip || 0) === 1;
+    body.insertAdjacentHTML("afterbegin", `<div class="pvq-route">
+        <span class="pvq-stop">${flag(r.route_from)}<b>${esc(r.route_from_iata || "?")}</b></span>
+        <span class="pvq-plane">${rt ? "⇄ khứ hồi" : "→ một chiều"}</span>
+        <span class="pvq-stop">${flag(r.route_to, r.destination_name)}<b>${esc(r.route_to_iata || "?")}</b></span>
+        <span class="small muted pvq-date">${r.travel_date ? `Ngày bay ${esc(d(r.travel_date))}` : "Chưa có ngày bay"}</span>
+      </div>`);
+    const segBox = document.createElement("div");
+    segBox.className = "pvq-segs";
+    segBox.innerHTML = `<h4 class="pvq-h">Chặng bay</h4><p class="small muted">Đang tải…</p>`;
+    body.appendChild(segBox);
+    try {
+      const segs = (await api(`/api/cases/${encodeURIComponent(r.id)}/flights`)).data || [];
+      segBox.innerHTML = `<h4 class="pvq-h">Chặng bay</h4>${segs.length ? `<ol class="pvq-seglist">${segs.map((g) => `<li>
+          <b class="mono">${esc(g.origin || "?")} → ${esc(g.destination || "?")}</b>
+          <span>${esc([g.airline_code && g.flight_number ? `${g.airline_code}${g.flight_number}` : (g.flight_number || ""), g.depart_date ? d(g.depart_date) : "", g.depart_time || ""].filter(Boolean).join(" · ")) || "—"}</span>
+          ${g.space_status ? `<small class="muted">Chỗ cho bé: ${esc((typeof L14 !== "undefined" && L14.space && L14.space[g.space_status]) || g.space_status)}</small>` : ""}
+        </li>`).join("")}</ol>` : `<p class="small muted">Chưa nhập chặng bay.</p>`}
+        <div class="row-actions"><button type="button" class="secondary small" id="pvqSegCase">Sửa chặng bay trong ca</button></div>`;
+    } catch {
+      segBox.innerHTML = `<div class="row-actions"><button type="button" class="secondary small" id="pvqSegCase">Xem chặng bay trong ca</button></div>`;
+    }
+    const sb = $("pvqSegCase");
+    if (sb) sb.onclick = () => { closeModal(); openCase(r.id).catch(showError); };
+  }
+
+  /* ---------- khách ---------- */
+  function quickOwner(r) {
+    const sn = typeof pvSalName === "function" ? pvSalName(r.customer_name, r.customer_salutation) : { prefix: "", name: r.customer_name || "" };
+    openModal(`${sn.prefix ? sn.prefix + " " : ""}${sn.name}`, `<div class="pvq" id="pvqBox"></div>`);
+    const paint = () => {
+      const box = $("pvqBox");
+      if (!box) return;
+      const tel = typeof telHref === "function" ? telHref(r.customer_phone) : "";
+      const z = typeof zaloHref === "function" ? zaloHref(r.customer_phone, r.customer_zalo_id) : "";
+      const travel = r.travel_date || r.earliest_flight || "";
+      const quoted = Number(r.quote_amount || 0) > 0;
+      const dep = r.deposit_status === "paid_full" ? "done" : r.deposit_status === "deposited" ? "recv" : "todo";
+      const info = (ic, st, label, text) => `<li class="pvq-ck">${window.pvReqIcon(ic, st, label)}<span class="pvq-ck-l">${esc(label)}</span><span class="pvq-st ${st}">${text}</span></li>`;
+      const owners = groupByKey(window.pvReqOwnerItems(r));
+      box.innerHTML = `
+        <div class="pvq-kvs">
+          ${kv("Điện thoại", r.customer_phone ? esc(r.customer_phone) : `<span class="muted">Chưa có</span>`)}
+          ${kv("Phụ trách", r.primary_owner_name ? esc(r.primary_owner_name) : `<span class="muted">Chưa giao</span>`)}
+        </div>
+        <div class="row-actions pvq-contact">
+          ${tel ? `<a class="secondary small" href="${esc(tel)}" data-direct>${ico("phone", 15)} Gọi</a>` : ""}
+          ${z ? `<a class="secondary small" href="${esc(z)}" target="_blank" rel="noopener" data-direct>${ico("message", 15)} Zalo</a>` : ""}
+        </div>
+        <h4 class="pvq-h">Việc của khách · ca ${esc(r.case_number || "")}</h4>
+        <ul class="pvq-cks pvr-owner">
+          ${info("receipt", quoted ? "done" : "todo", "Báo giá", quoted ? esc(money(r.quote_amount, r.currency)) : "Chưa báo giá")}
+          ${info("wallet", dep, "Thanh toán", dep === "done" ? "Đã đủ" : dep === "recv" ? `Đã cọc${r.deposit_amount ? ` ${esc(money(r.deposit_amount, r.currency))}` : ""}` : "Chưa cọc")}
+          ${owners.map((g) => ckRowHtml(g, travel, r.id)).join("")}
+          ${r.owner_ticket_ref || r.ticket_issued_at ? info("ticket", "done", "Vé ba mẹ (mã)", esc(r.owner_ticket_ref || "Đã xuất vé")) : ""}
+          ${info("seat", r.pet_space_ref ? "done" : "todo", "Chỗ cho bé trên chuyến bay", r.pet_space_ref ? esc(r.pet_space_ref) : "Chưa có")}
+        </ul>
+        <div class="row-actions pvq-acts">
+          <button type="button" class="secondary" id="pvqOpenCase">Mở ca</button>
+          <button type="button" class="primary" id="pvqOpenFull">Mở hồ sơ khách</button>
+        </div>`;
+      bindCk(box, (ids, st) => { applyLocal(r, ids, st); paint(); relist(); });
+      $("pvqOpenFull").onclick = () => { closeModal(); openCustomer(r.customer_id).catch(showError); };
+      $("pvqOpenCase").onclick = () => { closeModal(); openCase(r.id).catch(showError); };
+    };
+    paint();
+  }
+
+  /* ---------- bắt sự kiện (chạy trước bộ mở ca của thẻ) ---------- */
+  document.addEventListener("click", (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest("[data-pvx-pet], [data-pvx-cust], [data-pvx-route], [data-pvx-ownreq]") : null;
+    if (!t) return;
+    const host = t.closest("[data-case-row]");
+    const r = host ? caseRow(host.dataset.caseRow) : null;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!r) { /* ngoài danh sách ca (vd thẻ khách): mở trang đầy đủ như cũ */
+      if (t.dataset.pvxPet) openPet(t.dataset.pvxPet).catch(showError);
+      else if (t.dataset.pvxCust) openCustomer(t.dataset.pvxCust).catch(showError);
+      return;
+    }
+    if (t.dataset.pvxPet) quickPet(r, t.dataset.pvxPet).catch(showError);
+    else if (t.dataset.pvxRoute) quickRoute(r).catch(showError);
+    else quickOwner(r);
+  }, true);
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const t = ev.target && ev.target.matches && ev.target.matches("[data-pvx-route], [data-pvx-ownreq]") ? ev.target : null;
+    if (t) { ev.preventDefault(); t.click(); }
+  }, true);
+
+  /* ---------- trang bé: thêm dải biểu tượng giấy tờ của ca đang làm ---------- */
+  function enhancePetPage() {
+    const p = state.currentPet;
+    const hero = document.getElementById("pvpHero");
+    if (!p || !hero || hero.querySelector(".pvq-petreq")) return;
+    const cs = (p.cases || []).find((c) => c.stage !== "complete" && (c.req_items || []).length) || (p.cases || []).find((c) => (c.req_items || []).length);
+    const main = hero.querySelector(".pvp-hero-main") || hero;
+    const strip = document.createElement("div");
+    strip.className = "pvq-petreq";
+    const sexEl = SEX[p.sex] ? ` ${sexHtml(p.sex)}` : "";
+    if (!cs) {
+      strip.innerHTML = `${sexEl ? `<span class="small">Giới tính:${sexEl}</span>` : ""}`;
+      if (sexEl) main.appendChild(strip);
+      return;
+    }
+    const r = { req_items: cs.req_items, pets: [{ ...p, role: "primary" }], travel_date: cs.travel_date };
+    const html = typeof window.pvReqPetHtml === "function" ? window.pvReqPetHtml(r, { ...p, role: "primary" }) : "";
+    strip.innerHTML = `<span class="small muted">Giấy tờ · ca ${esc(cs.case_number || "")}${sexEl}</span>${html}`;
+    main.appendChild(strip);
+  }
+  const orig = window.openPet;
+  if (typeof orig === "function" && !orig._pvq) {
+    const w = async function () {
+      const res = await orig.apply(this, arguments);
+      try { enhancePetPage(); } catch (err) { console.warn("pv-quick", err); }
+      return res;
+    };
+    Object.keys(orig).forEach((k) => { w[k] = orig[k]; });
+    w._pvq = true;
+    window.openPet = w;
+    try { openPet = w; } catch { /* */ }
+  }
+})();

@@ -290,7 +290,7 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
   type PetRow = { case_id: string; pet_id: string; name: string; species: string | null; sex?: string | null; role: string; microchip_number: string | null; pet_code: string | null };
   const found: PetRow[] = [];
   const docs = new Map<string, { total: number; done: number }>();
-  const reqItems = new Map<string, { k: string; p: string | null; s: string; l: string; d: number | null }[]>();
+  const reqItems = new Map<string, { i: string; k: string; p: string | null; s: string; l: string; d: number | null }[]>();
   for (let i = 0; i < ids.length; i += 80) {
     const chunk = ids.slice(i, i + 80);
     const ph = chunk.map(() => "?").join(",");
@@ -323,18 +323,18 @@ async function attachCasePets(db: D1Database, rows: Record<string, unknown>[]): 
     ).catch(() => [] as { case_id: string; pet_id: string | null; total: number; done: number }[]);
     for (const d of dc) docs.set(`${d.case_id}|${d.pet_id || ""}`, { total: Number(d.total || 0), done: Number(d.done || 0) });
     // v1.57: trạng thái từng giấy tờ (gọn) để vẽ biểu tượng trạng thái trên thẻ / dòng ca
-    const it = await all<{ case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }>(
+    const it = await all<{ id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }>(
       db,
-      `SELECT case_id, pet_id, item_key, status, label, due_days_before_flight
+      `SELECT id, case_id, pet_id, item_key, status, label, due_days_before_flight
        FROM case_checklist_items
        WHERE case_id IN (${ph}) AND IFNULL(pet_hidden, 0) = 0 AND IFNULL(kind_hidden, 0) = 0 AND IFNULL(tpl_hidden, 0) = 0
          AND IFNULL(species_hidden, 0) = 0 AND IFNULL(rule_hidden, 0) = 0
        ORDER BY sort_order`,
       ...chunk,
-    ).catch(() => [] as { case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }[]);
+    ).catch(() => [] as { id: string; case_id: string; pet_id: string | null; item_key: string; status: string; label: string; due_days_before_flight: number | null }[]);
     for (const x of it) {
       const list = reqItems.get(x.case_id) || [];
-      list.push({ k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null });
+      list.push({ i: x.id, k: String(x.item_key || "").split("__")[0], p: x.pet_id || null, s: x.status, l: x.label, d: x.due_days_before_flight ?? null });
       reqItems.set(x.case_id, list);
     }
   }
