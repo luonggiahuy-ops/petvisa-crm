@@ -176,7 +176,7 @@ customers.get("/", async (c) => {
   const petRows: PetMini[] = [];
   for (let i = 0; i < cids.length; i += 80) {
     const chunk = cids.slice(i, i + 80);
-    const sql = (code: string) => `SELECT po.customer_id, p.id, p.name, p.species, p.microchip_number${code}
+    const sql = (code: string) => `SELECT po.customer_id, p.id, p.name, p.species, p.sex, p.microchip_number${code}
        FROM pet_owners po JOIN pets p ON p.id = po.pet_id WHERE po.customer_id IN (${chunk.map(() => "?").join(",")}) ORDER BY p.created_at`;
     petRows.push(...await all<PetMini>(c.env.DB, sql(", p.pet_code"), ...chunk).catch(() => all<PetMini>(c.env.DB, sql(", NULL AS pet_code"), ...chunk)));
   }

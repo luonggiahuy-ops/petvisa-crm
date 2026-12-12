@@ -463,11 +463,16 @@
     return `<div class="pvx-remind ${fl.cls || ""}">${fl.html}</div>`;
   }
   function flagRouteHtml(r) {
+    /* v1.58: cờ + mã sân bay (3 chữ) ở trên và dưới, giữa là máy bay bay từ trên xuống; khứ hồi thêm chiều về */
     const from = typeof pvFlag === "function" ? pvFlag(r.route_from) : "";
     const to = typeof pvFlag === "function" ? pvFlag(r.route_to, r.destination_name) : "";
     const rt = Number(r.round_trip || 0) === 1;
-    return `<div class="pvx-route" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from || "?")} đến ${esc(r.destination_name || r.route_to || "?")}">
-      ${from}<span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}">${rt ? "⇅" : "↓"}</span>${to}
+    const plane = (cls) => `<svg class="pvx-plane ${cls}" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2c.8 0 1.5.7 1.5 1.5V9l7 4v2l-7-2v4.5l2 1.5v1.5L12 19.5 8.5 20.5V19l2-1.5V13l-7 2v-2l7-4V3.5C10.5 2.7 11.2 2 12 2z"/></svg>`;
+    const code = (c) => (c ? `<span class="pvx-iata">${esc(c)}</span>` : "");
+    return `<div class="pvx-route${rt ? " is-rt" : ""}" aria-label="${rt ? "Khứ hồi" : "Một chiều"}: ${esc(r.route_from_iata || r.route_from || "?")} đến ${esc(r.route_to_iata || r.destination_name || r.route_to || "?")}">
+      <span class="pvx-stop">${from}${code(r.route_from_iata)}</span>
+      <span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}">${plane("down")}${rt ? plane("up") : ""}</span>
+      <span class="pvx-stop">${to}${code(r.route_to_iata)}</span>
     </div>`;
   }
   function petsListHtml(r) {
@@ -479,7 +484,7 @@
         : (typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : "");
       const req = Array.isArray(r.req_items) && typeof pvReqPetHtml === "function" ? pvReqPetHtml(r, p) : "";
       return `<li><button type="button" class="pvx-pet" ${p.id ? `data-pvx-pet="${esc(p.id)}"` : "disabled"} aria-label="Mở bé ${esc(p.name)}">
-        ${sp}<span class="pvx-pet-name">${esc(p.name)}</span>${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
+        ${sp}<span class="pvx-pet-name">${esc(p.name)}${p.sex === "male" ? `<span class="pv-sex m" title="Đực" aria-label="Đực">♂</span>` : p.sex === "female" ? `<span class="pv-sex f" title="Cái" aria-label="Cái">♀</span>` : ""}</span>${sid.text ? `<span class="pvx-pid pv-pid${sid.chip ? " is-chip" : ""}" title="${sid.chip ? `Chip ${esc(sid.full)}` : "Mã tạm (chưa có chip)"}">${esc(sid.text)}</span>` : ""}
       </button>${req ? `<div class="pvr-line">${req}</div>` : ""}</li>`;
     }).join("")}</ul>`;
   }

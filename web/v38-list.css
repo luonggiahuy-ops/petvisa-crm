@@ -54,11 +54,11 @@
 .pvl-table { table-layout: fixed; }
 .pvl-table thead th { font-size: 11px; letter-spacing: .05em; padding-top: 10px; padding-bottom: 10px; }
 .pvl-table th.pvc-th-bulk { width: 36px; }
-.pvl-table th.pvl-c-pet { width: 24%; }
-.pvl-table th.pvl-c-route { width: 14%; }
+.pvl-table th.pvl-c-pet { width: 23%; }
+.pvl-table th.pvl-c-route { width: 16%; }
 .pvl-table th.pvl-c-stage { width: 15%; }
 .pvl-table th.pvl-c-owner { width: 12%; }
-.pvl-table th.pvl-c-next { width: 15%; }
+.pvl-table th.pvl-c-next { width: 14%; }
 .pvl-table th.pvl-c-docs { width: 64px; }
 .pvl-table th.pvl-c-acts, .pvl-table td.pvl-td-acts { width: 196px !important; min-width: 0 !important; }
 .pvl-table td { padding-top: 9px !important; padding-bottom: 9px !important; vertical-align: top; overflow-wrap: anywhere; }
@@ -156,3 +156,21 @@
 .pvr-legend li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .pvr-legend h4 { margin: 10px 0 2px; font-size: 14px; }
 .pvr-legend p .pvr-i { vertical-align: middle; }
+
+/* v1.58: giới tính bé cạnh tên: đực xanh, cái hồng */
+.pv-sex { display: inline-block; margin-left: 4px; font-weight: 800; font-size: 1.05em; line-height: 1; vertical-align: 0; }
+.pv-sex.m { color: #2b7bd6; }
+.pv-sex.f { color: #e0559a; }
+
+/* v1.58: cờ + mã sân bay + máy bay */
+.pvx-route { gap: 2px; }
+.pvx-stop { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.pvx-iata { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: #8f7f70; line-height: 12px; }
+.pvx-arrow { display: inline-flex; align-items: center; justify-content: center; gap: 0; color: #c9763a; line-height: 0; margin: 1px 0; }
+.pvx-plane.down { transform: rotate(180deg); }
+.pvx-route.is-rt .pvx-plane { width: 13px; height: 13px; }
+/* bảng máy tính: xếp ngang, máy bay bay sang phải */
+.pvx-route-inline .pvx-stop { flex-direction: row; gap: 3px; align-items: center; }
+.pvx-route-inline .pvx-iata { font-size: 10.5px; }
+.pvx-route-inline .pvx-arrow { transform: rotate(-90deg); font-size: inherit; margin: 0 1px; }
+.pvx-grid > .pvx-rail { grid-row: 1 / span 3; }

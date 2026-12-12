@@ -30,6 +30,12 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.58: giới tính bé, mã sân bay, máy bay
+
+- Cạnh tên bé: ♂ (xanh) đực, ♀ (hồng) cái.
+- Cột cờ: dưới mỗi cờ là mã sân bay 3 chữ (SGN, CDG…); mũi tên đổi thành máy bay bay từ trên xuống, khứ hồi có thêm chiều về.
+- API: pets kèm sex; cases list thêm route_from_iata / route_to_iata. Không migration. Sw cache v25-44.
+
 ## v1.57: biểu tượng trạng thái trên ca
 
 - Dưới tên chủ: Báo giá · Thanh toán · Hộ chiếu ba mẹ · Vé ba mẹ · Tờ khai · Chỗ cho bé trên chuyến bay.
