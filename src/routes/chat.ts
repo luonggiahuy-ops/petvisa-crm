@@ -17,6 +17,20 @@ import type { AppUser } from "../lib/types";
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
 export const chat = new Hono<AppEnv>();
 
+type CaseLabelRow = { id: string; case_number: string; travel_date?: string | null; case_kind?: string | null; destination_name?: string | null; pet_names?: string | null; pet_name?: string | null };
+
+/* v1.82: tên nhóm chat của ca = tên bé + đi / về + nước đến + ngày bay, ví dụ "Mochi & Bông đi Hoa Kỳ 20/01/2027" */
+export function caseRoomName(cs: CaseLabelRow | null | undefined): string {
+  if (!cs) return "Ca";
+  const pets = String(cs.pet_names || cs.pet_name || "").trim();
+  const dest = String(cs.destination_name || "").trim();
+  const m = String(cs.travel_date || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const date = m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+  const verb = cs.case_kind === "import" ? "về" : "đi";
+  const parts = [pets || "Bé", dest ? `${verb} ${dest}` : "", date].filter(Boolean);
+  return parts.length > 1 ? parts.join(" ") : `Ca ${cs.case_number || ""}`.trim();
+}
+
 type Room = { id: string; kind: "dm" | "group" | "company" | "case"; name: string | null; case_id: string | null; dm_key: string | null; created_by: string | null; created_at: string; last_message_at: string | null };
 type Msg = { id: string; room_id: string; user_id: string; kind: string; body: string | null; file_name: string | null; file_content_type: string | null; file_size_bytes: number | null; created_at: string; deleted_at: string | null; user_name?: string | null };
 
@@ -83,14 +97,20 @@ async function presentRooms(db: D1Database, user: AppUser, rooms: Room[]) {
       LEFT JOIN chat_members cm ON cm.room_id = m.room_id AND cm.user_id = ?
       WHERE m.room_id IN (${ph}) AND m.deleted_at IS NULL AND m.user_id <> ? AND (cm.last_read_at IS NULL OR m.created_at > cm.last_read_at)
       GROUP BY m.room_id`, user.id, user.id, ...ids),
-    all<{ id: string; case_number: string }>(db, `SELECT id, case_number FROM cases WHERE id IN (SELECT case_id FROM chat_rooms WHERE id IN (${ph}) AND case_id IS NOT NULL)`, ...ids),
+    all<CaseLabelRow>(db, `SELECT cs.id, cs.case_number, cs.travel_date, cs.case_kind,
+        (CASE WHEN dt.id = 'dst_other' THEN COALESCE((SELECT ap.country FROM airports ap WHERE ap.iata = cs.destination_airport), dt.country_name) ELSE dt.country_name END) AS destination_name,
+        (SELECT GROUP_CONCAT(name, ' & ') FROM (SELECT p.name FROM case_pets cp JOIN pets p ON p.id = cp.pet_id WHERE cp.case_id = cs.id AND cp.removed_at IS NULL ORDER BY CASE cp.role WHEN 'primary' THEN 0 ELSE 1 END, p.name)) AS pet_names,
+        (SELECT p.name FROM pets p WHERE p.id = cs.pet_id) AS pet_name
+      FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+      WHERE cs.id IN (SELECT case_id FROM chat_rooms WHERE id IN (${ph}) AND case_id IS NOT NULL)`, ...ids).catch(() =>
+      all<CaseLabelRow>(db, `SELECT id, case_number FROM cases WHERE id IN (SELECT case_id FROM chat_rooms WHERE id IN (${ph}) AND case_id IS NOT NULL)`, ...ids)),
   ]);
   return rooms.map((r) => {
     const mem = members.filter((m) => m.room_id === r.id);
     const other = r.kind === "dm" ? mem.find((m) => m.user_id !== user.id) : null;
     const cs = r.case_id ? cases.find((x) => x.id === r.case_id) : null;
     const name = r.kind === "dm" ? (other?.full_name || "Trò chuyện riêng")
-      : r.kind === "case" ? `Ca ${cs?.case_number || ""}`
+      : r.kind === "case" ? (r.name || caseRoomName(cs))
       : r.kind === "company" ? "Cả công ty" : (r.name || mem.map((m) => m.full_name).join(", "));
     const last = lasts.find((m) => m.room_id === r.id) || null;
     const me = mine.find((m) => m.room_id === r.id);

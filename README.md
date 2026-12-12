@@ -30,6 +30,10 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.82 — Tên nhóm chat của ca
+
+- Nhóm chat mở từ ca tự đặt tên: **tên bé + đi / về + nước đến + ngày bay**, ví dụ "Mochi & Bông đi Hoa Kỳ 20/01/2027" (ca nhập về Việt Nam dùng "về"). Tên tự cập nhật khi đổi bé, nước đến hoặc ngày bay. Dòng phụ đầu khung chat có mã ca. Thông báo đẩy dùng cùng tên.
+
 ## v1.81 — Trang khách và trang ca dạng hàng tab icon; nút + vuông đồng nhất
 
 - **Trang khách** (`v43-custdetail.js/.css`): dưới thẻ đầu là hàng icon Việc · Chuyến · Hộ chiếu · Vé ba mẹ · Ghi chú · Tệp · Gọi · Khác. Icon **đậm** = đã có / đủ, **cam nhạt** = có một phần (ví dụ hộ chiếu mới có ảnh, chưa có số + hạn), **nhạt** = chưa có, **đỏ + chấm** = cần chú ý (việc trễ, hộ chiếu sắp / đã hết hạn). Số nhỏ trên icon = số mục. Bấm icon hiện nội dung mục đó. Có việc trễ hạn thì tự mở tab Việc; còn lại nhớ tab chọn gần nhất. Nút ⚙ để ẩn / xếp thứ tự icon. Mục "Phụ trách" bỏ khỏi hàng icon (đã có trên thẻ đầu).
