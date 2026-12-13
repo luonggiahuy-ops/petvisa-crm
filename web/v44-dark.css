@@ -1347,6 +1347,9 @@ html[data-theme="dark"] .pv-pass-foot small { color: #bdb3ab; }
 html[data-theme="dark"] .pv-pass-bar { background: #2a2017; }
 html[data-theme="dark"] .pv-pass-bar i { background: #16a34a; }
 html[data-theme="dark"] .pv-pass-docs { color: #bdb3ab; }
+html[data-theme="dark"] #drawerBody .pvd-todos .pvd-todo, html[data-theme="dark"] #drawerBody .pvc-sec .pv-tree-case, html[data-theme="dark"] #drawerBody .travel-sec .travel-card { border: 0 !important; background: transparent !important; box-shadow: none !important; border-top: 1px solid var(--line) !important; }
+html[data-theme="dark"] #drawerBody .pvd-todos .pvd-todo:first-child, html[data-theme="dark"] #drawerBody .pvc-sec .pv-tree-case:first-of-type, html[data-theme="dark"] #drawerBody .travel-sec .travel-card:first-of-type { border-top: 0 !important; }
+html[data-theme="dark"] #drawerBody .travel-sec .travel-card[role="button"]:hover, html[data-theme="dark"] #drawerBody #secPassports .travel-card:hover { background: rgba(218, 96, 18, 0.04) !important; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }

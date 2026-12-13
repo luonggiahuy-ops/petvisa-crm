@@ -259,3 +259,17 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pv-pass-ap b.is-name { font-size: 15.5px; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pv-pass-ap b.is-empty { font-size: 22px; }
 .pv-pass-foot { padding-bottom: 12px; }
+
+/* v1.89 bước 4: bớt khung lồng nhau. Thẻ con nằm trong một mục đã có khung → thành dòng phẳng, ngăn bằng đường kẻ. */
+#drawerBody .pvd-todos .pvd-todo,
+#drawerBody .pvc-sec .pv-tree-case,
+#drawerBody .travel-sec .travel-card {
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  border-top: 1px solid var(--line) !important; padding-left: 2px !important; padding-right: 2px !important; margin: 0 !important;
+}
+#drawerBody .pvd-todos .pvd-todo:first-child,
+#drawerBody .pvc-sec .pv-tree-case:first-of-type,
+#drawerBody .travel-sec .travel-card:first-of-type { border-top: 0 !important; }
+#drawerBody .travel-sec .travel-card[role="button"]:hover,
+#drawerBody #secPassports .travel-card:hover { background: rgba(232, 93, 4, .04) !important; }
+#drawerBody .pvd-todos, #drawerBody .travel-sec .travel-list { gap: 0 !important; }
