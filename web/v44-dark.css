@@ -1378,3 +1378,16 @@ html[data-theme="dark"] #pvk-money .pay-table td:nth-child(5) { color: var(--mut
 }
 html[data-theme="dark"] .pvk-tabbed > .pvk-sec:is([data-acc="money"], html[data-theme="dark"] [data-acc="history"], html[data-theme="dark"] [data-acc="team"], html[data-theme="dark"] [data-acc="portal"], html[data-theme="dark"] [data-acc="files"]) > .pv-acc-head { border: 0 !important; background: none !important; }
 html[data-theme="dark"] .pvk-tabbed > .pvk-sec:is([data-acc="money"], html[data-theme="dark"] [data-acc="history"], html[data-theme="dark"] [data-acc="team"], html[data-theme="dark"] [data-acc="portal"], html[data-theme="dark"] [data-acc="files"]) > .pv-acc-head .pv-acc-title { color: #bdb3ab; }
+/* ---- v50-nextstep.css ---- */
+html[data-theme="dark"] .pv-next-scrim { background: rgba(236, 224, 215, 0.28); }
+html[data-theme="dark"] .pv-next-card { background: var(--card-strong, #17130f); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.396); }
+html[data-theme="dark"] .pv-next-grip { background: #36291d; }
+html[data-theme="dark"] .pv-next-done { color: #47e180; }
+html[data-theme="dark"] .pv-next-done b { color: inherit; }
+html[data-theme="dark"] .pv-next-step { background: #1f1911; border-left: 4px solid #e0a912; }
+html[data-theme="dark"] .pv-next-step.is-danger { background: #1e1010; border-left-color: #dc2323; }
+html[data-theme="dark"] .pv-next-step.is-ok { background: #111f15; border-left-color: #16a34a; }
+html[data-theme="dark"] .pv-next-foot [data-off] { color: #b4a99f; }
+html[data-theme="dark"] .pv-next .pv-next-due button, html[data-theme="dark"] .pv-next .pv-next-foot [data-x] { background: var(--pv-sec-bg, #17130f) !important; color: var(--pv-ink-2, #d8cac0) !important; border: 1px solid var(--pv-sec-line, #36291d) !important; box-shadow: none !important; }
+html[data-theme="dark"] .pv-next .pv-next-due button:hover { color: #ef6e39 !important; border-color: #483427 !important; }
+html[data-theme="dark"] .pv-next .pv-next-foot [data-off] { background: none !important; border: 0 !important; box-shadow: none !important; }

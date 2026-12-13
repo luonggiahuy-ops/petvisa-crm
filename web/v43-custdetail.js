@@ -363,7 +363,7 @@
     const late = !done && t.due_date && String(t.due_date).slice(0, 10) < todayVN();
     const today = !done && t.due_date && String(t.due_date).slice(0, 10) === todayVN();
     return `<li class="pvd-todo ${done ? "is-done" : ""}">
-      <button type="button" class="pvd-tick ${done ? "is-on" : ""}" data-tdone="${e(t.id)}" data-st="${e(t.status)}" aria-label="${done ? "Mở lại việc" : "Đánh dấu xong"}" title="${done ? "Mở lại" : "Đánh dấu xong"}">${done ? "✓" : ""}</button>
+      <button type="button" class="pvd-tick ${done ? "is-on" : ""}" data-tdone="${e(t.id)}" data-st="${e(t.status)}" data-case="${e(t.case_id || "")}" data-title="${e(t.title)}" aria-label="${done ? "Mở lại việc" : "Đánh dấu xong"}" title="${done ? "Mở lại" : "Đánh dấu xong"}">${done ? "✓" : ""}</button>
       <button type="button" class="pvd-todo-main" data-tedit="${e(t.id)}" title="Sửa việc">
         <b>${e(t.title)}</b>
         <span class="small muted">${t.due_date ? `<span class="pvd-due ${late ? "is-late" : today ? "is-today" : ""}">${late ? "Trễ · " : today ? "Hôm nay · " : ""}${e(dm(t.due_date))}</span> · ` : ""}${e(who)}${t.case_number ? ` · ${e(t.case_number)}` : ""}</span>
@@ -389,6 +389,7 @@
         await patch(`/api/todos/${x.dataset.tdone}`, { status: wasDone ? "open" : "done" });
         toast(wasDone ? "Đã mở lại việc" : "Đã xong việc");
         document.dispatchEvent(new CustomEvent("pv:todos-changed"));
+        if (!wasDone && x.dataset.case && typeof pvAfterDone === "function") pvAfterDone({ caseId: x.dataset.case, title: x.dataset.title }); /* v1.90 */
       } catch (err) { x.disabled = false; toast(err.message || "Không cập nhật được"); }
     }));
     b.querySelectorAll("[data-tedit]").forEach((x) => x.addEventListener("click", () => {

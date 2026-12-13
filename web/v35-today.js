@@ -370,6 +370,10 @@
         await post("/api/today/done", { kind, id });
         toast("Đã đánh dấu xong");
         rerender();
+        /* v1.90: gợi ý bước tiếp theo của ca */
+        const row = b.closest(".pvt-row");
+        const caseId = row && (row.dataset.open || "").split(":")[2];
+        if (caseId && typeof pvAfterDone === "function") pvAfterDone({ caseId, title: (row.querySelector(".pvt-title") || {}).textContent || "" });
       } catch (err) { b.disabled = false; toast(err.message); if (err.status === 409) rerender(); }
     }));
     root.querySelectorAll("[data-snooze]").forEach((b) => b.addEventListener("click", () => {

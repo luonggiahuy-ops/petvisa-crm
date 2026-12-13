@@ -1,0 +1,28 @@
+/* v1.90: bảng "Bước tiếp theo" sau khi bấm Xong (trượt lên từ dưới) */
+.pv-next { position: fixed; inset: 0; z-index: 1200; pointer-events: none; }
+.pv-next-scrim { position: absolute; inset: 0; background: rgba(30, 20, 12, .28); opacity: 0; transition: opacity .2s ease; pointer-events: auto; }
+.pv-next-card { position: absolute; left: 50%; bottom: 0; width: min(100%, 480px); transform: translate(-50%, 104%); transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+  background: var(--card-strong, #fff); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(60, 30, 10, .18); padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); pointer-events: auto; box-sizing: border-box; }
+.pv-next.is-open .pv-next-scrim { opacity: 1; }
+.pv-next.is-open .pv-next-card { transform: translate(-50%, 0); }
+.pv-next-grip { width: 38px; height: 4px; border-radius: 4px; background: #e3d6ca; margin: 2px auto 10px; }
+.pv-next-done { margin: 0 0 2px; color: #15803d; font-size: 13px; }
+.pv-next-done b { color: inherit; }
+.pv-next-case { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.pv-next-step { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff7ed; border-left: 4px solid #f2b200; margin-bottom: 12px; }
+.pv-next-step.is-danger { background: #fef2f2; border-left-color: #dc2626; }
+.pv-next-step.is-ok { background: #f0fdf4; border-left-color: #16a34a; }
+.pv-next-step span { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
+.pv-next-step button { flex: 0 0 auto; white-space: nowrap; }
+.pv-next-none { margin: 0 0 12px; }
+.pv-next-form { display: grid; gap: 6px; }
+.pv-next-form input { width: 100%; box-sizing: border-box; }
+.pv-next-due { display: flex; gap: 8px; }
+.pv-next-due button { flex: 1; min-height: 40px; }
+.pv-next-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.pv-next-foot [data-off] { color: #8a7a6c; }
+@media (prefers-reduced-motion: reduce) { .pv-next-card, .pv-next-scrim { transition: none; } }
+/* chỉ nút đi tới bước tiếp theo là cam; các nút khác trung tính (theo quy tắc bớt cam v1.89) */
+.pv-next .pv-next-due button, .pv-next .pv-next-foot [data-x] { background: var(--pv-sec-bg, #fff) !important; color: var(--pv-ink-2, #4a3a2e) !important; border: 1px solid var(--pv-sec-line, #e3d6ca) !important; box-shadow: none !important; }
+.pv-next .pv-next-due button:hover { color: #c2410c !important; border-color: #f0b48a !important; }
+.pv-next .pv-next-foot [data-off] { background: none !important; border: 0 !important; box-shadow: none !important; padding: 6px 2px !important; min-height: 0 !important; font-size: 12px; text-decoration: underline dotted; text-underline-offset: 3px; }
