@@ -110,3 +110,18 @@ html[data-theme="dark"] #drawerBody .pvc-sec .pv-tree-case:first-of-type,
 html[data-theme="dark"] #drawerBody .travel-sec .travel-card:first-of-type { border-top: 0 !important; }
 html[data-theme="dark"] .bottom-nav a.active .nav-ico, html[data-theme="dark"] .bottom-nav button.active .nav-ico { background: #4a2612 !important; }
 html[data-theme="dark"] .bottom-nav a.active, html[data-theme="dark"] .bottom-nav a.active .nav-label { color: #fb923c !important; }
+html[data-theme="dark"] .pv-next-card { background: #1c1612; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .pv-next-grip { background: #4a3d34; }
+html[data-theme="dark"] .pv-next-done { color: #4ade80; }
+html[data-theme="dark"] .pv-next-step { background: #2a2014; }
+html[data-theme="dark"] .pv-next-step.is-danger { background: #2c1515; }
+html[data-theme="dark"] .pv-next-step.is-ok { background: #13261a; }
+html[data-theme="dark"] .pv-next-scrim { background: rgba(0, 0, 0, .5); }
+html[data-theme="dark"] .pv-next .pv-next-due button, html[data-theme="dark"] .pv-next .pv-next-foot [data-x] { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
+html[data-theme="dark"] .pv-next .pv-next-foot [data-off] { color: #a89888 !important; }
+html[data-theme="dark"] #pvcallRoot .pvcall-actions .secondary { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
+html[data-theme="dark"] .pvb-col { background: #1a1511; }
+html[data-theme="dark"] .pvb-col-head b { background: #2a221c; color: #c9b8a8; }
+html[data-theme="dark"] .pvb-card { background: #231c17; border-color: #3a2f27; box-shadow: none; }
+html[data-theme="dark"] .pvb-next { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
+html[data-theme="dark"] .pvb-board.is-dragging .pvb-col.is-ok { background: #13261a; border-color: #4ade80; }

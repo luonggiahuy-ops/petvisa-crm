@@ -156,17 +156,24 @@
     ].join("");
     const defaultCb = localInputValue(now + 24 * 3600e3);
     const isZalo = p.channel === "zalo";
-    const outs = isZalo ? ZALO_OUTCOMES : OUTCOMES;
+    const manual = !!p.manual; /* v1.90: ghi tay cuộc gọi đã gọi ngoài app (danh bạ, Zalo) */
+    const clearMine = manual ? () => {} : clearPending; /* ghi tay không được xoá cuộc gọi thật đang chờ ghi chú */
+    const outs = isZalo ? ZALO_OUTCOMES : manual ? OUTCOMES.concat([["zalo", "Đã nhắn Zalo"]]) : OUTCOMES;
+    const openCases = manual ? (p.cases || []) : [];
+    const casePick = openCases.length > 1
+      ? `<label class="pvcall-casepick">Ca<select id="pvcallCase"><option value="">Không gắn ca</option>${openCases.map((x, i) => `<option value="${escHtml(x.id)}"${i === 0 ? " selected" : ""}>${escHtml(x.case_number || "")}${x.destination_name ? ` · ${escHtml(x.destination_name)}` : ""}</option>`).join("")}</select></label>`
+      : "";
     root.innerHTML = `
       <div class="pvcall-backdrop" data-pvcall-dismiss></div>
       <div class="pvcall-sheet" role="dialog" aria-modal="true" aria-labelledby="pvcallTitle">
         <div class="pvcall-grab" aria-hidden="true"></div>
         <div class="pvcall-head">
-          <h2 id="pvcallTitle">${isZalo ? `${iconHtml("message", 18)} Ghi chú Zalo` : `${iconHtml("phone", 18)} Ghi chú cuộc gọi`}</h2>
+          <h2 id="pvcallTitle">${isZalo ? `${iconHtml("message", 18)} Ghi chú Zalo` : manual ? `${iconHtml("phone", 18)} Ghi cuộc gọi` : `${iconHtml("phone", 18)} Ghi chú cuộc gọi`}</h2>
           <button type="button" class="pvcall-x" data-pvcall-dismiss aria-label="Đóng" title="Đóng">&times;</button>
         </div>
         <div class="pvcall-meta">${meta}</div>
-        ${isZalo ? "" : `<p class="pvcall-dur">Thời lượng ước tính: <strong>${escHtml(fmtDuration(dur))}</strong> <span class="muted">(tính gần đúng từ lúc rời app đến lúc quay lại)</span></p>`}
+        ${casePick}
+        ${isZalo || manual ? "" : `<p class="pvcall-dur">Thời lượng ước tính: <strong>${escHtml(fmtDuration(dur))}</strong> <span class="muted">(tính gần đúng từ lúc rời app đến lúc quay lại)</span></p>`}
         <div class="pvcall-chips" role="radiogroup" aria-label="Kết quả cuộc gọi">
           ${outs.map(([k, lab]) => `<button type="button" class="pvcall-chip" role="radio" aria-checked="false" data-outcome="${k}">${escHtml(lab)}</button>`).join("")}
         </div>
@@ -198,32 +205,38 @@
       if (todoLab) todoLab.textContent = outcome === "no_answer" ? 'Tạo việc "Gọi lại" cho tôi vào ngày mai' : 'Tạo việc "Gọi lại" cho tôi vào thời điểm này';
       root.querySelector("#pvcallErr").textContent = "";
     }));
-    root.querySelectorAll("[data-pvcall-dismiss]").forEach((el) => el.addEventListener("click", () => { clearPending(); closeCallNote(); }));
-    root.querySelector("#pvcallSkip").addEventListener("click", () => { clearPending(); closeCallNote(); });
+    root.querySelectorAll("[data-pvcall-dismiss]").forEach((el) => el.addEventListener("click", () => { clearMine(); closeCallNote(); }));
+    root.querySelector("#pvcallSkip").addEventListener("click", () => { clearMine(); closeCallNote(); });
     root.querySelector("#pvcallSave").addEventListener("click", async () => {
       const err = root.querySelector("#pvcallErr");
       if (!outcome) { err.textContent = "Chọn kết quả cuộc gọi"; return; }
       const cbVal = root.querySelector("#pvcallCallback").value;
       const callbackIso = outcome === "callback" ? localInputToIso(cbVal) : null;
+      const pickEl = root.querySelector("#pvcallCase");
+      const caseId = pickEl ? (pickEl.value || null) : p.case_id;
       const payload = {
         customer_id: p.customer_id,
-        case_id: p.case_id,
+        case_id: caseId,
         phone: p.phone,
         outcome,
         note: root.querySelector("#pvcallText").value.trim(),
         started_at: new Date(Number(p.started_at)).toISOString(),
         callback_at: callbackIso,
-        duration_sec: isZalo ? null : dur,
+        duration_sec: isZalo || manual ? null : dur,
         create_todo: (outcome === "callback" || outcome === "no_answer") && root.querySelector("#pvcallTodo").checked,
       };
       const btn = root.querySelector("#pvcallSave");
       btn.disabled = true;
       try {
         const res = await api("/api/calls", { method: "POST", body: JSON.stringify(payload) });
-        clearPending();
+        clearMine();
         closeCallNote();
         if (typeof toast === "function") toast(res && res.data && res.data.todo_id ? "Đã lưu ghi chú và tạo việc gọi lại" : (isZalo ? "Đã lưu ghi chú Zalo" : "Đã lưu ghi chú cuộc gọi"));
         refreshTimelines(p);
+        /* v1.90: đã nói chuyện được với ba mẹ và có ca → gợi ý bước tiếp theo của ca */
+        if (caseId && ["answered", "quoted", "zalo"].includes(outcome) && typeof pvAfterDone === "function") {
+          setTimeout(() => pvAfterDone({ caseId, title: `${outcome === "zalo" ? "Nhắn Zalo" : "Gọi"} ${p.customer_name || "ba mẹ"}` }), 600);
+        }
       } catch (e) {
         btn.disabled = false;
         err.textContent = (e && e.message) || "Không lưu được ghi chú cuộc gọi";
@@ -364,7 +377,13 @@
     const sec = document.createElement("section");
     sec.className = "pvc-sec pvcall-sec";
     sec.id = "pvcallCustSec";
-    sec.innerHTML = `<h3 class="pvc-sec-head">Cuộc gọi</h3><div class="pvcall-body"><p class="small muted">Đang tải...</p></div>`;
+    sec.innerHTML = `<h3 class="pvc-sec-head">Cuộc gọi${canLog() ? ` <button type="button" class="pvd-todo-add pvcall-add" title="Ghi cuộc gọi đã gọi ngoài app" aria-label="Ghi cuộc gọi">+</button>` : ""}</h3><div class="pvcall-body"><p class="small muted">Đang tải...</p></div>`;
+    const addBtn = sec.querySelector(".pvcall-add");
+    if (addBtn) addBtn.addEventListener("click", () => {
+      const open = (c.cases || []).filter((x) => !Number(x.is_cancelled) && x.stage !== "complete" && x.current_stage !== "complete" && !x.archived_at);
+      openCallNote({ manual: true, customer_id: c.id, customer_name: c.full_name || "", phone: c.phone || "", started_at: Date.now(),
+        case_id: open.length === 1 ? open[0].id : null, case_number: open.length === 1 ? open[0].case_number : "", cases: open });
+    });
     const rest = body.querySelector("#pvcRest");
     if (rest) rest.appendChild(sec); else body.appendChild(sec);
     try {

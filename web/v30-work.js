@@ -64,6 +64,7 @@
         closeModal();
         toast(t.status === "done" ? "Đã mở lại việc" : "Đã xong việc");
         refreshTodosEverywhere();
+        if (t.status !== "done" && t.case_id && typeof pvAfterDone === "function") pvAfterDone({ caseId: t.case_id, title: t.title }); /* v1.90 */
       } catch (err) { modalError(err); }
     });
   }
@@ -173,7 +174,7 @@
       } catch (err) { modalError(err); }
     });
     $("pvTodoDoneBtn").addEventListener("click", async () => {
-      try { await patch(`/api/todos/${t.id}`, { status: done ? "open" : "done" }); finish(done ? "Đã mở lại việc" : "Đã xong việc"); } catch (err) { modalError(err); }
+      try { await patch(`/api/todos/${t.id}`, { status: done ? "open" : "done" }); finish(done ? "Đã mở lại việc" : "Đã xong việc"); if (!done && t.case_id && typeof pvAfterDone === "function") pvAfterDone({ caseId: t.case_id, title: t.title }); /* v1.90 */ } catch (err) { modalError(err); }
     });
     const cb = $("pvTodoCancel");
     cb.addEventListener("click", async () => {
