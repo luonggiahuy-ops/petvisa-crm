@@ -1376,6 +1376,9 @@ html[data-theme="dark"] .pvb-board.is-dragging .pvb-col.is-ok.is-over { box-shad
 html[data-theme="dark"] .pvb-arr { color: #bbafa4; }
 html[data-theme="dark"] .pvb-iata { color: var(--pv-ink-2, #d8cac0); }
 html[data-theme="dark"] .pvb-dest { color: var(--pv-ink-2, #d8cac0); }
+html[data-theme="dark"] .pv-tlink { border: 1px solid var(--pv-sec-line, #36291d); color: var(--pv-ink-2, #d8cac0) !important; background: var(--pv-sec-bg, #17130f); }
+html[data-theme="dark"] .pv-tlink:hover { color: #ef6e39 !important; border-color: #483427; }
+html[data-theme="dark"] .pv-tlink:focus-visible { outline: 2px solid #da6012; }
 /* ---- v49-casetabs.css ---- */
 @media (max-width: 1023.98px) {
 html[data-theme="dark"] #pvk-ms .ms-table tr { border: 0 !important; border-bottom: 1px solid var(--line, #2c2218) !important; background: none !important; box-shadow: none !important; }
