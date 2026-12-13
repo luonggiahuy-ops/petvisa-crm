@@ -518,6 +518,7 @@
       <span class="pvx-stop">${from}${code(r.route_from_iata)}</span>
       <span class="pvx-arrow" title="${rt ? "Khứ hồi" : "Một chiều"}${r.transit_airport ? ` · quá cảnh ${esc(r.transit_airport)}` : ""}">${plane("down")}${rt ? plane("up") : ""}${r.transit_airport ? `<span class="pvx-via" aria-label="Quá cảnh ${esc(r.transit_airport)}">${esc(r.transit_airport)}</span>` : ""}</span>
       <span class="pvx-stop">${to}${code(r.route_to_iata)}</span>
+      ${typeof pvCountdown === "function" ? pvCountdown(r.travel_date, { done: r.current_stage === "complete" || Number(r.is_cancelled || 0) === 1, cls: "pvx-cd" }) : ""}
     </div>`;
   }
   function petsListHtml(r) {

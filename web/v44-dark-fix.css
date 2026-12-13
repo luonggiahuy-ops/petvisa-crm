@@ -85,3 +85,28 @@ html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-full { color: #4ade80 !important
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-part { color: #fbbf24 !important; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-alert { color: #f87171 !important; }
 html[data-theme="dark"] .pvd-tabbar .pvd-tab.is-none { color: #6f665f !important; }
+/* v1.89: đếm ngược ngày bay trên nền tối */
+html[data-theme="dark"] .pv-cd.is-far { background: #2c2622 !important; color: #b3a89d !important; }
+html[data-theme="dark"] .pv-cd.is-amber, html[data-theme="dark"] .pvd-fdate.is-amber { background: #3a2f12 !important; color: #fcd34d !important; }
+html[data-theme="dark"] .pv-cd.is-red, html[data-theme="dark"] .pvd-fdate.is-red { background: #3b1717 !important; color: #fca5a5 !important; }
+/* v1.89: thẻ vé máy bay trên nền tối */
+html[data-theme="dark"] .pvt-row.pv-pass { background: #231c18 !important; border-color: #3a302a !important; }
+html[data-theme="dark"] .pv-pass-ap b { color: #f3e6d8; }
+html[data-theme="dark"] .pv-pass-foot { color: #f3e6d8; }
+html[data-theme="dark"] .pv-pass-cut { border-top-color: #4a3d34; }
+html[data-theme="dark"] .pv-pass-cut::before, html[data-theme="dark"] .pv-pass-cut::after { background: #14100e; border-color: #3a302a; }
+html[data-theme="dark"] .pv-pass-bar { background: #3a302a; }
+html[data-theme="dark"] .pv-pass-stage { background: #3a2716; color: #f5b98a; }
+html[data-theme="dark"] .pvd-petav-ring { background: #231c18; border-color: #4a3d34; }
+html[data-theme="dark"] .pvd-petav.is-full .pvd-petav-ring { border-color: #4ade80; }
+html[data-theme="dark"] .pvd-petav.is-part .pvd-petav-ring { border-color: #fbbf24; }
+html[data-theme="dark"] .pvd-petav-emo { background: #2c241f; }
+html[data-theme="dark"] .pvd-petav-name { color: #e8d9ca; }
+html[data-theme="dark"] #drawerBody .pvd-todos .pvd-todo,
+html[data-theme="dark"] #drawerBody .pvc-sec .pv-tree-case,
+html[data-theme="dark"] #drawerBody .travel-sec .travel-card { background: transparent !important; border: 0 !important; border-top: 1px solid var(--line) !important; box-shadow: none !important; }
+html[data-theme="dark"] #drawerBody .pvd-todos .pvd-todo:first-child,
+html[data-theme="dark"] #drawerBody .pvc-sec .pv-tree-case:first-of-type,
+html[data-theme="dark"] #drawerBody .travel-sec .travel-card:first-of-type { border-top: 0 !important; }
+html[data-theme="dark"] .bottom-nav a.active .nav-ico, html[data-theme="dark"] .bottom-nav button.active .nav-ico { background: #4a2612 !important; }
+html[data-theme="dark"] .bottom-nav a.active, html[data-theme="dark"] .bottom-nav a.active .nav-label { color: #fb923c !important; }

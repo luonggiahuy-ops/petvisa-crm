@@ -75,7 +75,9 @@
     const statusChip = typeof pvcStatusChip === "function" ? pvcStatusChip(c) : "";
     /* v1.79: ngày bay nằm dưới hình máy bay (cột trái) */
     const fm = String(c.next_flight_date || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    const flight = fm ? `<span class="pvd-fdate" title="Ngày bay ${fm[3]}/${fm[2]}/${fm[1]}"><b>${fm[3]}/${fm[2]}</b><small>${fm[1]}</small></span>` : "";
+    const cdN = fm && typeof pvCountdownDays === "function" ? pvCountdownDays(c.next_flight_date) : null;
+    const cdCls = cdN == null || cdN < 0 ? "" : cdN <= 7 ? " is-red" : cdN <= 14 ? " is-amber" : "";
+    const flight = fm ? `<span class="pvd-fdate${cdCls}" title="Ngày bay ${fm[3]}/${fm[2]}/${fm[1]}${cdN != null && cdN >= 0 ? ` · còn ${cdN} ngày` : ""}"><b>${fm[3]}/${fm[2]}</b><small>${cdN != null && cdN >= 0 ? (cdN === 0 ? "hôm nay" : `${cdN} ngày`) : fm[1]}</small></span>` : "";
     const travel = t.length ? `<div class="pvk-travel pvd-travel">${t.filter((x) => x.r !== "proxy").map((x) => `<span title="Người đi cùng">${icon("user-plus", 14)}<b>${e(x.n)}</b></span>`).join("")}${t.filter((x) => x.r === "proxy").map((x) => `<span class="is-proxy" title="Người được uỷ quyền mang hộ">${icon("hand", 14)}<b>${e(x.n)}</b></span>`).join("")}</div>` : "";
     return `<div class="pvd-hero" id="pvdHero">
       <div class="pvd-rail">${flagDir(lastCaseOf(c))}${flight}</div>
@@ -84,7 +86,8 @@
         <div class="pvd-l1b">${staff}${canGive ? `<button type="button" class="pvq-swap" id="pvdGive" title="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}" aria-label="${c.owner_name ? "Đổi người phụ trách" : "Giao khách"}">${icon("refresh", 15)}</button>` : ""}</div>
         ${travel}
         <div class="pvd-meta">${c.phone ? `<span>${icon("phone", 13)} <b class="mono">${e(c.phone)}</b></span>` : ""}${src ? `<span>Nguồn: ${e(src)}</span>` : ""}${c.city ? `<span>${e(c.city)}</span>` : ""}${c.referrer_name ? `<span class="pvd-ref" title="Người giới thiệu">🤝 GT: <b>${e(c.referrer_name)}</b>${c.referrer_phone ? ` · <a class="mono" href="${e(typeof telHref === "function" ? telHref(c.referrer_phone) : "tel:" + c.referrer_phone)}" data-direct>${e(c.referrer_phone)}</a>` : ""}</span>` : ""}</div>
-        <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}${pets.length ? `<span class="pvd-pill">🐾 ${pets.length} bé</span>` : ""}</div>
+        <div class="pvd-pills">${statusChip}${open.length ? `<span class="pvd-pill">${icon("folder", 13)} ${open.length} ca mở</span>` : cases.length ? `<span class="pvd-pill is-muted">${cases.length} ca đã đóng</span>` : ""}</div>
+        ${petStrip(pets)}
       </div>
     </div>`;
   }
@@ -227,6 +230,32 @@
       if (pets) pets.hidden = true;
     } finally { busy = false; }
   }
+
+  /* ---------- v1.89: hàng ảnh tròn các bé ----------
+     Viền xanh = đủ giấy tờ trong ca đang mở · vàng = còn thiếu · xám = không có ca đang mở. Bấm ảnh → trang bé. */
+  function petStrip(pets) {
+    if (!pets || !pets.length) return "";
+    const items = pets.map((p) => {
+      const tot = p.docs_total == null ? null : Number(p.docs_total);
+      const done = Number(p.docs_done || 0);
+      const st = tot == null || tot === 0 ? "none" : done >= tot ? "full" : "part";
+      const tip = st === "none" ? "Chưa có giấy tờ cần theo dõi" : st === "full" ? `Đủ giấy tờ (${done}/${tot})` : `Giấy tờ ${done}/${tot}`;
+      const sp = String(p.species || "").toLowerCase();
+      const emoji = /cat|mèo/.test(sp) ? "🐱" : /dog|chó/.test(sp) ? "🐶" : "🐾";
+      const img = p.photo_id ? `<img src="/api/pets/${encodeURIComponent(p.id)}/photo?v=${encodeURIComponent(p.photo_id)}" alt="" loading="lazy" />` : `<span class="pvd-petav-emo" aria-hidden="true">${emoji}</span>`;
+      const name = String(p.name || "").replace(/^bé\s+/i, "");
+      return `<button type="button" class="pvd-petav is-${st}" data-pet="${e(p.id)}" title="${e(p.name || "")} · ${e(tip)}" aria-label="${e(p.name || "")}: ${e(tip)}">
+        <span class="pvd-petav-ring">${img}</span><span class="pvd-petav-name">${e(name)}</span></button>`;
+    }).join("");
+    return `<div class="pvd-petstrip" role="list" aria-label="Các bé">${items}</div>`;
+  }
+
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".pvd-petav[data-pet]");
+    if (!b) return;
+    ev.preventDefault();
+    if (typeof openPet === "function") openPet(b.dataset.pet).catch((err) => (typeof showError === "function" ? showError(err) : console.warn(err)));
+  });
 
   /* ---------- hàng tab icon ---------- */
   const TAB_KEY = "pv-cust-tab";

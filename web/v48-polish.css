@@ -212,3 +212,85 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 /* v1.88: link / tên tệp rất dài (link có chuỗi tham số) không đẩy tràn khung: tự ngắt dòng */
 .att-list > li, .att-list > li *:not(svg):not(path) { overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
 .att-list > li > span:first-child { max-width: 100%; }
+
+/* v1.89: đếm ngược ngày bay */
+.pv-cd { display: inline-flex; align-items: center; white-space: nowrap; font-size: 11.5px; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px; vertical-align: 1px; }
+.pv-cd.is-far { background: #f1ece6; color: #7d7268; }
+.pv-cd.is-amber { background: #fff3cc; color: #8a5a00; }
+.pv-cd.is-red { background: #fde2e2; color: #b91c1c; }
+.pvx-route .pv-cd.pvx-cd { margin-top: 4px; font-size: 10.5px; padding: 3px 5px; letter-spacing: -.2px; }
+.pvd-fdate.is-amber { background: #fff3cc !important; color: #8a5a00 !important; }
+.pvd-fdate.is-red { background: #fde2e2 !important; color: #b91c1c !important; }
+.pvd-fdate small { white-space: nowrap; }
+
+/* v1.89: thẻ "vé máy bay" cho khối Sắp bay (Hôm nay) */
+.pvt-row.pv-pass { display: block !important; padding: 0 !important; border: 1px solid var(--line, #eadfd4) !important; border-radius: 16px !important; background: var(--card-strong, #fff) !important; overflow: hidden; margin: 0 0 10px !important; }
+.pv-pass-main { display: block !important; width: 100%; text-align: left; padding: 0 !important; background: none !important; border: 0 !important; color: inherit; cursor: pointer; min-height: 0 !important; }
+.pv-pass-top { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px 4px; }
+.pv-pass-no { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; color: #8f7f70; font-weight: 700; }
+.pv-pass-stage { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #fff1e6; color: #a8501a; }
+.pv-pass-route { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 2px 14px 10px; }
+.pv-pass-ap { display: flex; flex-direction: column; min-width: 0; }
+.pv-pass-ap.is-to { align-items: flex-end; text-align: right; }
+.pv-pass-ap b { font-size: 26px; font-weight: 800; letter-spacing: .5px; line-height: 1.1; color: #3b2516; }
+.pv-pass-ap b.is-empty { color: #c9b8a8; }
+.pv-pass-ap b.is-name { font-size: 18px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pv-pass-ap small { font-size: 11.5px; color: #8f7f70; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pv-pass-mid { color: #c2410c; display: flex; align-items: center; gap: 4px; }
+.pv-pass-mid::before, .pv-pass-mid::after { content: ""; width: 18px; border-top: 1.5px dotted #d9c3ae; }
+.pv-pass-mid svg { transform: rotate(90deg); }
+.pv-pass-cut { display: block; position: relative; height: 0; border-top: 1.5px dashed #e3d3c3; margin: 0 12px; }
+.pv-pass-cut::before, .pv-pass-cut::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg, #fbf6f1); border: 1px solid var(--line, #eadfd4); }
+.pv-pass-cut::before { left: -21px; } .pv-pass-cut::after { right: -21px; }
+.pv-pass-foot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 10px 14px 10px; font-size: 14px; font-weight: 700; color: #3b2516; }
+.pv-pass-foot small { display: block; font-size: 11px; font-weight: 600; color: #8f7f70; margin-bottom: 1px; }
+.pv-pass-foot > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-pass-cd .pv-cd { font-size: 12px; padding: 4px 9px; }
+.pv-pass-bar { display: block; height: 4px; background: #f1e7dd; margin: 0 14px; border-radius: 999px; overflow: hidden; }
+.pv-pass-bar i { display: block; height: 100%; background: #16a34a; border-radius: 999px; }
+.pv-pass-docs { display: block; font-size: 11px; color: #8f7f70; padding: 4px 14px 10px; }
+.pvt-row.pv-pass .pvt-acts { padding: 0 12px 12px; display: flex; gap: 8px; }
+/* v1.89: vé gọn hơn: nút Gọi / Zalo lên góc trên phải; tên nước dài xuống 2 dòng */
+.pvt-row.pv-pass { position: relative; }
+.pvt-row.pv-pass .pvt-acts { position: absolute; top: 8px; right: 10px; padding: 0 !important; gap: 6px !important; }
+.pvt-row.pv-pass .pvt-acts .pvt-btn, .pvt-row.pv-pass .pvt-acts a { width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important; padding: 0 !important; }
+.pv-pass-top { padding-right: 96px; justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.pv-pass-route { padding-top: 6px; }
+.pv-pass-ap b.is-name { font-size: 15.5px; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pv-pass-ap b.is-empty { font-size: 22px; }
+.pv-pass-foot { padding-bottom: 12px; }
+
+/* v1.89 bước 4: bớt khung lồng nhau. Thẻ con nằm trong một mục đã có khung → thành dòng phẳng, ngăn bằng đường kẻ. */
+#drawerBody .pvd-todos .pvd-todo,
+#drawerBody .pvc-sec .pv-tree-case,
+#drawerBody .travel-sec .travel-card {
+  border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important;
+  border-top: 1px solid var(--line) !important; padding-left: 2px !important; padding-right: 2px !important; margin: 0 !important;
+}
+#drawerBody .pvd-todos .pvd-todo:first-child,
+#drawerBody .pvc-sec .pv-tree-case:first-of-type,
+#drawerBody .travel-sec .travel-card:first-of-type { border-top: 0 !important; }
+#drawerBody .travel-sec .travel-card[role="button"]:hover,
+#drawerBody #secPassports .travel-card:hover { background: rgba(232, 93, 4, .04) !important; }
+#drawerBody .pvd-todos, #drawerBody .travel-sec .travel-list { gap: 0 !important; }
+
+/* v1.89 bước 5: bớt màu cam. Cam chỉ dành cho hành động chính (nút chính, số ca, tiến độ, trạng thái);
+   tên khách / bé / tiêu đề ca và nút phụ về chữ đậm trung tính. Link bấm được giữ gạch chân chấm. */
+:root { --pv-ink: #2b1d12; --pv-ink-2: #4a3a2e; --pv-sec-line: #e3d6ca; --pv-sec-bg: #fff; }
+.drawer-head h2, .drawer-head h2 b, .drawer-head h2 strong, #drawerBody .pvd-name, #drawerBody .pvc-name { color: var(--pv-ink) !important; }
+#drawerBody .pv-ops-box a:not(.btn):not(.primary), #drawerBody dd a:not(.btn), #drawerBody td a:not(.btn):not(.primary), #drawerBody a.small {
+  color: var(--pv-ink) !important; text-decoration: underline dotted 1.5px !important; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--pv-ink) 40%, transparent) !important;
+}
+#drawerBody .pv-ops-box a strong, #drawerBody dd a strong { color: inherit !important; }
+#drawerBody .pvd-meta a.mono { color: var(--pv-ink) !important; }
+#drawerBody button.secondary:not(.danger):not(.primary), #drawerBody .pvn-act { color: var(--pv-ink-2) !important; border-color: var(--pv-sec-line) !important; background: var(--pv-sec-bg) !important; }
+#drawerBody button.secondary:not(.danger):not(.primary):hover, #drawerBody .pvn-act:hover { color: #c2410c !important; border-color: #f0b48a !important; }
+#drawerBody .pv-tree-addpet { color: #6b5b4e !important; }
+
+/* v1.89 bước 6: thanh menu dưới nhẹ hơn. Mục đang chọn: không còn khối cam đặc;
+   thay bằng viên nhạt sau icon + icon/chữ cam đậm (kiểu thanh điều hướng iOS/Android mới). */
+.bottom-nav a.active, .bottom-nav button.active { background: transparent !important; color: #c2410c !important; box-shadow: none !important; }
+.bottom-nav a, .bottom-nav button { position: relative; }
+.bottom-nav a .nav-ico, .bottom-nav button .nav-ico { transition: background .18s ease; border-radius: 999px; box-sizing: content-box; padding: 3px 14px; margin: 0 -14px; }
+.bottom-nav a.active .nav-ico, .bottom-nav button.active .nav-ico { background: #ffe6d3; }
+.bottom-nav a.active .nav-label, .bottom-nav button.active .nav-label { font-weight: 800; color: #c2410c !important; }

@@ -122,15 +122,31 @@
     }).join("")}</ul>`;
   }
   function flightRow(r) {
+    /* v1.89: thẻ kiểu vé máy bay: mã sân bay chữ to, đường cắt vé, ngày bay + đếm ngược, thanh tiến độ giấy tờ */
     const n = Number(r.days_left || 0);
-    const when = n === 0 ? "bay hôm nay" : `bay ${dm(r.travel_date)} · còn ${n} ngày`;
     const acts = [callBtn(r), zaloBtn(r)].join("");
-    return `<li class="pvt-row is-flight" data-open="case:${esc(r.case_id)}:${esc(r.case_id)}:${esc(r.customer_id || "")}">
-      <button type="button" class="pvt-main" aria-label="Mở ca ${esc(r.case_number || "")}">
-        <span class="pvt-kind">${esc((L.stage && L.stage[r.stage]) || r.stage || "")}</span>
-        <strong class="pvt-title">${r.pet_name ? `${esc(pvBe(r.pet_name))}` : esc(r.case_number || "")}${r.destination_name ? ` → ${esc(shortDest(r.destination_name))}` : ""}</strong>
-        <span class="pvt-sub">${[r.case_number, r.customer_name].filter(Boolean).map(esc).join(" · ")}</span>
-        <span class="pvt-when ${n <= 3 ? "soon" : ""}">${ico("plane", 12)} ${esc(when)}</span>
+    const from = String(r.route_from_iata || "").toUpperCase();
+    const to = String(r.route_to_iata || "").toUpperCase();
+    const dest = r.destination_name ? shortDest(r.destination_name) : "";
+    const tot = Number(r.docs_total || 0), done = Number(r.docs_done || 0);
+    const pct = tot ? Math.round((done / tot) * 100) : 0;
+    const cd = typeof pvCountdown === "function" ? pvCountdown(r.travel_date) : `còn ${n} ngày`;
+    const plane = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>`;
+    return `<li class="pvt-row is-flight pv-pass" data-open="case:${esc(r.case_id)}:${esc(r.case_id)}:${esc(r.customer_id || "")}">
+      <button type="button" class="pvt-main pv-pass-main" aria-label="Mở ca ${esc(r.case_number || "")}, ${esc(r.pet_name || "")} bay ${esc(dm(r.travel_date))}">
+        <span class="pv-pass-top"><span class="pv-pass-no">${esc(r.case_number || "")}</span><span class="pv-pass-stage">${esc((L.stage && L.stage[r.stage]) || r.stage || "")}</span></span>
+        <span class="pv-pass-route">
+          <span class="pv-pass-ap"><b class="${from ? "" : "is-empty"}">${esc(from || "?")}</b><small>${from ? "Đi" : "Chưa chọn sân bay"}</small></span>
+          <span class="pv-pass-mid">${plane}</span>
+          <span class="pv-pass-ap is-to"><b class="${to ? "" : "is-name"}">${esc(to || dest || "—")}</b><small>${esc(to ? dest : "Đến")}</small></span>
+        </span>
+        <span class="pv-pass-cut" aria-hidden="true"></span>
+        <span class="pv-pass-foot">
+          <span><small>Ngày bay</small>${esc(dm(r.travel_date))}</span>
+          <span><small>Bé</small>${esc(r.pet_name || "—")}</span>
+          <span class="pv-pass-cd">${cd}</span>
+        </span>
+        ${tot ? `<span class="pv-pass-bar" title="Giấy tờ ${done}/${tot}"><i style="width:${pct}%"></i></span><span class="pv-pass-docs">Giấy tờ ${done}/${tot}</span>` : ""}
       </button>
       ${acts ? `<div class="pvt-acts">${acts}</div>` : ""}
     </li>`;
@@ -200,6 +216,7 @@
   }
   function agendaRow(it) {
     const isFlight = it.kind === "flight";
+    if (isFlight) return flightRow(it); /* v1.89: chuyến bay = thẻ vé máy bay */
     const line = [it.pet_name ? pvBe(it.pet_name) : "", it.customer_name, it.case_number].filter(Boolean).map(esc).join(" · ");
     const icon = isFlight ? "plane" : (KIND_ICON[it.kind] || "file");
     const done = !isFlight && it.can_done

@@ -318,7 +318,8 @@
     let date = c.travel_date && typeof d === "function" ? norm(d(c.travel_date)) : "";
     if (/^[—-]$/.test(date)) date = "";
     const modeLab = norm((L.travelMode || {})[c.pet_travel_mode]);
-    if (date || (modeLab && c.pet_travel_mode && c.pet_travel_mode !== "tbd")) row("Ngày bay", e([date, c.pet_travel_mode && c.pet_travel_mode !== "tbd" ? modeLab : ""].filter(Boolean).join(" · ")));
+    if (date || (modeLab && c.pet_travel_mode && c.pet_travel_mode !== "tbd")) row("Ngày bay", e([date, c.pet_travel_mode && c.pet_travel_mode !== "tbd" ? modeLab : ""].filter(Boolean).join(" · "))
+      + (typeof pvCountdown === "function" ? " " + pvCountdown(c.travel_date, { done: c.current_stage === "complete" || Number(c.is_cancelled || 0) === 1 }) : ""));
     const routeNode = old && old.querySelector(".pv-case-route");
     const routeBtn = routeNode && routeNode.querySelector("#btnRoute");
     if (routeNode) {

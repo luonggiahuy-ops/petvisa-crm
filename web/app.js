@@ -552,7 +552,7 @@ async function openCustomer(id) {
     return `<li class="pv-tree-case${closed ? " is-closed" : ""}">
       <button type="button" class="pv-tree-head clickable" data-case="${esc(cs.id)}">
         <span class="pv-tree-title">✈ ${esc(cs.case_number)}</span>
-        <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}</span>
+        <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}${typeof pvCountdown === "function" ? " " + pvCountdown(cs.travel_date, { done: cs.current_stage === "complete" || Number(cs.is_cancelled || 0) === 1 }) : ""}</span>
         ${!closed && canWrite() ? `<span class="pv-tree-addpet" role="button" tabindex="0" data-addpet-case="${esc(cs.id)}" title="Thêm bé vào ca ${esc(cs.case_number)}" aria-label="Thêm bé vào ca ${esc(cs.case_number)}">+</span>` : ""}
         <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
       </button>
