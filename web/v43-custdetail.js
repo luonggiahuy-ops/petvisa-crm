@@ -366,9 +366,10 @@
       <button type="button" class="pvd-tick ${done ? "is-on" : ""}" data-tdone="${e(t.id)}" data-st="${e(t.status)}" data-case="${e(t.case_id || "")}" data-title="${e(t.title)}" aria-label="${done ? "Mở lại việc" : "Đánh dấu xong"}" title="${done ? "Mở lại" : "Đánh dấu xong"}">${done ? "✓" : ""}</button>
       <button type="button" class="pvd-todo-main" data-tedit="${e(t.id)}" title="Sửa việc">
         <b>${e(t.title)}</b>
-        <span class="small muted">${t.due_date ? `<span class="pvd-due ${late ? "is-late" : today ? "is-today" : ""}">${late ? "Trễ · " : today ? "Hôm nay · " : ""}${e(dm(t.due_date))}</span> · ` : ""}${e(who)}${t.case_number ? ` · ${e(t.case_number)}` : ""}</span>
+        <span class="small muted">${t.due_date ? `<span class="pvd-due ${late ? "is-late" : today ? "is-today" : ""}">${late ? "Trễ · " : today ? "Hôm nay · " : ""}${e(dm(t.due_date))}</span> · ` : ""}${e(who)}</span>
       </button>
       <span class="pvd-todo-pen" aria-hidden="true">${icon("pencil", 15)}</span>
+      ${typeof pvTodoLinks === "function" ? pvTodoLinks(t, { skip: "customer" }) : ""}
     </li>`;
   }
   async function loadTodos(box) {

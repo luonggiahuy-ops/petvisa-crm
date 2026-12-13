@@ -20,6 +20,7 @@ check("nội dung có SĐT và Form Tally", copy.body, "SĐT: 0901234567. Nguồ
 check("thiếu SĐT", tallyNewCustomerCopy("Bé Luna", "").body, "SĐT: chưa có. Nguồn: Form Tally");
 check("link mở khách", notificationUrl({ customerId: "cus_1" }), "/#customers?open=cus_1");
 check("link ticket ưu tiên hơn khách", notificationUrl({ customerId: "cus_1", ticketId: "tk_1" }), "/#tickets?ticket=tk_1");
+check("link ca ưu tiên hơn khách (việc tạo từ ca)", notificationUrl({ customerId: "cus_1", caseId: "case_1" }), "/#cases?open=case_1");
 check("link ca khi không có khách", notificationUrl({ caseId: "cs_1" }), "/#cases?open=cs_1");
 
 const ui = readFileSync(new URL("../web/v17-ui.js", import.meta.url), "utf8");

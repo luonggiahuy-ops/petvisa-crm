@@ -331,3 +331,18 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 .pvb-dest { color: var(--pv-ink-2, #4a3a2e); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
 .pvb-route .pv-cd { margin-left: auto; }
 #pvlBoard { white-space: nowrap; }
+
+/* v1.91: link quay lại ca / ba mẹ dưới mỗi việc */
+.pv-tlinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pv-tlink { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.2;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid var(--pv-sec-line, #e3d6ca); color: var(--pv-ink-2, #4a3a2e) !important;
+  text-decoration: none !important; background: var(--pv-sec-bg, #fff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-tlink:hover { color: #c2410c !important; border-color: #f0b48a; }
+.pv-tlink:focus-visible { outline: 2px solid #e85d04; outline-offset: 1px; }
+/* trong dòng việc dạng hàng ngang: link xuống dòng dưới, thẳng hàng với tên việc */
+li.pvd-todo, li.pv-todo-row { flex-wrap: wrap; }
+li.pvd-todo > .pv-tlinks { flex-basis: 100%; padding-left: 38px; margin-top: -2px; }
+li.pv-todo-row > .pv-tlinks { flex-basis: 100%; padding-left: 34px; margin-top: -8px; padding-bottom: 4px; }
+.pv-day-list li > .pv-tlinks { padding: 0 4px 6px; margin-top: 6px; }
+li.pvd-todo > .pvd-todo-main { flex: 1 1 0; min-width: 0; }
+li.pvd-todo > .pvd-todo-pen { flex: 0 0 auto; }

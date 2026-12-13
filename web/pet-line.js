@@ -291,3 +291,32 @@ function pvCountdown(iso, opts) {
 window.pvCountdown = pvCountdown;
 window.pvCountdownDays = pvCountdownDays;
 
+
+/* v1.91: link quay lại ca / ba mẹ cho mỗi việc (Việc của tôi, trang khách, lịch...).
+   Là link thật (#cases?open= / #customers?open=): bấm trong app → mở ngay; nhấn giữ → copy gửi Zalo; Ctrl/⌘ → tab mới.
+   opts.skip = "case" | "customer" để bỏ link trùng với trang đang đứng. */
+function pvTodoLinks(t, opts) {
+  opts = opts || {};
+  if (!t) return "";
+  const h = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const out = [];
+  if (t.case_id && opts.skip !== "case") {
+    out.push(`<a class="pv-tlink is-case" href="#cases?open=${encodeURIComponent(t.case_id)}" data-tl-case="${h(t.case_id)}" title="Mở ca ${h(t.case_number || "")}">📁 Ca ${h(t.case_number || "")}</a>`);
+  }
+  if (t.customer_id && opts.skip !== "customer") {
+    out.push(`<a class="pv-tlink is-cust" href="#customers?open=${encodeURIComponent(t.customer_id)}" data-tl-cust="${h(t.customer_id)}" title="Mở trang ba mẹ ${h(t.customer_name || "")}">👤 ${h(t.customer_name || "Ba mẹ")}</a>`);
+  }
+  return out.length ? `<span class="pv-tlinks">${out.join("")}</span>` : "";
+}
+window.pvTodoLinks = pvTodoLinks;
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest(".pv-tlink");
+  if (!a) return;
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button > 0) return; /* để trình duyệt mở tab mới */
+  ev.preventDefault();
+  ev.stopPropagation();
+  const m = document.getElementById("modal");
+  if (m && m.classList.contains("open") && typeof closeModal === "function") closeModal();
+  const p = a.dataset.tlCase ? openCase(a.dataset.tlCase) : openCustomer(a.dataset.tlCust);
+  if (p && p.catch) p.catch((err) => (typeof showError === "function" ? showError(err) : console.warn(err)));
+}, true);

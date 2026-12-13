@@ -18,7 +18,8 @@ export function tallyNewCustomerCopy(name: string, phone?: string | null): { tit
 export function notificationUrl(input: { caseId?: string | null; ticketId?: string | null; customerId?: string | null }): string {
   if (input.ticketId && input.caseId) return `/#tickets?ticket=${encodeURIComponent(input.ticketId)}&case=${encodeURIComponent(input.caseId)}`;
   if (input.ticketId) return `/#tickets?ticket=${encodeURIComponent(input.ticketId)}`;
-  if (input.customerId) return `/#customers?open=${encodeURIComponent(input.customerId)}`;
+  /* v1.91: ca cụ thể hơn khách → có ca thì mở ca (việc tạo từ trang ca mang cả mã khách) */
   if (input.caseId) return `/#cases?open=${encodeURIComponent(input.caseId)}`;
+  if (input.customerId) return `/#customers?open=${encodeURIComponent(input.customerId)}`;
   return "/#notifications";
 }

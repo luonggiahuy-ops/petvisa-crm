@@ -40,7 +40,7 @@ async function openInbox(status = "open") {
   const rows = r.data;
   const kinds = r.kinds || {};
   const list = rows.length
-    ? `<ul class="list notif-list">${rows.map((n) => `<li class="notif ${n.read_at ? "read" : "unread"} ${n.resolved_at ? "resolved" : ""}" data-nid="${esc(n.id)}" ${n.case_id ? `data-ncase="${esc(n.case_id)}"` : ""} ${n.ticket_id ? `data-nticket="${esc(n.ticket_id)}"` : ""}>
+    ? `<ul class="list notif-list">${rows.map((n) => `<li class="notif ${n.read_at ? "read" : "unread"} ${n.resolved_at ? "resolved" : ""}" data-nid="${esc(n.id)}" ${n.case_id ? `data-ncase="${esc(n.case_id)}"` : ""} ${n.ticket_id ? `data-nticket="${esc(n.ticket_id)}"` : ""} ${n.customer_id ? `data-ncust="${esc(n.customer_id)}"` : ""}>
         <span><span class="sev-dot ${esc(L14.sev[n.severity] || "")}"></span><strong>${esc(n.title)}</strong><br>
         <span class="small">${esc(n.body || "")}</span><br>
         <span class="small muted">${esc(kinds[n.kind] || n.kind)}${n.due_date ? ` · hạn ${d(n.due_date)}` : ""} · thấy lần đầu ${dt(n.first_seen_at)}${n.resolved_at ? " · đã xong" : ""}</span></span>
@@ -61,6 +61,7 @@ async function openInbox(status = "open") {
     try { await post(`/api/notifications/${li.dataset.nid}/read`); } catch { /* bỏ qua */ }
     updateBell();
     if (li.dataset.ncase) openCase(li.dataset.ncase).catch(showError);
+    else if (li.dataset.ncust && !li.dataset.nticket) openCustomer(li.dataset.ncust).catch(showError); /* v1.91: thông báo chỉ gắn ba mẹ */
     else if (li.dataset.nticket) openTicket(li.dataset.nticket).catch(showError);
   }));
 }

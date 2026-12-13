@@ -170,6 +170,16 @@ todos.post("/", async (c) => {
     user, action: "create", entityType: "todo", entityId: id, caseId,
     summary: `Tạo việc: ${title}`, request: c.req.raw,
   });
+  /* v1.91: thông báo ghi rõ việc thuộc ca / ba mẹ nào để người nhận biết mở lại đâu */
+  const ctx = assigneeIds.some((u) => u !== user.id) && (caseId || customerId)
+    ? await first<{ case_number: string | null; customer_name: string | null }>(
+        c.env.DB,
+        `SELECT (SELECT case_number FROM cases WHERE id = ?) AS case_number, (SELECT full_name FROM customers WHERE id = ?) AS customer_name`,
+        caseId, customerId,
+      )
+    : null;
+  const where = [ctx?.case_number ? `Ca ${ctx.case_number}` : "", ctx?.customer_name ? `Ba mẹ ${ctx.customer_name}` : ""].filter(Boolean).join(" · ");
+  const dueTxt = due ? `Hạn ${due.slice(8, 10)}/${due.slice(5, 7)}/${due.slice(0, 4)}` : "";
   for (const uid of assigneeIds) {
     if (uid === user.id) continue;
     await notifyUser(c.env, {
@@ -177,7 +187,7 @@ todos.post("/", async (c) => {
       kind: "todo_assigned",
       severity: "info",
       title: `Việc được giao: ${title}`,
-      body: due ? `Hạn ${due.slice(8, 10)}/${due.slice(5, 7)}/${due.slice(0, 4)}` : "Việc nội bộ",
+      body: [dueTxt, where].filter(Boolean).join(" · ") || "Việc nội bộ",
       caseId,
       ticketId,
       customerId,

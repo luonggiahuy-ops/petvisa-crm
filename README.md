@@ -30,6 +30,10 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.91 — Việc có link quay lại ca / ba mẹ
+- Mỗi việc hiện link bấm được **📁 Ca …** và **👤 Ba mẹ …** (`pvTodoLinks` trong `pet-line.js`) ở: Việc của tôi, việc của phản ánh, tab Việc ở trang khách (chỉ link ca, vì đang ở trang khách), lịch ngày. Link thật `#cases?open=` / `#customers?open=`: bấm mở ngay, nhấn giữ để copy gửi Zalo, Ctrl/⌘ mở tab mới.
+- Thông báo "Việc được giao" ghi rõ "Hạn … · Ca … · Ba mẹ …"; link thông báo ưu tiên **ca** trước khách (việc tạo từ ca mở đúng ca). Thông báo chỉ gắn ba mẹ mở được trang khách trong danh sách thông báo.
+
 ## v1.90 — Nhắc bước tiếp theo, ghi cuộc gọi ngoài app, bảng giai đoạn
 - Bấm **Xong** một việc / mốc của ca đang mở (Hôm nay, việc ở trang khách, hộp sửa việc) → bảng nhỏ trượt lên: bước tiếp theo của ca (dùng lại `nextSteps`) + tạo nhanh việc tiếp theo (Mai / 3 ngày / 1 tuần). "Tắt nhắc" lưu theo máy (`pv-nextstep-off`). File `web/v50-nextstep.js/.css`.
 - Tab **Gọi** ở trang khách có nút **+** để ghi cuộc gọi đã gọi ngoài app (danh bạ, Zalo): chọn ca, thêm kết quả "Đã nhắn Zalo". Ghi tay không xoá cuộc gọi thật đang chờ ghi chú. Gọi được / đã tư vấn / đã nhắn Zalo và có ca → nối sang bảng bước tiếp theo.

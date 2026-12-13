@@ -125,3 +125,4 @@ html[data-theme="dark"] .pvb-col-head b { background: #2a221c; color: #c9b8a8; }
 html[data-theme="dark"] .pvb-card { background: #231c17; border-color: #3a2f27; box-shadow: none; }
 html[data-theme="dark"] .pvb-next { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
 html[data-theme="dark"] .pvb-board.is-dragging .pvb-col.is-ok { background: #13261a; border-color: #4ade80; }
+html[data-theme="dark"] .pv-tlink { background: transparent; border-color: #3e332b; color: #d8cac0 !important; }

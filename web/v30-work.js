@@ -19,11 +19,7 @@
   /* ---------- Việc nội bộ ---------- */
   function todoRowHtml(t, opts) {
     const who = (t.assignees || []).map((a) => a.name).join(", ") || t.assignee_names || "Chưa giao";
-    const link = [
-      t.ticket_number ? `Phản ánh ${esc(t.ticket_number)}` : "",
-      t.case_number ? esc(t.case_number) : "",
-      t.customer_name ? esc(t.customer_name) : "",
-    ].filter(Boolean).join(" · ");
+    const link = t.ticket_number ? `Phản ánh ${esc(t.ticket_number)}` : "";
     const done = t.status === "done";
     return `<li class="pv-todo-row ${done ? "is-done" : ""}" data-todo="${esc(t.id)}">
       <label class="pv-todo-check"><input type="checkbox" data-todo-done="${esc(t.id)}" ${done ? "checked" : ""} aria-label="Đánh dấu xong"/></label>
@@ -31,6 +27,7 @@
         <strong>${esc(t.title)}</strong>
         <span class="small muted">${esc(who)}${t.due_date ? ` · hạn ${esc(dmy(t.due_date))}` : ""}${link ? ` · ${link}` : ""}</span>
       </button>
+      ${typeof pvTodoLinks === "function" ? pvTodoLinks(t) : ""}
     </li>`;
   }
 
@@ -485,8 +482,9 @@
       <button type="button" class="pv-day-item" data-day-i="${i}">
         <span class="pv-todo-kind">${esc(kindLabel(ev))}</span>
         <strong>${esc(ev.title || ev.label || "")}</strong>
-        <span class="small muted">${esc([ev.case_number, ev.customer_name, ev.pet_name].filter(Boolean).join(" · "))}</span>
+        <span class="small muted">${esc([ev.pet_name ? pvBe(ev.pet_name) : ""].filter(Boolean).join(" · "))}</span>
       </button>
+      ${typeof pvTodoLinks === "function" ? pvTodoLinks(ev) : ""}
     </li>`).join("");
     openModal(`Ngày ${dmy(iso)}`, `
       ${items.length ? `<ul class="pv-day-list">${rows}</ul>` : `<p class="empty">Ngày này chưa có việc.</p>`}
