@@ -7,7 +7,6 @@ import { nowIso } from "./ids";
 import { notifyUser, notifyUsers, resolveByDedupePrefix } from "./notify";
 import type { AppUser } from "./types";
 import { assignError } from "./assign";
-import { CASE_NOT_HIDDEN_SQL } from "./case-hidden";
 
 export const CLAIM_ROLES = ["sales", "document_staff"] as const;
 export type ClaimRole = (typeof CLAIM_ROLES)[number];
