@@ -164,6 +164,110 @@
       toast(err.message || "Không chuyển được giai đoạn");
     }
   }
+
+  /* ---------- v1.90: bảng giai đoạn (web: kéo thả chuột trên máy tính, nút "→ bước sau" trên điện thoại) ---------- */
+  const LAYOUT_KEY = "pv-cases-layout";
+  const BOARD_STAGES = ["lead", "consult_quote", "deposit", "documents", "operation", "flight", "complete"];
+  const BOARD_LABEL = { lead: "Tiếp nhận", consult_quote: "Tư vấn, báo giá", deposit: "Đã cọc", documents: "Làm giấy tờ", operation: "Chờ bay", flight: "Đã bay", complete: "Hoàn tất" };
+  const BOARD_DONE_MAX = 15;
+  function boardOn() { try { return localStorage.getItem(LAYOUT_KEY) === "board"; } catch { return false; } }
+  function setBoard(on) { try { localStorage.setItem(LAYOUT_KEY, on ? "board" : "list"); } catch { /* */ } }
+  function boardStageOf(r) { return r.stage || r.current_stage; }
+  /* tuyến bay một dòng cho thẻ bảng: cờ đi → cờ đến, mã sân bay đến, đếm ngược */
+  function boardRouteHtml(r) {
+    const fl = (x, n) => (typeof pvFlag === "function" ? pvFlag(x, n) : "");
+    const to = r.route_to_iata || "";
+    const cd = typeof pvCountdown === "function" ? pvCountdown(r.travel_date, { done: boardStageOf(r) === "complete", cls: "pvb-cd" }) : "";
+    return `<span class="pvb-fl">${fl(r.route_from)}</span><span class="pvb-arr" aria-hidden="true">→</span><span class="pvb-fl">${fl(r.route_to, r.destination_name)}</span>${to ? `<span class="pvb-iata">${esc(to)}</span>` : r.destination_name ? `<span class="pvb-dest">${esc(r.destination_name)}</span>` : ""}${cd}`;
+  }
+  function boardCardHtml(r, can) {
+    const st = boardStageOf(r);
+    const i = BOARD_STAGES.indexOf(st);
+    const next = i >= 0 && i < BOARD_STAGES.length - 1 ? BOARD_STAGES[i + 1] : null;
+    const pets = (Array.isArray(r.pets) && r.pets.length ? r.pets.map((x) => x && x.name).filter(Boolean).join(", ") : r.pet_name) || "Bé";
+    return `<article class="pvb-card" data-bid="${esc(r.id)}" ${can ? 'draggable="true"' : ""} tabindex="0" aria-label="Ca ${esc(r.case_number || "")}">
+      <div class="pvb-top"><b class="mono">${esc(r.case_number || "")}</b>${Number(r.checklist_total || 0) ? docsBadge(r) : ""}</div>
+      <div class="pvb-pets">${esc(pets)}</div>
+      <div class="pvb-route">${boardRouteHtml(r)}</div>
+      <div class="pvb-foot">${staffStackHtml(r)}${can && next ? `<button type="button" class="pvb-next" data-bnext="${esc(next)}" title="Chuyển sang ${esc(BOARD_LABEL[next])}">→ ${esc(BOARD_LABEL[next])}</button>` : ""}</div>
+    </article>`;
+  }
+  function boardHtml(rows) {
+    const can = canStage();
+    const live = rows.filter((r) => !Number(r.is_cancelled || 0));
+    const cancelled = rows.length - live.length;
+    const cols = BOARD_STAGES.map((st) => {
+      let list = live.filter((r) => boardStageOf(r) === st);
+      const total = list.length;
+      if (st === "complete") list = list.slice(0, BOARD_DONE_MAX);
+      return `<section class="pvb-col" data-col="${st}" aria-label="${esc(BOARD_LABEL[st])}">
+        <header class="pvb-col-head"><span>${esc(BOARD_LABEL[st])}</span><b>${total}</b></header>
+        <div class="pvb-list">${list.map((r) => boardCardHtml(r, can)).join("") || `<p class="pvb-empty">Trống</p>`}${total > list.length ? `<p class="pvb-more small muted">và ${total - list.length} ca khác (xem ở dạng danh sách)</p>` : ""}</div>
+      </section>`;
+    }).join("");
+    return `<div class="pvb-wrap">
+      ${can ? `<p class="pvb-hint small muted">Kéo thẻ sang cột bên cạnh (hoặc bấm nút → trên thẻ) để chuyển giai đoạn. Mỗi lần chuyển 1 bước; thiếu giấy tờ sẽ hỏi lý do như trong trang ca.</p>` : ""}
+      <div class="pvb-board">${cols}</div>
+      ${cancelled ? `<p class="small muted pvb-cancel">${cancelled} ca đã huỷ không hiện trên bảng.</p>` : ""}
+    </div>`;
+  }
+  function bindBoard(el) {
+    const board = el.querySelector(".pvb-board");
+    if (!board) return;
+    let dragId = null;
+    const clear = () => { board.classList.remove("is-dragging"); board.querySelectorAll(".pvb-col").forEach((c) => c.classList.remove("is-ok", "is-no", "is-over")); };
+    board.addEventListener("click", (ev) => {
+      const nb = ev.target.closest("[data-bnext]");
+      const card = ev.target.closest(".pvb-card");
+      if (!card) return;
+      const r = findRow(card.dataset.bid);
+      if (!r) return;
+      if (nb) { ev.stopPropagation(); nb.disabled = true; Promise.resolve(quickTransition(r, nb.dataset.bnext)).finally(() => { if (nb.isConnected) nb.disabled = false; }); return; }
+      if (ev.target.closest("button, a, [data-pvx-route]")) return;
+      openCase(r.id).catch(showError);
+    });
+    board.addEventListener("keydown", (ev) => {
+      const card = ev.target.closest && ev.target.closest(".pvb-card");
+      if (card && ev.key === "Enter") openCase(card.dataset.bid).catch(showError);
+    });
+    board.addEventListener("dragstart", (ev) => {
+      const card = ev.target.closest(".pvb-card");
+      if (!card) return;
+      const r = findRow(card.dataset.bid);
+      if (!r) return;
+      dragId = r.id;
+      ev.dataTransfer.effectAllowed = "move";
+      try { ev.dataTransfer.setData("text/plain", r.id); } catch { /* */ }
+      const i = BOARD_STAGES.indexOf(boardStageOf(r));
+      board.classList.add("is-dragging");
+      board.querySelectorAll(".pvb-col").forEach((c) => {
+        const j = BOARD_STAGES.indexOf(c.dataset.col);
+        if (j === i) return;
+        c.classList.add(Math.abs(j - i) === 1 ? "is-ok" : "is-no");
+      });
+      card.classList.add("is-lifted");
+    });
+    board.addEventListener("dragend", (ev) => { const c = ev.target.closest(".pvb-card"); if (c) c.classList.remove("is-lifted"); clear(); dragId = null; });
+    board.addEventListener("dragover", (ev) => {
+      const col = ev.target.closest(".pvb-col");
+      if (!col || !dragId) return;
+      /* cột xa vẫn nhận thả để còn giải thích lý do bị chặn (không có preventDefault thì trình duyệt bỏ qua sự kiện drop) */
+      if (col.classList.contains("is-ok") || col.classList.contains("is-no")) { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; }
+      board.querySelectorAll(".pvb-col.is-over").forEach((c) => { if (c !== col) c.classList.remove("is-over"); });
+      col.classList.add("is-over");
+    });
+    board.addEventListener("drop", (ev) => {
+      const col = ev.target.closest(".pvb-col");
+      const r = dragId && findRow(dragId);
+      const ok = col && col.classList.contains("is-ok");
+      const no = col && col.classList.contains("is-no");
+      clear();
+      if (!col || !r) return;
+      ev.preventDefault();
+      if (ok) quickTransition(r, col.dataset.col);
+      else if (no) toast(`Mỗi lần chỉ chuyển 1 bước: ${BOARD_LABEL[boardStageOf(r)]} → cột ngay bên cạnh`);
+    });
+  }
   function pvUndoToast(msg, onUndo) {
     let el = $("pvlUndo");
     if (!el) {
@@ -830,6 +934,7 @@
         <div class="pvl-head">
           <h2>Ca</h2><span class="pvl-count">${nRows}</span>
           <div class="pvl-tools">
+            <button type="button" class="pvl-tool ${boardOn() ? "active" : ""}" id="pvlBoard" aria-pressed="${boardOn() ? "true" : "false"}" title="${boardOn() ? "Xem dạng danh sách" : "Xem dạng bảng theo giai đoạn"}">${ico(boardOn() ? "checklist" : "layout", 15)}<span class="pvb-tog-t">${boardOn() ? "Danh sách" : "Bảng"}</span></button>
             <button type="button" class="pvl-tool" id="pvlLegend" aria-label="Chú thích biểu tượng" title="Chú thích biểu tượng">?</button>
             <button type="button" class="pvl-tool" id="pvlSort" aria-haspopup="listbox" aria-label="Sắp xếp: ${esc(optLabel(SORTS, ctx.sort))}">${ico("sort", 15)}<span class="pvl-tool-t">${esc(optLabel(SORTS, ctx.sort))}</span></button>
             <button type="button" class="pvl-tool ${fn ? "active" : ""}" id="pv18FilterBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pv18FilterSheet">${ico("filter", 15)}<span>Lọc</span>${fn ? `<b class="pv18-filter-n">${fn}</b>` : ""}</button>
@@ -846,10 +951,14 @@
         ${filterNoteHtml()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem ca đã ẩn. Ca đã ẩn không hiện trong danh sách, lịch, nhắc việc; tiền vẫn tính ở Thu chi.</span><button type="button" class="small secondary" id="pv18ArchOff">Về danh sách đang dùng</button></div>` : ""}
         ${ctx.hidden ? `<div class="pv18-hidnote">${ico("trash", 15)} <span>Đang xem ca đã xoá. Ca ẩn không hiện trong danh sách, việc của tôi, nhắc việc và thông báo. Tệp trên OneDrive giữ nguyên.</span><button type="button" class="small secondary" id="pv18HidOff">Về danh sách đang dùng</button></div>` : ""}
-        <div class="pv18-cards">${rows.length ? cardsHtml(rows, today) : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() || ctx.view !== "all" ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
-        <div class="pv18-table-wrap">${tableHtml(rows, today)}</div>
+        ${boardOn() && !ctx.archived && !ctx.hidden ? boardHtml(rows) : `<div class="pv18-cards">${rows.length ? cardsHtml(rows, today) : emptyState(ctx.hidden ? "Không có ca đã xoá trong mục này." : ctx.archived ? "Không có ca đã ẩn trong mục này." : activeFilterCount() || ctx.view !== "all" ? "Không có ca khớp bộ lọc." : "Không có ca trong mục này.")}</div>
+        <div class="pv18-table-wrap">${tableHtml(rows, today)}</div>`}
       </div>`;
     bindAll(el);
+    bindBoard(el);
+    el.querySelector(".pvl").classList.toggle("is-board", boardOn() && !ctx.archived && !ctx.hidden);
+    const bt = el.querySelector("#pvlBoard");
+    if (bt) bt.addEventListener("click", () => { setBoard(!boardOn()); rerender(true); });
     document.body.classList.toggle("crm-bulk-on", Boolean(state.caseBulk && canBulkAssign() && !ctx.archived && !ctx.hidden && !ctx.hidden));
     mountCaseHeadTools();
     lastDesk = isDesk();

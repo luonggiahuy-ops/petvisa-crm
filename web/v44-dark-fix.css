@@ -120,3 +120,8 @@ html[data-theme="dark"] .pv-next-scrim { background: rgba(0, 0, 0, .5); }
 html[data-theme="dark"] .pv-next .pv-next-due button, html[data-theme="dark"] .pv-next .pv-next-foot [data-x] { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
 html[data-theme="dark"] .pv-next .pv-next-foot [data-off] { color: #a89888 !important; }
 html[data-theme="dark"] #pvcallRoot .pvcall-actions .secondary { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
+html[data-theme="dark"] .pvb-col { background: #1a1511; }
+html[data-theme="dark"] .pvb-col-head b { background: #2a221c; color: #c9b8a8; }
+html[data-theme="dark"] .pvb-card { background: #231c17; border-color: #3a2f27; box-shadow: none; }
+html[data-theme="dark"] .pvb-next { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
+html[data-theme="dark"] .pvb-board.is-dragging .pvb-col.is-ok { background: #13261a; border-color: #4ade80; }
