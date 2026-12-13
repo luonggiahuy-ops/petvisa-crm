@@ -72,3 +72,8 @@
 .pvcall-item-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 .pvcall-in-history { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
 .pvcall-in-history > .pvc-sec-head { border-bottom: 0; margin-bottom: 8px; }
+
+/* v1.90: ghi tay cuộc gọi — chọn ca (nhãn ở trên như ô Ghi chú); nút phụ trung tính */
+.pvcall-casepick { display: grid; gap: 4px; margin: 4px 0 10px; font-size: 13px; font-weight: 700; }
+.pvcall-casepick select { width: 100%; font-weight: 400; }
+#pvcallRoot .pvcall-actions .secondary { background: var(--pv-sec-bg, #fff) !important; color: var(--pv-ink-2, #4a3a2e) !important; border: 1px solid var(--pv-sec-line, #e3d6ca) !important; box-shadow: none !important; }

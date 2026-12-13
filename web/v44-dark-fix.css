@@ -119,3 +119,4 @@ html[data-theme="dark"] .pv-next-step.is-ok { background: #13261a; }
 html[data-theme="dark"] .pv-next-scrim { background: rgba(0, 0, 0, .5); }
 html[data-theme="dark"] .pv-next .pv-next-due button, html[data-theme="dark"] .pv-next .pv-next-foot [data-x] { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }
 html[data-theme="dark"] .pv-next .pv-next-foot [data-off] { color: #a89888 !important; }
+html[data-theme="dark"] #pvcallRoot .pvcall-actions .secondary { background: transparent !important; color: #d8cac0 !important; border-color: #3e332b !important; }

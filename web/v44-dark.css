@@ -777,6 +777,7 @@ html[data-theme="dark"] .pvcall-outcome { color: var(--heading); }
 html[data-theme="dark"] .pvcall-item-meta { color: var(--muted); }
 html[data-theme="dark"] .pvcall-in-history { border-top: 1px dashed var(--line); }
 html[data-theme="dark"] .pvcall-in-history > .pvc-sec-head { border-bottom: 0; }
+html[data-theme="dark"] #pvcallRoot .pvcall-actions .secondary { background: var(--pv-sec-bg, #17130f) !important; color: var(--pv-ink-2, #d8cac0) !important; border: 1px solid var(--pv-sec-line, #36291d) !important; box-shadow: none !important; }
 /* ---- v35-today.css ---- */
 html[data-theme="dark"] .pvt-head h2 { color: var(--heading); }
 html[data-theme="dark"] .pvt-date { color: var(--muted); }
