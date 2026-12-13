@@ -30,6 +30,14 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.89 — Giao diện kiểu app điện thoại
+- Đếm ngược ngày bay (`pvCountdown`): ≤7 ngày đỏ, ≤14 ngày vàng; ở danh sách ca, trang ca, cây ca và đầu trang khách.
+- Thẻ vé máy bay ở Hôm nay → "Lịch trình 14 ngày tới": mã sân bay đi/đến, ngày bay, bé, đếm ngược, thanh giấy tờ x/y (`/api/today` thêm `route_from_iata`, `route_to_iata`, `docs_total`, `docs_done`).
+- Hàng ảnh tròn các bé ở đầu trang khách: viền xanh = đủ giấy tờ trong ca đang mở, vàng = còn thiếu, xám = chưa có; bấm mở trang bé (`GET /api/customers/:id` thêm `photo_id`, `docs_total`, `docs_done` cho mỗi bé).
+- Bớt khung lồng nhau: việc cần làm, cây ca, hộ chiếu/chuyến thành dòng phẳng có đường kẻ.
+- Bớt màu cam: tên khách/bé/tiêu đề ca chữ đậm (link gạch chấm), nút phụ trung tính; cam dành cho hành động chính.
+- Thanh menu dưới: mục đang chọn là viên nhạt sau icon thay vì khối cam đặc.
+
 ## v1.87 — Rà soát nhất quán: tab trên máy tính, phím mũi tên, bỏ chữ "Lead"
 
 - Trang khách (chế độ tab): tiêu đề mục trùng tên tab ẩn chữ, giữ nút +/thao tác ở hàng mảnh bên phải; tab Chuyến (2 mục) giữ tiêu đề.
