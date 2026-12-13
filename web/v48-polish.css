@@ -273,3 +273,16 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 #drawerBody .travel-sec .travel-card[role="button"]:hover,
 #drawerBody #secPassports .travel-card:hover { background: rgba(232, 93, 4, .04) !important; }
 #drawerBody .pvd-todos, #drawerBody .travel-sec .travel-list { gap: 0 !important; }
+
+/* v1.89 bước 5: bớt màu cam. Cam chỉ dành cho hành động chính (nút chính, số ca, tiến độ, trạng thái);
+   tên khách / bé / tiêu đề ca và nút phụ về chữ đậm trung tính. Link bấm được giữ gạch chân chấm. */
+:root { --pv-ink: #2b1d12; --pv-ink-2: #4a3a2e; --pv-sec-line: #e3d6ca; --pv-sec-bg: #fff; }
+.drawer-head h2, .drawer-head h2 b, .drawer-head h2 strong, #drawerBody .pvd-name, #drawerBody .pvc-name { color: var(--pv-ink) !important; }
+#drawerBody .pv-ops-box a:not(.btn):not(.primary), #drawerBody dd a:not(.btn), #drawerBody td a:not(.btn):not(.primary), #drawerBody a.small {
+  color: var(--pv-ink) !important; text-decoration: underline dotted 1.5px !important; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--pv-ink) 40%, transparent) !important;
+}
+#drawerBody .pv-ops-box a strong, #drawerBody dd a strong { color: inherit !important; }
+#drawerBody .pvd-meta a.mono { color: var(--pv-ink) !important; }
+#drawerBody button.secondary:not(.danger):not(.primary), #drawerBody .pvn-act { color: var(--pv-ink-2) !important; border-color: var(--pv-sec-line) !important; background: var(--pv-sec-bg) !important; }
+#drawerBody button.secondary:not(.danger):not(.primary):hover, #drawerBody .pvn-act:hover { color: #c2410c !important; border-color: #f0b48a !important; }
+#drawerBody .pv-tree-addpet { color: #6b5b4e !important; }
