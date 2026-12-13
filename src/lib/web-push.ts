@@ -54,14 +54,20 @@ async function hkdf(ikm: Uint8Array, salt: Uint8Array, info: Uint8Array, length:
   return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: salt as BufferSource, info: info as BufferSource }, key, length * 8));
 }
 
+/** Tham số ECDH: lúc chạy Workers đọc khoá "public" (theo chuẩn WebCrypto); bộ khai báo kiểu lại đặt tên "$public".
+ *  Giữ "public" để chạy đúng, chỉ ép kiểu cho trình kiểm tra. KHÔNG đổi thành "$public". */
+function ecdhParams(pub: CryptoKey): Parameters<SubtleCrypto["deriveBits"]>[0] {
+  return { name: "ECDH", public: pub } as unknown as Parameters<SubtleCrypto["deriveBits"]>[0];
+}
+
 async function encryptPayload(sub: PushSubscriptionRow, payload: string): Promise<Uint8Array> {
   const uaPub = b64urlToBytes(sub.p256dh);
   const auth = b64urlToBytes(sub.auth);
   if (uaPub.length !== 65 || auth.length !== 16) throw new Error("Đăng ký push không hợp lệ");
-  const asPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", asPair.publicKey));
+  const asPair = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
+  const asPub = new Uint8Array((await crypto.subtle.exportKey("raw", asPair.publicKey)) as ArrayBuffer);
   const uaKey = await crypto.subtle.importKey("raw", uaPub as BufferSource, { name: "ECDH", namedCurve: "P-256" }, false, []);
-  const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, asPair.privateKey, 256));
+  const secret = new Uint8Array(await crypto.subtle.deriveBits(ecdhParams(uaKey), asPair.privateKey, 256));
   const ikm = await hkdf(secret, auth, concat(utf8("WebPush: info\0"), uaPub, asPub), 32);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const cek = await hkdf(ikm, salt, utf8("Content-Encoding: aes128gcm\0"), 16);
