@@ -286,3 +286,11 @@ body.pv-fab-hide .crm-fab, body.pv-fab-hide .pvc-fab { transform: translateY(170
 #drawerBody button.secondary:not(.danger):not(.primary), #drawerBody .pvn-act { color: var(--pv-ink-2) !important; border-color: var(--pv-sec-line) !important; background: var(--pv-sec-bg) !important; }
 #drawerBody button.secondary:not(.danger):not(.primary):hover, #drawerBody .pvn-act:hover { color: #c2410c !important; border-color: #f0b48a !important; }
 #drawerBody .pv-tree-addpet { color: #6b5b4e !important; }
+
+/* v1.89 bước 6: thanh menu dưới nhẹ hơn. Mục đang chọn: không còn khối cam đặc;
+   thay bằng viên nhạt sau icon + icon/chữ cam đậm (kiểu thanh điều hướng iOS/Android mới). */
+.bottom-nav a.active, .bottom-nav button.active { background: transparent !important; color: #c2410c !important; box-shadow: none !important; }
+.bottom-nav a, .bottom-nav button { position: relative; }
+.bottom-nav a .nav-ico, .bottom-nav button .nav-ico { transition: background .18s ease; border-radius: 999px; box-sizing: content-box; padding: 3px 14px; margin: 0 -14px; }
+.bottom-nav a.active .nav-ico, .bottom-nav button.active .nav-ico { background: #ffe6d3; }
+.bottom-nav a.active .nav-label, .bottom-nav button.active .nav-label { font-weight: 800; color: #c2410c !important; }
