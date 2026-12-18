@@ -16,6 +16,7 @@ import { findPetDuplicate, normChip, petDuplicateBody } from "../lib/pet-dup";
 import { parsePetsJson } from "../lib/pet-line-core";
 import { attachPetPhotos } from "./pets";
 import { CASE_NOT_HIDDEN_SQL } from "../lib/case-hidden";
+import { destMatchParams, destMatchSql, resolveDestFilter } from "../lib/dest-filter";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
 
@@ -57,7 +58,6 @@ customers.get("/", async (c) => {
   const status = c.req.query("status");
   const q = c.req.query("q")?.trim();
   const source = c.req.query("source")?.trim();
-  const destinationId = c.req.query("destination_id")?.trim();
   const sortKey = SORTS[c.req.query("sort") || "updated_at"] || SORTS.updated_at;
   const dir = c.req.query("dir") === "asc" ? "ASC" : "DESC";
   const clauses: string[] = [];
@@ -98,11 +98,15 @@ customers.get("/", async (c) => {
   const openExpr = `EXISTS (SELECT 1 FROM cases cs WHERE cs.customer_id = c.id AND cs.current_stage <> 'complete' AND IFNULL(cs.is_cancelled, 0) = 0 AND cs.archived_at IS NULL AND ${CASE_NOT_HIDDEN_SQL})`;
   if (openQ === "1") clauses.push(openExpr);
   else if (openQ === "0") clauses.push(`NOT ${openExpr}`);
-  if (destinationId) {
+  // Khách có ít nhất một ca đi nước đã chọn (kể cả khi ba mẹ còn ca đi nước khác).
+  const destinationRaw = (c.req.query("destination_id") || c.req.query("dest") || c.req.query("country") || "").trim();
+  const destFilter = destinationRaw ? await resolveDestFilter(c.env.DB, destinationRaw) : null;
+  const destSql = destMatchSql("cs");
+  if (destFilter) {
     clauses.push(
-      `EXISTS (SELECT 1 FROM cases cs WHERE cs.customer_id = c.id AND cs.destination_template_id = ? AND IFNULL(cs.is_cancelled, 0) = 0 AND ${CASE_NOT_HIDDEN_SQL})`,
+      `EXISTS (SELECT 1 FROM cases cs WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0 AND ${CASE_NOT_HIDDEN_SQL} AND ${destSql})`,
     );
-    params.push(destinationId);
+    params.push(...destMatchParams(destFilter));
   }
   if (q) {
     const like = `%${q}%`;
@@ -130,6 +134,16 @@ customers.get("/", async (c) => {
   const archivedOnly = c.req.query("archived") === "1";
   clauses.push(archivedOnly ? "c.archived_at IS NOT NULL" : "c.archived_at IS NULL");
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  // Thẻ khách hiện cờ của ca đi đúng nước đang lọc, rồi mới tới ca đang mở.
+  const leadParams: unknown[] = [];
+  const lastCaseOrder = destFilter
+    ? `CASE WHEN ${destSql} THEN 1 ELSE 0 END DESC, (cs.current_stage <> 'complete' AND cs.archived_at IS NULL) DESC, cs.created_at DESC`
+    : `(cs.current_stage <> 'complete' AND cs.archived_at IS NULL) DESC, cs.created_at DESC`;
+  if (destFilter) leadParams.push(...destMatchParams(destFilter));
+  const destNameSql = `CASE
+              WHEN upper(IFNULL(dt.country_code, '')) IN ('EU', 'XX') OR dt.id = 'dst_other'
+                THEN COALESCE((SELECT ap.country FROM airports ap WHERE upper(ap.iata) = upper(cs.destination_airport)), dt.country_name)
+              ELSE dt.country_name END`;
   const rows = await all(
     c.env.DB,
     `SELECT c.*, u.full_name AS owner_name,
@@ -142,25 +156,27 @@ customers.get("/", async (c) => {
             (SELECT json_group_array(json_object('name', x.name, 'species', IFNULL(x.species, '')))
               FROM (SELECT p.name, p.species FROM pet_owners po JOIN pets p ON p.id = po.pet_id
                     WHERE po.customer_id = c.id ORDER BY p.created_at, p.name) x) AS pets_json,
-            (SELECT GROUP_CONCAT(DISTINCT dt.country_name) FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
-              WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0) AS destination_names,
+            (SELECT GROUP_CONCAT(DISTINCT ${destNameSql}) FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
+              WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0 AND ${CASE_NOT_HIDDEN_SQL}) AS destination_names,
             CASE WHEN IFNULL(c.source_detail, '') LIKE 'Tally:%' THEN 1 ELSE 0 END AS from_tally,
             (SELECT json_group_array(json_object('n', cp.full_name, 'r', CASE WHEN IFNULL(cp.is_proxy, 0) = 1 THEN 'proxy' ELSE 'companion' END))
                FROM customer_passports cp WHERE cp.customer_id = c.id AND cp.traveler_role = 'companion') AS travelers_json,
             (SELECT json_object('id', cs.id, 'no', cs.case_number, 'kind', IFNULL(cs.case_kind, 'export'), 'stage', cs.current_stage,
                     'open', CASE WHEN cs.current_stage <> 'complete' AND cs.archived_at IS NULL THEN 1 ELSE 0 END,
-                    'dest', dt.country_name, 'dcode', dt.country_code,
-                    'dap', (SELECT ap.country_code FROM airports ap WHERE ap.iata = cs.destination_airport),
-                    'oap', (SELECT ap.country_code FROM airports ap WHERE ap.iata = cs.origin_airport))
+                    'dest', ${destNameSql},
+                    'dcode', CASE WHEN IFNULL(cs.destination_country_code, '') NOT IN ('', 'XX') THEN cs.destination_country_code ELSE dt.country_code END,
+                    'dap', (SELECT ap.country_code FROM airports ap WHERE upper(ap.iata) = upper(cs.destination_airport)),
+                    'oap', (SELECT ap.country_code FROM airports ap WHERE upper(ap.iata) = upper(cs.origin_airport)))
                FROM cases cs LEFT JOIN destination_templates dt ON dt.id = cs.destination_template_id
               WHERE cs.customer_id = c.id AND IFNULL(cs.is_cancelled, 0) = 0 AND ${CASE_NOT_HIDDEN_SQL}
-              ORDER BY (cs.current_stage <> 'complete' AND cs.archived_at IS NULL) DESC, cs.created_at DESC LIMIT 1) AS last_case_json
+              ORDER BY ${lastCaseOrder} LIMIT 1) AS last_case_json
      FROM customers c
      LEFT JOIN users u ON u.id = c.owner_user_id
      LEFT JOIN users r ON r.id = c.referred_by_user_id
      ${where}
      ORDER BY ${sortKey} ${dir}
      LIMIT 200`,
+    ...leadParams,
     ...params,
   );
   const countWhereParts: string[] = ["c.archived_at IS NULL"];

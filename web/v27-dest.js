@@ -5,6 +5,24 @@
   "use strict";
   const PINNED = ["VN", "US", "CA", "AU", "JP", "KR", "SG", "GB", "EU", "TW", "TH"];
   const PIN_LABEL = { EU: "Liên minh châu Âu" };
+  /* Cách gọi khác tên trong danh sách nước, chỉ để tìm (Mỹ -> Hoa Kỳ, Denmark -> Đan Mạch). */
+  const SEARCH_ALIAS = {
+    US: ["my", "usa", "america", "hoa ky", "united states", "hop chung quoc"],
+    DK: ["denmark"],
+    GB: ["uk", "england", "anh quoc", "britain"],
+    KR: ["korea", "han quoc", "nam han"],
+    JP: ["japan", "nhat ban"],
+    AU: ["australia"],
+    NZ: ["new zealand", "niu di lan"],
+    DE: ["germany", "duc"],
+    FR: ["france", "phap"],
+    CA: ["gia na dai"],
+    CN: ["china", "trung quoc"],
+    TW: ["taiwan", "dai loan"],
+    TH: ["thailand"],
+    SG: ["singapore"],
+    RU: ["russia", "nga"],
+  };
   const KIND_LABEL = { export: "Ca xuất", import: "Ca nhập", domestic: "Bay nội địa" };
 
   function fold(s) {
@@ -25,7 +43,12 @@
   function sortedLists(q) {
     const f = fold(q);
     const all = dests().filter((d) => d.id !== "dst_other");
-    const match = (d) => !f || fold(destName(d)).includes(f) || fold(d.country_name).includes(f) || String(d.country_code || "").toLowerCase() === f;
+    const aliasHit = (d) => {
+      const list = SEARCH_ALIAS[String(d.country_code || "").toUpperCase()] || [];
+      if (list.some((a) => a === f)) return true;
+      return f.length >= 3 && list.some((a) => a.startsWith(f));
+    };
+    const match = (d) => !f || fold(destName(d)).includes(f) || fold(d.country_name).includes(f) || String(d.country_code || "").toLowerCase() === f || aliasHit(d);
     const pinned = PINNED.map((cc) => all.find((d) => d.country_code === cc)).filter(Boolean).filter(match);
     const pinnedIds = new Set(pinned.map((d) => d.id));
     const rest = all.filter((d) => !pinnedIds.has(d.id)).filter(match)
@@ -39,16 +62,84 @@
     opts = opts || {};
     const d = destById(value);
     const label = opts.label || "Điểm đến";
-    return `<label class="pv-dest ${opts.full ? "full" : ""}" data-dest-picker="${esc(name)}">
-      <span class="pv-dest-label">${esc(label)}${opts.required ? " *" : ""}</span>
+    const ph = opts.placeholder || "Gõ tên nước, vd Singapore, Nhật";
+    const hidId = opts.inputId ? ` id="${esc(opts.inputId)}"` : "";
+    const aria = opts.hideLabel ? ` aria-label="${esc(opts.ariaLabel || "Lọc theo nước đến")}"` : "";
+    return `<label class="pv-dest ${opts.full ? "full" : ""}" data-dest-picker="${esc(name)}"${opts.sheet ? ` data-dest-filter-sheet="1"` : ""}>
+      ${opts.hideLabel ? "" : `<span class="pv-dest-label">${esc(label)}${opts.required ? " *" : ""}</span>`}
       <span class="pv-dest-box">
         <input type="text" class="pv-dest-q" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"
-          placeholder="Gõ tên nước, vd Singapore, Nhật" value="${esc(destName(d))}"${opts.disabled ? " disabled" : ""} />
-        <input type="hidden" name="${esc(name)}" value="${esc(value || "")}" />
+          placeholder="${esc(ph)}" value="${esc(destName(d))}"${opts.disabled ? " disabled" : ""}${aria} />
+        <input type="hidden" name="${esc(name)}" value="${esc(value || "")}"${hidId} />
         <span class="pv-dest-list" role="listbox" hidden></span>
       </span>
       <span class="pv-dest-note small muted" hidden></span>
     </label>`;
+  }
+
+  function countryFilterBar(currentId) {
+    return `<div class="pv-country-bar" data-country-bar>
+      <span class="pv-country-lab">Nước đến</span>
+      ${destPickerField("pv_country", currentId || "", { hideLabel: true, placeholder: "Tất cả quốc gia" })}
+      <button type="button" class="pv-country-all" data-country-all${currentId ? "" : " hidden"}>Tất cả quốc gia</button>
+    </div>`;
+  }
+  function countrySheetField(inputId, currentId) {
+    return destPickerField("destination_filter", currentId || "", {
+      label: "Nước đến",
+      placeholder: "Tất cả quốc gia",
+      inputId,
+      sheet: true,
+    });
+  }
+  function publishDestFilter(id) {
+    if (typeof state === "undefined" || !state) return;
+    const d = id ? destById(id) : null;
+    state.destFilter = d
+      ? { id: d.id, code: String(d.country_code || "").toUpperCase(), name: destName(d) }
+      : null;
+  }
+  /** Cùng quy tắc với destMatchSql: mẫu, mã nước, hoặc sân bay đến (trừ EU / Nước khác). */
+  function caseMatchesDest(cs, filter) {
+    if (!cs || !filter) return false;
+    const id = String(filter.id || "");
+    const code = String(filter.code || "").toUpperCase();
+    if (!id && !code) return false;
+    if (id && String(cs.destination_template_id || "") === id) return true;
+    const cc = String(cs.destination_country_code || cs.dcode || "").toUpperCase();
+    if (code && cc === code) return true;
+    if (code && typeof state !== "undefined" && state.destinations) {
+      const d = state.destinations.find((x) => x.id === cs.destination_template_id);
+      if (d && String(d.country_code || "").toUpperCase() === code) return true;
+    }
+    if (code && code !== "EU" && code !== "XX") {
+      if (String(cs.dap || "").toUpperCase() === code) return true;
+      const iata = String(cs.destination_airport || "").toUpperCase();
+      const ap = iata && state.airports ? state.airports.find((a) => String(a.iata || "").toUpperCase() === iata) : null;
+      if (ap && String(ap.country_code || "").toUpperCase() === code) return true;
+    }
+    return false;
+  }
+  function bindCountryFilters(root, currentId, onPick) {
+    if (!root) return;
+    const bar = root.querySelector("[data-country-bar]");
+    if (bar && !bar.dataset.bound) {
+      bar.dataset.bound = "1";
+      const wrap = bar.querySelector("[data-dest-picker]");
+      bindDestPicker(wrap, (_name, id) => {
+        if ((id || "") !== (currentId || "")) onPick(id || "");
+      });
+      const q = wrap.querySelector(".pv-dest-q");
+      q.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (!q.isConnected) return;
+          if (!q.value.trim() && currentId) onPick("");
+        }, 200);
+      });
+      const all = bar.querySelector("[data-country-all]");
+      if (all) all.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); onPick(""); });
+    }
+    root.querySelectorAll("[data-dest-filter-sheet]").forEach((wrap) => bindDestPicker(wrap));
   }
 
   function bindDestPicker(wrap, onChange) {
@@ -214,6 +305,11 @@
   }
 
   window.pvDestPickerField = destPickerField;
+  window.pvCountryFilterBar = countryFilterBar;
+  window.pvCountrySheetField = countrySheetField;
+  window.pvBindCountryFilters = bindCountryFilters;
+  window.pvPublishDestFilter = publishDestFilter;
+  window.pvCaseMatchesDest = caseMatchesDest;
   window.pvUpgradeDestForm = upgradeForm;
   window.pvDestById = destById;
   window.pvVnDest = vnDest;
@@ -221,6 +317,16 @@
   window.pvBindDestPicker = bindDestPicker;
   window.pvSetDestPicker = setPickerValue;
   window.PV_DEST_KIND_LABEL = KIND_LABEL;
+  document.addEventListener("pv-meta-ready", () => {
+    document.querySelectorAll("[data-country-bar] [data-dest-picker]").forEach((wrap) => {
+      const hid = wrap.querySelector("input[type=hidden]");
+      if (hid && hid.value) setPickerValue(wrap, hid.value);
+    });
+    const view = typeof state !== "undefined" && state ? state.view : "";
+    const root = view === "customers" ? document.getElementById("view-customers") : view === "cases" ? document.getElementById("view-cases") : null;
+    const hid = root && root.querySelector("[data-country-bar] input[type=hidden]");
+    if (hid) publishDestFilter(hid.value);
+  });
 })();
 
 /* ---------- Checklist: trạng thái template + lưu làm template (Admin) ---------- */
