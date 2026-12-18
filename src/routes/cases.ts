@@ -41,6 +41,7 @@ import { hideOwnerTicketSecrets } from "../lib/flights";
 import { DEFAULT_DISCLAIMER, DEFAULT_REMINDERS, getSetting, todayVN } from "../lib/settings";
 import { segmentMetrics, segmentWarnings, type Segment } from "../lib/flights";
 import { dueWorkCounts } from "../lib/due-work";
+import { destMatchParams, destMatchSql, resolveDestFilter } from "../lib/dest-filter";
 import { isOwnerLevelItem } from "../lib/owner-items";
 import { pushCaseRefsToSegment } from "../lib/flight-sync";
 import {
@@ -442,11 +443,12 @@ cases.get("/", async (c) => {
   }
   const user = c.get("user");
   const today = todayVN();
-  // v1.9 bộ lọc nhanh màn Ca (tuỳ chọn, không gửi = như cũ)
-  const destQ = c.req.query("dest")?.trim();
-  if (destQ) {
-    clauses.push("(cs.destination_template_id = ? OR dt.country_code = ?)");
-    params.push(destQ, destQ);
+  // Nước đến: id mẫu hoặc mã nước. Khớp mọi ca đi nước đó, kể cả sân bay đến.
+  const destRaw = (c.req.query("dest") || c.req.query("destination_id") || c.req.query("country") || "").trim();
+  const destFilter = destRaw ? await resolveDestFilter(c.env.DB, destRaw) : null;
+  if (destFilter) {
+    clauses.push(destMatchSql("cs"));
+    params.push(...destMatchParams(destFilter));
   }
   const salesQ = c.req.query("sales")?.trim();
   if (salesQ && !isExternalViewer(user)) {
@@ -645,13 +647,15 @@ cases.get("/", async (c) => {
   );
   const dueScopeSql = allowed ? " AND cs.customer_id IN (SELECT id FROM customers WHERE referred_by_user_id = ?)" : "";
   const dueScopeParams = allowed ? [user.id] : [];
+  const dueDestSql = destFilter ? ` AND ${destMatchSql("cs")}` : "";
+  const dueDestParams = destFilter ? destMatchParams(destFilter) : [];
   const due_counts = await dueWorkCounts(c.env.DB, {
     today: tSafe,
-    caseSql: dueScopeSql,
-    caseParams: dueScopeParams,
+    caseSql: dueScopeSql + dueDestSql,
+    caseParams: [...dueScopeParams, ...dueDestParams],
     includeTickets: !isExternalViewer(user),
-    ticketSql: dueScopeSql,
-    ticketParams: dueScopeParams,
+    ticketSql: dueScopeSql + dueDestSql,
+    ticketParams: [...dueScopeParams, ...dueDestParams],
   });
   return c.json({ ok: true, data: redactForViewer(rows, user), work_counts, due_counts, archived_count: archRow?.n ?? 0, hidden_count: isAdminUser(user) && !isExternalViewer(user) ? (hidRow?.n ?? 0) : 0 });
 });

@@ -83,7 +83,11 @@
     const lab = (opts, v) => { const o = opts.find((x) => String(x[0]) === String(v)); return o ? o[1] : v; };
     if (ctx.tab && ctx.tab !== "all") out.push("Giai đoạn: " + lab(WORK_TABS.map((t) => [t[0], t[1]]), ctx.tab));
     if (ctx.kind) out.push(lab(KIND_OPTS, ctx.kind));
-    if (ctx.dest) out.push("Nước đến: " + lab(destOptions(), ctx.dest));
+    if (ctx.dest) {
+      const d = typeof pvDestById === "function" ? pvDestById(ctx.dest) : null;
+      const name = d && typeof pvDestName === "function" ? pvDestName(d) : lab(destOptions(), ctx.dest);
+      out.push("Nước đến: " + name);
+    }
     if (ctx.sales) out.push("Phụ trách: " + lab(salesOptions(), ctx.sales));
     if (ctx.docs) out.push("Giấy tờ: " + lab(DOCS_OPTS, ctx.docs));
     if (ctx.flight) out.push("Ngày bay: " + lab(FLIGHT_OPTS, ctx.flight));
@@ -764,7 +768,6 @@
   function filterBar() {
     const chips = [
       ["kind", "Loại ca", KIND_OPTS],
-      ["dest", "Nước đến", destOptions()],
       ...(isPartner() ? [] : [["sales", "Phụ trách", salesOptions()]]),
       ["docs", "Giấy tờ", DOCS_OPTS],
       ["flight", "Ngày bay", FLIGHT_OPTS],
@@ -804,7 +807,7 @@
           <div class="pv18-fsheet-head"><h3>Lọc</h3><button type="button" class="ghost pv-x" id="pv18FilterClose" aria-label="Đóng">×</button></div>
           <label>Giai đoạn<select id="pv18f-tab">${sel(tabOpts, ctx.tab)}</select></label>
           <label>Loại ca<select id="pv18f-kind">${sel(KIND_OPTS, ctx.kind)}</select></label>
-          <label>Nước đến<select id="pv18f-dest">${sel(destOptions(), ctx.dest)}</select></label>
+          ${typeof pvCountrySheetField === "function" ? pvCountrySheetField("pv18f-dest", ctx.dest) : `<label>Nước đến<select id="pv18f-dest">${sel(destOptions(), ctx.dest)}</select></label>`}
           ${isPartner() ? "" : `<label>Phụ trách<select id="pv18f-sales">${sel(salesOptions(), ctx.sales)}</select></label>`}
           <label>Giấy tờ<select id="pv18f-docs">${sel(DOCS_OPTS, ctx.docs)}</select></label>
           <label>Ngày bay<select id="pv18f-flight">${sel(FLIGHT_OPTS, ctx.flight)}</select></label>
@@ -897,6 +900,7 @@
     const el = $("view-cases");
     if (!ctx) ctx = readCtx();
     ctx.q = ""; // v1.12: chỉ còn ô tìm chung ở đầu trang; danh sách lọc bằng chip.
+    if (typeof pvPublishDestFilter === "function") pvPublishDestFilter(ctx.dest);
     saveCtx();
     const params = new URLSearchParams({ sort: ctx.sort, dir: ctx.sort === "updated_at" || ctx.sort === "priority" ? "desc" : "asc" });
     if (ctx.tab && ctx.tab !== "all") params.set("work_tab", ctx.tab);
@@ -942,6 +946,7 @@
           </div>
         </div>
         <div class="pvl-views" role="toolbar" aria-label="Xem nhanh">${views}</div>
+        ${typeof pvCountryFilterBar === "function" ? pvCountryFilterBar(ctx.dest) : ""}
         ${filterSheetHtml()}
         <div class="crm-bulkbar" id="caseBulkBar">
           <span class="small muted" id="caseBulkN">Đã chọn 0</span>
@@ -1088,6 +1093,7 @@
     if (sheet) sheet.addEventListener("click", (e) => { if (e.target === sheet) openFilterSheet(false); });
     const ap = el.querySelector("#pv18FilterApply");
     if (ap) ap.addEventListener("click", applyFilterSheet);
+    if (typeof pvBindCountryFilters === "function") pvBindCountryFilters(el, ctx.dest, (id) => { ctx.dest = id; rerender(true); });
     const clr = el.querySelector("#pv18FilterClear");
     if (clr) clr.addEventListener("click", () => { ctx = { ...DEFAULT_CTX, view: ctx.view, sort: ctx.sort }; openFilterSheet(false); rerender(true); });
   }

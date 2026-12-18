@@ -536,23 +536,26 @@ async function openCustomer(id) {
     </button>`;
   }).join("");
 
-  /* v1.54: sơ đồ cây Khách → Ca (chuyến) → Bé. Bé chưa có ca nằm nhóm riêng ở cuối. */
+  /* v1.54: sơ đồ cây Khách → Ca (chuyến) → Bé. Bé chưa có ca nằm nhóm riêng ở cuối.
+     Ca đi đúng nước đang lọc được đưa lên đầu và đánh dấu, ca nước khác vẫn hiện. */
   const petById = new Map((c.pets || []).map((p) => [p.id, p]));
   const usedPets = new Set();
+  const destHit = (cs) => state.destFilter && typeof pvCaseMatchesDest === "function" && pvCaseMatchesDest(cs, state.destFilter);
   const caseNodes = (c.cases || []).slice().sort((a, b) => {
     const done = (x) => ((x.stage || x.current_stage) === "complete" || x.archived_at || Number(x.is_cancelled || 0) ? 1 : 0);
-    return done(a) - done(b) || String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    return (destHit(a) ? 0 : 1) - (destHit(b) ? 0 : 1) || done(a) - done(b) || String(b.created_at || "").localeCompare(String(a.created_at || ""));
   }).map((cs) => {
     const ids = Array.isArray(cs.pet_ids) && cs.pet_ids.length ? cs.pet_ids : (cs.pet_id ? [cs.pet_id] : []);
     const pets = ids.map((id) => petById.get(id) || { id, name: cs.pet_name || "", species: "" }).filter((p) => p.name);
     const st = cs.stage || cs.current_stage;
     if (st !== "complete" && !cs.archived_at) pets.forEach((p) => usedPets.add(p.id));
     const closed = st === "complete" || cs.archived_at || Number(cs.is_cancelled || 0);
+    const matched = destHit(cs);
     const date = pvcDate(cs.travel_date);
-    return `<li class="pv-tree-case${closed ? " is-closed" : ""}">
+    return `<li class="pv-tree-case${closed ? " is-closed" : ""}${matched ? " is-dest-match" : ""}">
       <button type="button" class="pv-tree-head clickable" data-case="${esc(cs.id)}">
         <span class="pv-tree-title">✈ ${esc(cs.case_number)}</span>
-        <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}${typeof pvCountdown === "function" ? " " + pvCountdown(cs.travel_date, { done: cs.current_stage === "complete" || Number(cs.is_cancelled || 0) === 1 }) : ""}</span>
+        <span class="pv-tree-meta">${[pvcPlain(cs.destination_name), date ? `bay ${date}` : ""].filter(Boolean).map(esc).join(" · ")}${matched ? `<span class="pv-dest-hit">Đúng nước đến</span>` : ""}${typeof pvCountdown === "function" ? " " + pvCountdown(cs.travel_date, { done: cs.current_stage === "complete" || Number(cs.is_cancelled || 0) === 1 }) : ""}</span>
         ${!closed && canWrite() ? `<span class="pv-tree-addpet" role="button" tabindex="0" data-addpet-case="${esc(cs.id)}" title="Thêm bé vào ca ${esc(cs.case_number)}" aria-label="Thêm bé vào ca ${esc(cs.case_number)}">+</span>` : ""}
         <span class="pvc-item-tags">${stageChip(st)}${cs.archived_at ? chip("Đã ẩn", "") : ""}</span>
       </button>
