@@ -14,6 +14,7 @@
     "db:seed:reference": "wrangler d1 execute petvisa-crm --remote --file=./seed-reference.sql",
     "smoke": "bash scripts/smoke.sh",
     "test:tally": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-unit.ts",
+    "test:dest-filter": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dest-filter-unit.ts",
     "test:passport": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/passport-unit.ts",
     "test:checklist": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checklist-unit.ts",
     "test:milestone": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/milestone-unit.ts",

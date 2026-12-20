@@ -150,6 +150,7 @@
         ${travelersHtml(r)}
         ${pets}
         <div class="pvx-row pvx-status">${archPill(r)}${ctx.view === "lead" && r.status === "lead" ? "" : statusPill(r.status)}${n ? `<span class="pvc-open" title="${n} ca đang mở">${ico("folder", 13)} ${n} ca</span>` : ""}<span class="pvx-cnum pvk-phone">${esc(r.phone || "")}</span></div>
+        ${ctx.dest && r.destination_names ? `<div class="pvx-wide pvk-dests">${destPill(r.destination_names)}</div>` : ""}
         <div class="pvx-acts">${actions(r, true)}</div>
       </div>
     </article>`;
@@ -166,7 +167,7 @@
           ${isPartner() ? "" : `<label>Phụ trách<select id="pvkf-owner">${sel(ownerOpts(), ctx.owner)}</select></label>`}
           <label>Ca đang mở<select id="pvkf-open">${sel(OPEN_OPTS, ctx.open)}</select></label>
           <label>Nguồn<select id="pvkf-source">${sel(sourceOpts(), ctx.source)}</select></label>
-          <label>Nước đến<select id="pvkf-dest">${sel(destOpts(), ctx.dest)}</select></label>
+          ${typeof pvCountrySheetField === "function" ? pvCountrySheetField("pvkf-dest", ctx.dest) : `<label>Nước đến<select id="pvkf-dest">${sel(destOpts(), ctx.dest)}</select></label>`}
           <label class="check"><input type="checkbox" id="pvkf-archived" ${ctx.archived ? "checked" : ""}/> Khách đã ẩn${archivedCount ? ` (${archivedCount})` : ""}</label>
           <label>Sắp xếp<select id="pvkf-sort">${sel(SORTS, ctx.sort)}</select></label>
           <div class="row-actions">
@@ -181,7 +182,11 @@
     if (ctx.owner && !["me", "none"].includes(ctx.owner)) labs.push("Phụ trách: " + optLabel(ownerOpts(), ctx.owner));
     if (ctx.open) labs.push(optLabel(OPEN_OPTS, ctx.open));
     if (ctx.source) labs.push("Nguồn: " + optLabel(sourceOpts(), ctx.source));
-    if (ctx.dest) labs.push("Nước đến: " + optLabel(destOpts(), ctx.dest));
+    if (ctx.dest) {
+      const d = typeof pvDestById === "function" ? pvDestById(ctx.dest) : null;
+      const name = d && typeof pvDestName === "function" ? pvDestName(d) : optLabel(destOpts(), ctx.dest);
+      labs.push("Nước đến: " + name);
+    }
     if (!labs.length) return "";
     return `<div class="pv18-filternote" role="status">${ico("filter", 15)} <span><b>Đang lọc:</b> ${labs.map(esc).join(" · ")}</span><button type="button" class="small secondary" id="pvkNoteClear">Xoá lọc</button></div>`;
   }
@@ -189,6 +194,7 @@
     const el = $("view-customers");
     if (!ctx) ctx = readCtx();
     ctx.q = ""; // chỉ còn ô tìm chung ở đầu trang
+    if (typeof pvPublishDestFilter === "function") pvPublishDestFilter(ctx.dest);
     saveCtx();
     const sortDir = ctx.sort === "full_name" ? "asc" : "desc";
     const p = new URLSearchParams({ sort: ctx.sort, dir: sortDir });
@@ -222,6 +228,7 @@
           </div>
         </div>
         <div class="pvl-views" role="toolbar" aria-label="Xem nhanh">${views}</div>
+        ${typeof pvCountryFilterBar === "function" ? pvCountryFilterBar(ctx.dest) : ""}
         ${filterSheetHtml()}
         ${filterNote()}
         ${ctx.archived ? `<div class="pv18-archnote">${ico("inbox", 15)} <span>Đang xem khách đã ẩn. Khách đã ẩn không hiện trong danh sách và tìm kiếm.</span><button type="button" class="small secondary" id="pvcArchOff">Về danh sách đang dùng</button></div>` : ""}
@@ -234,6 +241,7 @@
         <div class="pv18-table-wrap">${tableHtml()}</div>
       </div>`;
     bind(el);
+    if (typeof pvBindCountryFilters === "function") pvBindCountryFilters(el, ctx.dest, (id) => { ctx.dest = id; rerender(); });
     if (typeof clearHeadTools === "function") clearHeadTools();
     document.body.classList.toggle("crm-bulk-on", Boolean(state.custBulk));
   }
