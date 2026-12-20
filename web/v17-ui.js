@@ -1520,6 +1520,8 @@ function syncV17Nav() {
     if (a.closest && a.closest("#bottomNav")) {
       on = dv === v;
     }
+    const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "") && v === "today";
+    if (fromWork) on = dv === "mywork";
     a.classList.toggle("active", Boolean(on));
   });
   const primary = ["today", "cases", "customers", "mywork"];
@@ -1660,6 +1662,11 @@ function initV17Ui() {
       const raw = (location.hash || "").slice(1);
       const qi = raw.indexOf("?");
       let v = (qi >= 0 ? raw.slice(0, qi) : raw);
+      if (v === "mywork") {
+        try { localStorage.setItem("petvisa-today-scope", "me"); } catch (_) {}
+        history.replaceState(null, "", "#today?scope=me&from=work");
+        v = "today";
+      }
       if (!v) {
         v = defaultView();
         history.replaceState(null, "", "#" + v);

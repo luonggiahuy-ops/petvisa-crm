@@ -30,6 +30,11 @@ Nhập dữ liệu: [docs/HUONG-DAN-NHAP-DU-LIEU.md](docs/HUONG-DAN-NHAP-DU-LIEU
 
 Dev local thêm user `ketoan@petvisa.local` (Kế toán). Mỗi người chỉ thấy HH/CK của mình; Giám đốc và Kế toán thấy tất cả; CK phòng khám chỉ hai vai trò này.
 
+## v1.92 — Hôm nay gọn hơn, ghi Zalo / cuộc gọi nhanh, thông báo bớt ồn
+- **Tạo nhanh** (nút + trên điện thoại và Thêm trên máy tính) có **Ghi Zalo / cuộc gọi**: gợi ý ba mẹ / ca vừa mở, tìm theo tên / SĐT / bé / mã ca, chọn Zalo hoặc Gọi điện, dán ghi chú, hẹn Mai / 3 ngày / 1 tuần. Lưu vào nhật ký cuộc gọi sẵn có; nếu có hẹn thì tạo việc nội bộ gắn đúng ba mẹ / ca.
+- **Hôm nay** có nút **Của tôi** / **Cả nhóm**. Mục **Việc** (điện thoại) và **Việc của tôi** (máy tính) mở Hôm nay ở chế độ Của tôi; link cũ `#mywork` vẫn vào được. Quá hạn gom theo ca, mặc định 5 nhóm, có **Xem thêm**.
+- Bỏ hộp nổi **Bật thông báo** che danh sách. Trang **Thông báo** có dải nhắc gọn (tắt được, nhớ trên máy), gom thông báo theo ca, nút **Đã đọc tất cả**. Gợi ý cài app chỉ hiện lần đầu rồi nhớ đã xem / đã ẩn.
+
 ## v1.91 — Việc có link quay lại ca / ba mẹ
 - Mỗi việc hiện link bấm được **📁 Ca …** và **👤 Ba mẹ …** (`pvTodoLinks` trong `pet-line.js`) ở: Việc của tôi, việc của phản ánh, tab Việc ở trang khách (chỉ link ca, vì đang ở trang khách), lịch ngày. Link thật `#cases?open=` / `#customers?open=`: bấm mở ngay, nhấn giữ để copy gửi Zalo, Ctrl/⌘ mở tab mới.
 - Thông báo "Việc được giao" ghi rõ "Hạn … · Ca … · Ba mẹ …"; link thông báo ưu tiên **ca** trước khách (việc tạo từ ca mở đúng ca). Thông báo chỉ gắn ba mẹ mở được trang khách trong danh sách thông báo.

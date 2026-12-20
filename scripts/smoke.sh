@@ -2665,6 +2665,22 @@ expect_json "T171: bật lại: ca mới lại tự giao cho Sales" "import json
 code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
 expect_json "T171: lưu lại cùng giá trị thì không đổi" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['changed'] is False else 1)"
 
+# T192: ghi Zalo / cuộc gọi nhanh + việc theo dõi (dùng API sẵn có)
+code=$(req POST "/api/calls" "$SALES" '{"customer_id":"cus_an","case_id":"case_jp_milo","phone":"0901234567","outcome":"zalo","note":"Smoke UX: ba mẹ hỏi lịch tiêm","started_at":"2026-12-20T03:00:00Z"}')
+check "T192: lưu ghi chú Zalo từ tạo nhanh" "201" "$code"
+expect_json "T192: kết quả Đã nhắn Zalo" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('outcome')=='zalo' and d.get('note')=='Smoke UX: ba mẹ hỏi lịch tiêm' else 1)"
+code=$(req POST "/api/todos" "$SALES" '{"title":"Theo dõi sau Zalo · Nguyễn Thị An","description":"Smoke UX: ba mẹ hỏi lịch tiêm","customer_id":"cus_an","case_id":"case_jp_milo","due_date":"2026-12-21","assignee_ids":["usr_sales"]}')
+check "T192: tạo việc theo dõi sau khi ghi Zalo" "201" "$code"
+expect_json "T192: việc theo dõi gắn khách, ca, hạn Mai" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('customer_id')=='cus_an' and d.get('case_id')=='case_jp_milo' and d.get('due_date')=='2026-12-21' else 1)"
+code=$(req POST /api/notifications/read-all "$SALES" '{}')
+check "T192: Đã đọc tất cả" "200" "$code"
+code=$(req GET /api/notifications/count "$SALES")
+expect_json "T192: số chưa đọc về 0 sau Đã đọc tất cả" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data'].get('unread')==0 else 1)"
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v51-staff-ux.js")
+check "T192: có v51-staff-ux.js" "200" "$code"
+code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v51-staff-ux-core.js")
+check "T192: có v51-staff-ux-core.js" "200" "$code"
+
 echo "Result: $PASS passed, $FAIL failed"
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1

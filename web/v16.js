@@ -73,8 +73,9 @@ function enhanceMobileTables(root) {
 
 function syncBottomNav() {
   const v = state.view;
+  const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "") && v === "today";
   document.querySelectorAll("#bottomNav a").forEach((a) => {
-    a.classList.toggle("active", a.dataset.view === v);
+    a.classList.toggle("active", fromWork ? a.dataset.view === "mywork" : a.dataset.view === v);
   });
   const my = document.querySelector('#bottomNav a[data-view="mywork"]');
   if (my) my.style.display = (typeof isPartner === "function" && isPartner()) ? "none" : "";

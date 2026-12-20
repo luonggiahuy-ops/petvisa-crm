@@ -19,8 +19,9 @@
     origSheet();
     const sheet = $("crmSheet");
     if (!sheet || !canUpload() || isPartner() || sheet.querySelector("[data-qa-file]")) return;
-    const close = $("sheetClose");
-    close.insertAdjacentHTML("beforebegin", itemHtml("sheet-item"));
+    const head = sheet.querySelector(".pv-sheet-head");
+    if (head) head.insertAdjacentHTML("afterend", itemHtml("sheet-item"));
+    else sheet.insertAdjacentHTML("beforeend", itemHtml("sheet-item"));
     sheet.querySelector("[data-qa-file]").addEventListener("click", () => { sheet.remove(); runQuickAdd("file"); });
   };
   const origSide = buildSidebar;

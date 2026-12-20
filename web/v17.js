@@ -1,6 +1,7 @@
 /* Petvisa CRM v1.7: cài PWA, đăng ký service worker, trạng thái icon nav. */
 
 const INSTALL_DISMISS_KEY = "petvisa-install-dismissed";
+const INSTALL_SEEN_KEY = "petvisa-install-seen";
 
 function isStandaloneApp() {
   return window.matchMedia("(display-mode: standalone)").matches ||
@@ -68,16 +69,25 @@ function syncAppNav() {
 /* v1.47: thanh cài gọn một dòng. Bấm X là ẩn hẳn (lưu localStorage, có try/catch).
    Ẩn khi đã chạy như app (standalone hoặc navigator.standalone). "Cách cài" mở hướng dẫn sẵn có. */
 function installDismissed() {
-  try { return localStorage.getItem(INSTALL_DISMISS_KEY) === "1"; } catch { return false; }
+  try {
+    return localStorage.getItem(INSTALL_DISMISS_KEY) === "1" || localStorage.getItem(INSTALL_SEEN_KEY) === "1";
+  } catch { return false; }
 }
 function setInstallDismissed() {
-  try { localStorage.setItem(INSTALL_DISMISS_KEY, "1"); } catch { /* trình duyệt chặn lưu: chỉ ẩn lần này */ }
+  try {
+    localStorage.setItem(INSTALL_DISMISS_KEY, "1");
+    localStorage.setItem(INSTALL_SEEN_KEY, "1");
+  } catch { /* trình duyệt chặn lưu: chỉ ẩn lần này */ }
+}
+function setInstallSeen() {
+  try { localStorage.setItem(INSTALL_SEEN_KEY, "1"); } catch { /* */ }
 }
 function installShowBar(mode) {
   const bar = $("installBar");
   if (!bar) return;
   bar.hidden = false;
   bar.dataset.mode = mode;
+  setInstallSeen();
   const hint = $("installIosHint");
   const guide = $("installGuideHint");
   const btn = $("btnInstall");
