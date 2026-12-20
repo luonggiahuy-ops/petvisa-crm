@@ -1,0 +1,94 @@
+/* Petvisa CRM · đợt UX nhân viên 2: ca đứng, bàn giao Đã cọc, thẻ Ca gọn, nút đầu trang ca có chữ. */
+
+.pv2-stuck-row { align-items: stretch; }
+.pv2-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+  background: #fff3e8; color: #9a3412; font-size: 12px; font-weight: 700;
+}
+.pv2-badge.is-silent { background: #f4efe8; color: #6b5848; }
+.pv2-acts {
+  display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px;
+}
+.pv2-acts button {
+  min-height: 34px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.pv2-acts button.danger { color: #9f1239; border-color: #fecdd3; }
+.pv2-role-row .pvt-sub { display: block; }
+.pv2-miss { color: #9a3412; font-weight: 700; }
+
+.pv2-sheet-root { position: fixed; inset: 0; z-index: 80; }
+.pv2-sheet-backdrop { position: absolute; inset: 0; background: rgba(40, 28, 18, 0.38); }
+.pv2-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  max-height: min(88vh, 720px); overflow: auto;
+  background: #fff; border-radius: 18px 18px 0 0;
+  padding: 10px 16px 18px; box-shadow: 0 -8px 30px rgba(40, 28, 18, 0.16);
+}
+@media (min-width: 900px) {
+  .pv2-sheet {
+    left: 50%; right: auto; bottom: auto; top: 50%;
+    width: min(520px, calc(100vw - 48px));
+    transform: translate(-50%, -50%);
+    border-radius: 16px;
+  }
+}
+.pv2-sheet h2 { margin: 6px 0 8px; font-size: 18px; }
+.pv2-sheet p.muted { margin: 0 0 10px; }
+.pv2-fields { display: grid; gap: 8px; }
+.pv2-fields[hidden], #pv2FollowCustom[hidden] { display: none !important; }
+.pv2-fields label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.pv2-fields input, .pv2-fields select {
+  min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit;
+}
+.pv2-due { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.pv2-due button {
+  min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
+.pv2-due button.is-on { background: var(--orange); color: #fff; border-color: var(--orange); }
+.pv2-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.pv2-err { color: #9f1239; min-height: 1.2em; font-size: 13px; }
+
+/* Thẻ Ca trên điện thoại: bỏ hàng icon nhỏ, giữ dòng bước tiếp theo. */
+@media (max-width: 899px) {
+  .pv18-cards .pvr-ownerline,
+  .pv18-cards .pvx-pet-req,
+  .pv18-cards .pvx-pid { display: none !important; }
+  .pv18-cards .pvx-card { padding-bottom: 8px; }
+  .pv18-cards .pvx-destline {
+    grid-column: 2 / 4; font-size: 13px; font-weight: 700; color: var(--heading);
+  }
+  .pv18-cards .pv18-act.claim.primary-act { width: auto; max-width: 100%; }
+}
+
+/* Đầu trang ca: icon + chữ ngắn, xuống hàng khi hẹp, không tràn ngang. */
+.drawer.is-case .pvc-act-btns {
+  display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%;
+}
+.drawer.is-case .pvc-act-btns .pvc-ico-btn.pv2-labeled,
+.drawer.is-case .pvc-act-btns .crm-icon-btn.pv2-labeled {
+  width: auto; min-width: 0; height: auto; min-height: 36px;
+  padding: 4px 7px; gap: 4px;
+  flex: 0 1 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; line-height: 1.1;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .drawer.is-case .pvc-act-btns .pvc-ico-btn.pv2-labeled,
+  .drawer.is-case .pvc-act-btns .crm-icon-btn.pv2-labeled {
+    padding: 4px 6px; font-size: 10px;
+  }
+}
+.drawer.is-case .pvk-head .pvc-name-row { flex-wrap: wrap; }
+.drawer.is-case .pvk-head .pvk-acts { max-width: 100%; }
+
+html[data-theme="dark"] .pv2-sheet { background: #17130f; }
+html[data-theme="dark"] .pv2-acts button,
+html[data-theme="dark"] .pv2-due button,
+html[data-theme="dark"] .pv2-fields input,
+html[data-theme="dark"] .pv2-fields select { background: #17130f; color: var(--heading); }
+html[data-theme="dark"] .pv2-badge { background: #2a1d14; color: #fdba74; }

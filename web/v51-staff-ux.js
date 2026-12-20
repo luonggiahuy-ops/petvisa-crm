@@ -175,7 +175,7 @@
     return out.slice(0, 8);
   }
 
-  async function openQuickLog() {
+  async function openQuickLog(preset) {
     if (!writable()) { toast("Tài khoản này không ghi được Zalo / cuộc gọi"); return; }
     closeLog();
     const root = document.createElement("div");
@@ -244,7 +244,20 @@
     }
 
     const suggestions = await loadSuggestions();
-    paintPicks(suggestions, "Gợi ý gần đây");
+    if (preset && preset.customer_id) {
+      selected = {
+        customer_id: preset.customer_id,
+        case_id: preset.case_id || "",
+        customer_name: preset.customer_name || "",
+        phone: preset.phone || "",
+        case_number: preset.case_number || "",
+        pet_name: preset.pet_name || "",
+      };
+      const rest = suggestions.filter((r) => !(r.customer_id === selected.customer_id && String(r.case_id || "") === String(selected.case_id || "")));
+      paintPicks([selected].concat(rest), "Ca đang chọn");
+    } else {
+      paintPicks(suggestions, "Gợi ý gần đây");
+    }
 
     let searchTimer = null;
     root.querySelector("#pvLogQ").addEventListener("input", (ev) => {

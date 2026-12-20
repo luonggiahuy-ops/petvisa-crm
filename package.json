@@ -24,6 +24,7 @@
     "test:activity": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/staff-activity-unit.ts",
     "test:accordion": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/accordion-unit.ts",
     "test:staff-ux": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/staff-ux-unit.ts",
+    "test:staff-ux-batch2": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/staff-ux-batch2-unit.ts",
     "test:doc-templates": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/doc-templates-unit.ts",
     "test:claim": "npx esbuild scripts/case-claim-unit.ts --bundle --platform=node --format=esm --outfile=/tmp/petvisa-claim-unit.mjs --external:node:sqlite --external:node:fs --external:node:path --external:node:url --log-level=error && CLAIM_TEST_ROOT=$PWD node /tmp/petvisa-claim-unit.mjs",
     "test:onedrive": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/onedrive-unit.ts",
