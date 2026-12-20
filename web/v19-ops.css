@@ -39,7 +39,8 @@
 .pv-ops-pills { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .pvn-wrap { max-width: 920px; }
-.pvn-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.pvn-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.pvn-head .pvn-readall { flex: 0 0 auto; }
 .pvn-push { margin: 12px 0; }
 .pvn-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
 .pvn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

@@ -1,6 +1,6 @@
 /* Petvisa CRM v1.72 · Thông báo đẩy bật mặc định (trong giới hạn trình duyệt cho phép).
    - Máy đã cho phép thông báo: tự đăng ký lại mỗi lần mở app (im lặng), để tin nhắn / Buzz luôn tới được máy.
-   - Máy chưa hỏi lần nào: hiện thanh nhắc "Bật thông báo" 1 chạm (trình duyệt bắt buộc người dùng tự bấm cho phép).
+   - Máy chưa hỏi lần nào: không phủ danh sách; trang Thông báo hiện dải nhắc gọn, tắt được.
    - iPhone chưa thêm vào Màn hình chính: hướng dẫn thêm vào Màn hình chính (Apple chỉ cho thông báo khi mở từ icon).
    - Trang Thông báo có thêm nút "Gửi thử" để kiểm tra máy đã nhận được chưa. */
 (function () {
@@ -67,10 +67,7 @@
     if (ios() && !standalone()) { if (!snoozed()) showBar("ios"); return true; }
     const p = Notification.permission;
     if (p === "granted") { try { await subscribe(true); } catch { /* im lặng */ } return true; }
-    if (snoozed()) return true;
-    const c = await config();
-    if (!c.configured) return true;
-    showBar(p === "denied" ? "denied" : "ask");
+    /* Không hiện overlay nổi: dải nhắc nằm trong trang Thông báo. */
     return true;
   }
   let tries = 0;

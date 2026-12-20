@@ -169,7 +169,7 @@ async function renderNotifications(filter) {
     ["unread", "Chưa đọc"],
     ["read", "Đã đọc"],
   ].map(([k, lab]) => `<button type="button" class="pv18-chip ${f === k ? "active" : ""}" data-ntf="${k}">${lab}</button>`).join("");
-  const items = shown.map((r) => {
+  const itemHtml = (r) => {
     const unread = !r.read_at && !r.resolved_at;
     const sev = r.severity === "danger" ? "danger" : r.severity === "warn" ? "warn" : "";
     const claim = r.kind === "case_claim" && r.case_id && !r.resolved_at;
@@ -183,23 +183,52 @@ async function renderNotifications(filter) {
         <span class="pvn-meta">${esc(ntfWhen(r.last_seen_at || r.created_at))}${r.resolved_at ? " · đã xong" : unread ? " · chưa đọc" : ""}</span>
       </span>
     </li>`;
+  };
+  const groups = (window.PvStaffUx && PvStaffUx.groupByCase) ? PvStaffUx.groupByCase(shown) : shown.map((r) => ({ key: r.id, items: [r] }));
+  const items = groups.map((g) => {
+    if (g.items.length < 2) return itemHtml(g.items[0]);
+    const h = g.items[0];
+    const unreadG = g.items.some((r) => !r.read_at && !r.resolved_at);
+    const title = [h.case_number, h.pet_name, h.customer_name].filter(Boolean).join(" · ") || "Cùng một việc";
+    const collapsed = !unreadG;
+    return `<li class="pvn-group ${unreadG ? "unread" : ""} ${collapsed ? "is-collapsed" : ""}">
+      <button type="button" class="pvn-ghead" data-ntf-group aria-expanded="${collapsed ? "false" : "true"}">
+        <span><strong>${esc(title)}</strong><span class="pvn-gsub">${g.items.length} thông báo${unreadG ? " · còn chưa đọc" : ""}</span></span>
+        <span class="pvn-gcount">${g.items.length}</span>
+      </button>
+      <ul class="pvn-glist">${g.items.map(itemHtml).join("")}</ul>
+    </li>`;
   }).join("");
   el.innerHTML = `
     <div class="pvn-wrap">
       <div class="crm-page-head pvn-head"><div><h2>${ico("bell", 20)} Thông báo</h2>
         <p>Các thông báo đã gửi đến bạn. Bấm một dòng để mở ca, khách hoặc phản ánh liên quan.</p></div>
-        ${unreadN ? `<button type="button" class="secondary small" id="pvnReadAll">Đánh dấu đã đọc tất cả</button>` : ""}
+        <button type="button" class="primary pvn-readall" id="pvnReadAll" ${unreadN ? "" : "disabled"}>Đã đọc tất cả</button>
       </div>
+      ${renderPushOptIn()}
       ${renderPushCard()}
       <div class="pvn-filters" role="tablist">${chips}</div>
       ${shown.length ? `<ul class="pvn-list">${items}</ul>` : `<p class="empty">Không có thông báo trong mục này.</p>`}
     </div>`;
   el.querySelectorAll("[data-ntf]").forEach((b) => b.addEventListener("click", () => renderNotifications(b.dataset.ntf).catch(showError)));
+  el.querySelectorAll("[data-ntf-group]").forEach((b) => b.addEventListener("click", () => {
+    const box = b.closest(".pvn-group");
+    if (!box) return;
+    const open = box.classList.toggle("is-collapsed") === false;
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+  }));
   const ra = $("pvnReadAll");
   if (ra) ra.addEventListener("click", async () => {
-    try { await post("/api/notifications/read-all"); if (typeof updateBell === "function") updateBell(); toast("Đã đánh dấu đã đọc"); renderNotifications(f).catch(showError); }
-    catch (err) { toast(err.message); }
+    if (ra.disabled) return;
+    ra.disabled = true;
+    try {
+      await post("/api/notifications/read-all");
+      if (typeof updateBell === "function") updateBell();
+      toast("Đã đánh dấu đã đọc tất cả");
+      renderNotifications(f).catch(showError);
+    } catch (err) { ra.disabled = false; toast(err.message); }
   });
+  bindPushOptIn();
   el.querySelectorAll(".pvn-item").forEach((li) => li.addEventListener("click", (e) => {
     if (e.target.closest(".pvn-claim, .pvn-open-cust")) return;
     openNotification(li.dataset).catch(showError);
@@ -265,16 +294,57 @@ function pvB64urlToU8(s) {
   return out;
 }
 
-function renderPushCard() {
+const PUSH_OPTIN_KEY = "pv-push-optin-dismissed";
+function pushOptInDismissed() {
+  try { return localStorage.getItem(PUSH_OPTIN_KEY) === "1"; } catch { return false; }
+}
+function renderPushOptIn() {
+  if (pushOptInDismissed()) return "";
+  if (typeof isPartner === "function" && isPartner()) return "";
   const iosNeed = pvIsIos() && !pvIsStandalone();
-  const ok = pvPushSupported();
-  return `<section class="card pvn-push" id="pvnPush">
-    <h3>Thông báo trên điện thoại</h3>
-    ${!ok ? `<p class="small muted">Trình duyệt này chưa hỗ trợ thông báo đẩy. Dùng Chrome hoặc Safari (iOS 16.4 trở lên, sau khi thêm vào Màn hình chính).</p>` : ""}
-    ${iosNeed ? `<p>Trên iPhone hoặc iPad (iOS 16.4 trở lên): mở CRM bằng Safari, bấm <strong>Chia sẻ</strong>, chọn <strong>Thêm vào Màn hình chính</strong>. Mở lại từ icon vừa thêm (không mở trong Safari), rồi bấm nút bên dưới.</p>` : `<p class="small muted">Bật để nhận thông báo khi có phản ánh khẩn hoặc nhắc việc, cả khi đang không mở trang.</p>`}
+  const supported = pvPushSupported();
+  if (supported && typeof Notification !== "undefined" && Notification.permission === "granted") return "";
+  const txt = iosNeed
+    ? "Để nhận tin nhắn và việc gấp trên iPhone: thêm Petvisa vào Màn hình chính, rồi mở từ icon đó."
+    : supported && Notification.permission === "denied"
+      ? "Thông báo đang bị chặn trên máy này. Mở cài đặt trình duyệt để cho phép Petvisa."
+      : "Bật thông báo để nhận tin nhắn và việc gấp trên máy này.";
+  return `<div class="pvn-optin" id="pvnOptIn" role="status">
+    <p>${txt}</p>
     <div class="row-actions">
-      <button type="button" class="primary small" id="pvnPushOn" ${!ok || iosNeed ? "disabled" : ""}>Bật thông báo trên điện thoại</button>
-      <button type="button" class="secondary small" id="pvnPushOff" hidden>Tắt trên máy này</button>
+      ${supported && !iosNeed && Notification.permission !== "denied" ? `<button type="button" class="secondary small" id="pvnOptInYes">Bật thông báo</button>` : ""}
+      <button type="button" class="ghost small" id="pvnOptInNo">Để sau</button>
+    </div>
+  </div>`;
+}
+function bindPushOptIn() {
+  const box = $("pvnOptIn");
+  if (!box) return;
+  const hide = () => { try { localStorage.setItem(PUSH_OPTIN_KEY, "1"); } catch { /* */ } box.remove(); };
+  const no = $("pvnOptInNo");
+  if (no) no.addEventListener("click", hide);
+  const yes = $("pvnOptInYes");
+  if (yes) yes.addEventListener("click", async () => {
+    yes.disabled = true;
+    try {
+      const on = $("pvnPushOn");
+      if (on) on.click();
+      else {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { toast("Chưa được cho phép thông báo"); yes.disabled = false; return; }
+      }
+      hide();
+    } catch (err) { toast(err.message || "Không bật được thông báo"); yes.disabled = false; }
+  });
+}
+
+function renderPushCard() {
+  const granted = typeof Notification !== "undefined" && Notification.permission === "granted";
+  if (!granted) return "";
+  return `<section class="card pvn-push pvn-push-compact" id="pvnPush">
+    <div class="row-actions">
+      <button type="button" class="secondary small" id="pvnPushOn" disabled>Đã bật trên máy này</button>
+      <button type="button" class="secondary small" id="pvnPushOff">Tắt trên máy này</button>
     </div>
     <p class="small muted" id="pvnPushMsg"></p>
   </section>`;

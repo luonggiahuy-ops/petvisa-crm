@@ -16,12 +16,25 @@
   let leadCount = 0;
   let lastData = null;
   let kpiOpen = false;
+  let overdueOpen = false;
 
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const staff = () => !(typeof isPartner === "function" && isPartner());
   const teamAllowed = () => typeof isAdmin === "function" && isAdmin();
-  const wantTeam = () => teamAllowed() && lsGet(TEAM_KEY) === "team";
+  const hashScope = () => {
+    const raw = (location.hash || "").slice(1);
+    const qi = raw.indexOf("?");
+    if (qi < 0) return "";
+    return new URLSearchParams(raw.slice(qi + 1)).get("scope") || "";
+  };
+  const wantTeam = () => {
+    if (!teamAllowed()) return false;
+    const hs = hashScope();
+    if (hs === "me") return false;
+    if (hs === "team") return true;
+    return lsGet(TEAM_KEY) === "team";
+  };
 
   /* ---------- tiện ích ---------- */
   function dm(day) {
@@ -97,15 +110,22 @@
     </li>`;
   }
   /* v1.51: nhiều việc của cùng một ca thì gom lại: dòng ca + nút Gọi / Zalo chỉ hiện 1 lần */
-  function itemsHtml(items, t) {
-    const groups = [];
-    const byKey = new Map();
-    items.forEach((it) => {
-      const key = it.case_id ? `c:${it.case_id}` : it.customer_id ? `u:${it.customer_id}` : `x:${it.kind}:${it.id}`;
-      if (!byKey.has(key)) { const g = { key, items: [] }; byKey.set(key, g); groups.push(g); }
-      byKey.get(key).items.push(it);
-    });
-    return `<ul class="pvt-list">${groups.map((g) => {
+  function itemsHtml(items, t, opts) {
+    const Ux = window.PvStaffUx;
+    const groups = Ux && Ux.groupByCase ? Ux.groupByCase(items) : (() => {
+      const out = [];
+      const byKey = new Map();
+      items.forEach((it) => {
+        const key = it.case_id ? `c:${it.case_id}` : it.customer_id ? `u:${it.customer_id}` : `x:${it.kind}:${it.id}`;
+        if (!byKey.has(key)) { const g = { key, items: [] }; byKey.set(key, g); out.push(g); }
+        byKey.get(key).items.push(it);
+      });
+      return out;
+    })();
+    const limit = opts && opts.limit;
+    const expanded = Boolean(opts && opts.expanded);
+    const cut = Ux && Ux.collapseGroups ? Ux.collapseGroups(groups, limit, expanded) : { shown: groups, hidden: 0, canToggle: false };
+    const list = `<ul class="pvt-list">${cut.shown.map((g) => {
       if (g.items.length < 2) return itemRow(g.items[0], t);
       const h = g.items[0];
       const acts = [callBtn(h), zaloBtn(h)].join("");
@@ -120,6 +140,11 @@
         <ul class="pvt-sublist">${g.items.map((x) => itemRow(x, t, { grouped: true })).join("")}</ul>
       </li>`;
     }).join("")}</ul>`;
+    if (!cut.canToggle) return list;
+    const more = expanded
+      ? `<div class="pvt-more"><button type="button" class="secondary small" data-over-toggle="0">Thu gọn</button></div>`
+      : `<div class="pvt-more"><button type="button" class="secondary small" data-over-toggle="1">Xem thêm (${cut.hidden})</button></div>`;
+    return list + more;
   }
   function flightRow(r) {
     /* v1.89: thẻ kiểu vé máy bay: mã sân bay chữ to, đường cắt vé, ngày bay + đếm ngược, thanh tiến độ giấy tờ */
@@ -272,7 +297,10 @@
     const team = data.scope === "team";
     return `<div class="pvt-head">
       <div><h2>${ico("sun", 20)} Hôm nay${team ? " · cả nhóm" : ""}</h2><p class="pvt-date">${dayName}, ${dm(data.today)}/${data.today.slice(0, 4)}</p></div>
-      ${data.can_team ? `<label class="pvt-team"><input type="checkbox" id="pvtTeam" ${team ? "checked" : ""} /> <span>Xem cả nhóm</span></label>` : ""}
+      ${data.can_team ? `<div class="pvt-scope" role="group" aria-label="Phạm vi việc">
+        <button type="button" class="${team ? "" : "is-on"}" data-scope="me" aria-pressed="${team ? "false" : "true"}">Của tôi</button>
+        <button type="button" class="${team ? "is-on" : ""}" data-scope="team" aria-pressed="${team ? "true" : "false"}">Cả nhóm</button>
+      </div>` : ""}
     </div>`;
   }
   function kpiHtml() {
@@ -322,7 +350,7 @@
       ${pipelineHtml(data)}
       ${progressHtml(data.progress)}
       ${nothing ? `<div class="pvt-empty" role="status"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn việc quá hạn hay đến hạn hôm nay.</span></div>` : ""}
-      ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t), "pvt-over") : ""}
+      ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t, { limit: 5, expanded: overdueOpen }), "pvt-over") : ""}
       ${data.due_today.length ? block("today", "Đến hạn hôm nay", data.due_today.length, itemsHtml(data.due_today, t), "pvt-due") : ""}
       ${agendaHtml(data)}
       ${leadsBlockHtml(data.leads, data.can_claim)}
@@ -330,8 +358,20 @@
     </div>`;
     bindRows(el, () => renderToday().catch(showError));
     bindPipe(el, data);
-    const team = $("pvtTeam");
-    if (team) team.addEventListener("change", () => { lsSet(TEAM_KEY, team.checked ? "team" : "me"); renderToday().catch(showError); });
+    el.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => {
+      const scope = b.dataset.scope === "team" ? "team" : "me";
+      lsSet(TEAM_KEY, scope);
+      const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "");
+      const next = `#today?scope=${scope}${fromWork ? "&from=work" : ""}`;
+      if ((location.hash || "") !== next) {
+        try { history.replaceState(null, "", next); } catch { location.hash = next; }
+      }
+      renderToday().catch(showError);
+    }));
+    el.querySelectorAll("[data-over-toggle]").forEach((b) => b.addEventListener("click", () => {
+      overdueOpen = b.dataset.overToggle === "1";
+      renderToday().catch(showError);
+    }));
     const kpi = $("pvtKpi");
     if (kpi) {
       kpi.addEventListener("toggle", () => { kpiOpen = kpi.open; if (kpi.open) fillKpi(); });

@@ -14,9 +14,21 @@
     if (p.query) return true;
     return Boolean(p.view) && !OLD_HOME[p.view];
   }
+  function pvRedirectMywork(loc) {
+    const target = loc || (typeof location !== "undefined" ? location : null);
+    if (!target) return false;
+    const p = pvHashParts(target.hash);
+    if (p.view !== "mywork") return false;
+    const next = "#today?scope=me&from=work";
+    try { if (typeof history !== "undefined" && history.replaceState) history.replaceState(null, "", next); }
+    catch { target.hash = "today?scope=me&from=work"; }
+    try { localStorage.setItem("petvisa-today-scope", "me"); } catch { /* */ }
+    return true;
+  }
   function pvApplyDefaultHome(loc) {
     const target = loc || (typeof location !== "undefined" ? location : null);
     if (!target) return false;
+    if (pvRedirectMywork(target)) return true;
     if (pvIsDeepLink(target.hash)) return false;
     const next = "#today";
     if ((target.hash || "") === next) return false;
@@ -26,6 +38,7 @@
   }
   root.pvHashParts = pvHashParts;
   root.pvIsDeepLink = pvIsDeepLink;
+  root.pvRedirectMywork = pvRedirectMywork;
   root.pvApplyDefaultHome = pvApplyDefaultHome;
   try { pvApplyDefaultHome(); } catch (e) { /* không chặn app */ }
 })(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : this);

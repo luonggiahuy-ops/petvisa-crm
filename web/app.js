@@ -252,6 +252,11 @@ function hashView() {
 }
 function go() {
   let v = hashView() || (typeof defaultView === "function" ? defaultView() : "customers");
+  if (v === "mywork") {
+    try { localStorage.setItem("petvisa-today-scope", "me"); } catch (_) {}
+    try { history.replaceState(null, "", "#today?scope=me&from=work"); } catch (_) { location.hash = "#today?scope=me&from=work"; }
+    v = "today";
+  }
   if (v === "doctpl") {
     state.adminTab = "doctpl";
     try { history.replaceState(null, "", "#admin"); } catch (_) {}
