@@ -8,6 +8,8 @@ import { todayVN } from "../lib/settings";
 import { addDays } from "../lib/dates";
 import { CASE_NOT_HIDDEN_SQL } from "../lib/case-hidden";
 import { claimCase, primaryOwnerReady } from "../lib/case-claim";
+import { todayLayout } from "../lib/staff-ux-batch2";
+import { listDocsDeadlines, listDocsQueue, listOpsFlights, listStuckCases } from "../lib/staff-ux-batch2-db";
 import type { AppUser } from "../lib/types";
 
 type AppEnv = { Bindings: Env; Variables: { user: AppUser } };
@@ -262,7 +264,14 @@ today.get("/", async (c) => {
   const db = c.env.DB;
   // v1.53: horizon = số ngày của phần Lịch trình (mặc định 14, tối đa 60; màn Lịch trình dùng 30).
   const horizon = Math.max(1, Math.min(60, Number(c.req.query("horizon") || 14) || 14));
-  const [f, l] = await Promise.all([feed(db, user, wantTeam, t, horizon), leads(db, user)]);
+  const [f, l, stuck, docsQueue, docsDeadlines, opsFlights] = await Promise.all([
+    feed(db, user, wantTeam, t, horizon),
+    leads(db, user),
+    listStuckCases(db, user, wantTeam, t),
+    listDocsQueue(db, user, wantTeam),
+    listDocsDeadlines(db, user, wantTeam, t),
+    listOpsFlights(db, user, wantTeam, t),
+  ]);
   return c.json({
     ok: true,
     data: {
@@ -270,9 +279,25 @@ today.get("/", async (c) => {
       scope: wantTeam ? "team" : "me",
       can_team: canTeamView(user),
       can_claim: canClaimLead(user),
+      role: user.role,
+      layout: todayLayout(user.role),
       ...f,
       leads: l.rows,
-      counts: { overdue: f.overdue.length, due_today: f.due_today.length, flights: f.flights.length, leads: l.count },
+      stuck_cases: stuck.rows,
+      stuck_limit: stuck.limit,
+      docs_queue: docsQueue,
+      docs_deadlines: docsDeadlines,
+      ops_flights: opsFlights,
+      counts: {
+        overdue: f.overdue.length,
+        due_today: f.due_today.length,
+        flights: f.flights.length,
+        leads: l.count,
+        stuck: stuck.rows.length,
+        docs_queue: docsQueue.length,
+        docs_deadlines: docsDeadlines.length,
+        ops_flights: opsFlights.length,
+      },
     },
   });
 });

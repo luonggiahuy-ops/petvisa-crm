@@ -44,6 +44,8 @@ import { dueWorkCounts } from "../lib/due-work";
 import { destMatchParams, destMatchSql, resolveDestFilter } from "../lib/dest-filter";
 import { isOwnerLevelItem } from "../lib/owner-items";
 import { pushCaseRefsToSegment } from "../lib/flight-sync";
+import { isForwardStage } from "../lib/staff-ux-batch2";
+import { advancePreview, applyAdvanceFill, notifyDepositHandover, type AdvanceFill } from "../lib/staff-ux-batch2-db";
 import {
   CASE_NOT_HIDDEN_SQL,
   canHideOverdueCase,
@@ -658,6 +660,16 @@ cases.get("/", async (c) => {
     ticketParams: [...dueScopeParams, ...dueDestParams],
   });
   return c.json({ ok: true, data: redactForViewer(rows, user), work_counts, due_counts, archived_count: archRow?.n ?? 0, hidden_count: isAdminUser(user) && !isExternalViewer(user) ? (hidRow?.n ?? 0) : 0 });
+});
+
+cases.get("/:id/advance-preview", async (c) => {
+  const user = c.get("user");
+  if (user.role === "viewer" && user.user_kind === "partner") return c.json({ ok: false, error: "Không có quyền" }, 403);
+  const toStage = String(c.req.query("to_stage") || "").trim();
+  if (!toStage) return c.json({ ok: false, error: "Thiếu to_stage" }, 400);
+  const preview = await advancePreview(c.env.DB, c.req.param("id"), toStage);
+  if (!preview) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
+  return c.json({ ok: true, data: preview });
 });
 
 cases.get("/:id", async (c) => {
@@ -1403,10 +1415,17 @@ cases.post("/:id/transition", async (c) => {
     return c.json({ ok: false, error: "Tài khoản này không được chuyển giai đoạn ca" }, 403);
   }
   const id = c.req.param("id");
-  const body = await c.req.json<{ to_stage?: string; note?: string; override_reason?: string }>();
+  const body = await c.req.json<{
+    to_stage?: string;
+    note?: string;
+    override_reason?: string;
+    fill?: AdvanceFill;
+    owner_document_id?: string | null;
+    owner_operation_id?: string | null;
+  }>();
   const toStage = String(body.to_stage || "").trim();
   if (!toStage) return c.json({ ok: false, error: "Thiếu to_stage" }, 400);
-  const existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
+  let existing = await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id);
   if (!existing) return c.json({ ok: false, error: "Không tìm thấy ca" }, 404);
   if (Number(existing.is_cancelled) === 1) {
     return c.json({ ok: false, error: "Ca đã hủy, không chuyển giai đoạn được" }, 400);
@@ -1417,6 +1436,19 @@ cases.post("/:id/transition", async (c) => {
   const fromStage = String(existing.current_stage);
   if (fromStage === toStage) {
     return c.json({ ok: false, error: "Ca đã ở giai đoạn này" }, 400);
+  }
+  if (isForwardStage(fromStage, toStage) && (body.fill || body.owner_document_id || body.owner_operation_id)) {
+    try {
+      await applyAdvanceFill(c.env.DB, id, {
+        ...(body.fill || {}),
+        owner_document_id: body.owner_document_id ?? body.fill?.owner_document_id,
+        owner_operation_id: body.owner_operation_id ?? body.fill?.owner_operation_id,
+      });
+    } catch (err) {
+      const st = (err as Error & { status?: number }).status || 400;
+      return c.json({ ok: false, error: (err as Error).message }, st as 400 | 403 | 404);
+    }
+    existing = (await first<Record<string, unknown>>(c.env.DB, "SELECT * FROM cases WHERE id = ?", id)) || existing;
   }
   if (fromStage === "complete") {
     return c.json({ ok: false, error: "Không thể chuyển giai đoạn từ trạng thái hoàn tất" }, 400);
@@ -1618,6 +1650,9 @@ cases.post("/:id/transition", async (c) => {
   if (CASE_STAGES.indexOf(toStage as typeof CASE_STAGES[number]) > CASE_STAGES.indexOf(fromStage as typeof CASE_STAGES[number])) {
     await autoStageTodo(c.env.DB, id, toStage, existing, user).catch(() => null);
   }
+  if (toStage === "deposit") {
+    await notifyDepositHandover(c.env, id).catch(() => null);
+  }
   const warnings: { code: string; text: string }[] = [];
   if (toStage !== "complete") {
     if (!existing.primary_source) {
@@ -1815,7 +1850,7 @@ cases.post("/:id/payments", async (c) => {
   );
   await refreshPayable(c.env.DB, caseId);
   await autoDepositStatus(c.env.DB, caseId, kind, record.paid_at, user);
-  await syncAfterDeposit(c.env.DB, caseId, user).catch((e) => console.warn("syncAfterDeposit", e));
+  await syncAfterDeposit(c.env.DB, caseId, user, c.env).catch((e) => console.warn("syncAfterDeposit", e));
   let clawbacks = 0;
   if (kind === "refund") {
     const cse = await first<{ current_stage: string }>(c.env.DB, "SELECT current_stage FROM cases WHERE id = ?", caseId);
@@ -1929,7 +1964,7 @@ async function syncFlightMilestone(db: D1Database, caseId: string, travelDate: s
 /* v1.83: đã thu cọc (ghi nhận thanh toán hoặc sửa trạng thái cọc) thì dữ liệu khác đi theo:
    - ca đang ở Tiếp nhận / Tư vấn, báo giá: tự chuyển từng bước hợp lệ tới "Đã cọc" (cần có nước đến thật);
    - ba mẹ đang là "Khách mới" (lead): chuyển thành khách đang làm. Mỗi thay đổi đều ghi lịch sử. */
-async function syncAfterDeposit(db: D1Database, caseId: string, user: AppUser): Promise<void> {
+async function syncAfterDeposit(db: D1Database, caseId: string, user: AppUser, env?: Env): Promise<void> {
   const cs = await first<Record<string, unknown>>(db, "SELECT * FROM cases WHERE id = ?", caseId);
   if (!cs) return;
   const dep = String(cs.deposit_status || "none");
@@ -1950,6 +1985,7 @@ async function syncAfterDeposit(db: D1Database, caseId: string, user: AppUser): 
         summary: `Tự chuyển ${String(cs.case_number)} từ ${from} sang ${to} (đã ghi nhận cọc)`, before: { current_stage: from }, after: { current_stage: to } });
       from = to;
     }
+    if (env) await notifyDepositHandover(env, caseId).catch(() => null);
   }
   const cu = await first<{ id: string; status: string }>(db, "SELECT id, status FROM customers WHERE id = ?", String(cs.customer_id));
   if (cu && cu.status === "lead") {
@@ -2027,7 +2063,7 @@ cases.patch("/:id/tracking", async (c) => {
     after: input,
     request: c.req.raw,
   });
-  if ("deposit_status" in input) await syncAfterDeposit(c.env.DB, id, user).catch((e) => console.warn("syncAfterDeposit", e));
+  if ("deposit_status" in input) await syncAfterDeposit(c.env.DB, id, user, c.env).catch((e) => console.warn("syncAfterDeposit", e));
   const row = await first(c.env.DB, `${CASE_LIST_SQL} WHERE cs.id = ?`, id);
   if (row) {
     await attachPrimaryOwners(c.env.DB, [row as Record<string, unknown>]);

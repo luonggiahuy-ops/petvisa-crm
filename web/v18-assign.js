@@ -19,7 +19,8 @@ function pvCanAssignCase(c) {
 }
 function pvCanClaimCase(c) {
   if (!c || c.archived_at || Number(c.is_cancelled) || isPartner()) return false;
-  if (c.primary_owner_id) return false;
+  /* Chỉ hiện Nhận ca khi ca thật sự chưa có người phụ trách. */
+  if (c.primary_owner_id || c.owner_sales_id || c.owner_document_id || c.owner_operation_id) return false;
   return ["admin", "sales", "document_staff"].includes(role());
 }
 /* v1.61: Admin không "nhận ca" cho mình mà "giao ca" cho nhân viên; người khác vẫn tự nhận ca */
