@@ -11,6 +11,7 @@ KETOAN="X-Dev-Email: ketoan@petvisa.local"
 PARTNER="X-Dev-Email: partner@petvisa.local"
 FAIL=0
 PASS=0
+SKIP=0
 BODY=/tmp/petvisa-smoke-body.json
 
 check() {
@@ -384,11 +385,16 @@ code=$(req GET "/api/reports/audit?entity_type=role_permissions" "$ADMIN")
 expect_json "Đổi quyền có audit" "import json,sys; sys.exit(0 if len(json.load(open('$BODY'))['data'])>=2 else 1)"
 code=$(req GET "/api/reports/audit?entity_type=case" "$DOCS")
 check "Hồ sơ không xem audit (audit.view mặc định chỉ Admin)" "403" "$code"
+# Từ v1.83, ghi cọc tự chuyển CASE3 sang Đã cọc, nên kiểm quyền Lead→Tư vấn trên một ca mới còn ở Tiếp nhận.
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$CUS_ID\",\"pet_id\":\"$PET2\",\"destination_id\":\"dst_us\",\"confirm_duplicate\":true}")
+check "Tạo ca mới ở Tiếp nhận để kiểm quyền chuyển giai đoạn" "201" "$code"
+CASE_PERM=$(J "print(d['data']['id'])")
+expect_json "Ca mới đang ở Tiếp nhận" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['current_stage']=='lead' else 1)"
 code=$(req PUT /api/admin/permissions "$ADMIN" '{"changes":[{"role":"sales","permission":"workflow.tr_lead_quote","allowed":false}]}')
-code=$(req POST "/api/cases/$CASE3/transition" "$SALES" '{"to_stage":"consult_quote"}')
+code=$(req POST "/api/cases/$CASE_PERM/transition" "$SALES" '{"to_stage":"consult_quote"}')
 check "Tắt quyền chuyển Lead→Tư vấn thì Sales bị chặn" "403" "$code"
 code=$(req PUT /api/admin/permissions "$ADMIN" '{"changes":[{"role":"sales","permission":"workflow.tr_lead_quote","allowed":true}]}')
-code=$(req POST "/api/cases/$CASE3/transition" "$SALES" '{"to_stage":"consult_quote"}')
+code=$(req POST "/api/cases/$CASE_PERM/transition" "$SALES" '{"to_stage":"consult_quote"}')
 check "Bật lại thì Sales chuyển được" "200" "$code"
 
 # Đối tác / viewer: ẩn hẳn ticket
@@ -557,7 +563,8 @@ TCASE1=$(J "print(d['result']['case_id'])")
 code=$(tally_send /tmp/petvisa-tally-1.json)
 expect_json "Gửi lại cùng bài nộp: không tạo trùng" "import json,sys; d=json.load(open('$BODY')); sys.exit(0 if d.get('duplicate') and d['id']=='$TLY1' else 1)"
 code=$(req GET "/api/cases/$TCASE1" "$ADMIN")
-expect_json "Hồ sơ từ Tally ở giai đoạn lead, có mốc mặc định, bé là mèo" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['current_stage']=='lead' and len(d['milestones'])>=6 and d['pet_species']=='cat' and d['owner_sales_id'] is None else 1)"
+# Từ v1.47, "Tự giao ca mới" mặc định là single: ca mới tự giao cho Sales duy nhất đang hoạt động (dữ liệu mẫu chỉ có usr_sales).
+expect_json "Hồ sơ từ Tally ở giai đoạn lead, có mốc mặc định, bé là mèo, tự giao cho Sales duy nhất" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['current_stage']=='lead' and len(d['milestones'])>=6 and d['pet_species']=='cat' and d['owner_sales_id']=='usr_sales' else 1)"
 for i in $(seq 1 20); do
   code=$(req GET "/api/tally/submissions/$TLY1" "$DOCS")
   if python3 -c "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if any(a['kind']=='file' for a in d['attachments']) else 1)" 2>/dev/null; then break; fi
@@ -1224,6 +1231,10 @@ code=$(req GET /api/tally/settings "$ADMIN")
 python3 -c "import json; d=json.load(open('/tmp/petvisa-smoke-body.json'))['data']; json.dump({'mapping': d['default_mapping']}, open('/tmp/petvisa-map-v16.json','w'), ensure_ascii=False)"
 code=$(req PUT /api/tally/settings "$ADMIN" "$(cat /tmp/petvisa-map-v16.json)")
 check "Dat mapping mac dinh v1.6 truoc khi replay" "200" "$code"
+# Tệp mẫu form MeZzyE chứa link tệp Tally có chữ ký và dữ liệu khách thử thật, nên nằm ngoài repo (.gitignore).
+# Máy có tệp này chạy đủ phần dưới; máy không có (như GitHub Actions) ghi rõ BỎ QUA và chạy tiếp phần sau.
+MEZZEY_FIXTURE="scripts/fixtures/tally-mezzey-test.json"
+if [[ -f "$MEZZEY_FIXTURE" ]]; then
 # Replay payload form MeZzyE (doi response_id de chay lap lai duoc)
 python3 - <<'PY'
 import json, uuid, pathlib
@@ -1306,6 +1317,10 @@ ok = d.get('current_stage')=='lead' and d.get('intake_source')=='tally_vi'
 if ok and pets:
     ok = len(pets)>=2
 sys.exit(0 if ok else 1)"
+else
+  echo "BỎ QUA  Phát lại form Tally tiếng Việt (MeZzyE): thiếu $MEZZEY_FIXTURE (tệp riêng, không có trong repo)"
+  SKIP=$((SKIP + 1))
+fi
 
 echo
 echo "--- t89 Tally 2 forms ---"
@@ -1459,12 +1474,12 @@ d=json.load(open('$BODY'))['data']
 sys.exit(0 if d.get('destination_template_id')=='dst_other' and d.get('travel_date')=='2026-09-01' and d.get('current_stage')=='lead' else 1)"
 
 code=$(req GET /api/tally/settings "$ADMIN")
-expect_json "T89: settings co 2 form, secret boolean, khong lo secret" "import json,sys
+expect_json "T89: settings co 3 form (them X55EpV checklist), secret boolean, khong lo secret" "import json,sys
 d=json.load(open('$BODY'))['data']
 forms=d.get('forms') or []
 ids=sorted(f.get('id') for f in forms)
 blob=json.dumps(d)
-ok = d.get('secret_configured') is True and 'TALLY_SIGNING' not in blob and ids==['MeZzyE','pexZzZ'] and d['webhook_url'].endswith('/api/integrations/tally/webhook')
+ok = d.get('secret_configured') is True and 'TALLY_SIGNING' not in blob and ids==['MeZzyE','X55EpV','pexZzZ'] and d['webhook_url'].endswith('/api/integrations/tally/webhook')
 sys.exit(0 if ok else 1)"
 
 echo
@@ -1506,6 +1521,10 @@ check "Danh dau mat co ly do" "200" "$code"
 expect_json "status lost va ly do mat duoc luu" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('status')=='lost' and d.get('lost_reason')=='Ba mẹ chọn đơn vị khác' and d.get('is_lost') in (1,'1',True) else 1)"
 code=$(req GET "/api/customers?status=lost" "$ADMIN")
 check "GET customers status=lost" "200" "$code"
+# PVCB-45: ba mẹ đã mất ẩn khỏi danh sách Khách; chỉ trả khi có include_lost=1.
+expect_json "Danh sach mac dinh khong hien khach da mat (PVCB-45)" "import json,sys; d=json.load(open('$BODY')); sys.exit(0 if not any(r.get('id')=='$LOST_ID' for r in d['data']) else 1)"
+code=$(req GET "/api/customers?status=lost&include_lost=1" "$ADMIN")
+check "GET customers status=lost&include_lost=1" "200" "$code"
 expect_json "Danh sach lost gom khach vua danh dau" "import json,sys; d=json.load(open('$BODY')); rows=d['data']; sys.exit(0 if any(r.get('id')=='$LOST_ID' and r.get('status')=='lost' for r in rows) else 1)"
 code=$(req GET "/api/customers?kind=customer" "$ADMIN")
 check "GET customers kind=customer" "200" "$code"
@@ -1618,7 +1637,14 @@ done
 code=$(req GET "/api/cases?sort=priority" "$ADMIN")
 expect_json "Ca có missing_docs, priority_score, work_counts; ưu tiên giảm dần" "import json,sys
 d=json.load(open('/tmp/petvisa-smoke-body.json')); rows=d['data']; p=[r.get('priority_score') for r in rows]
-ok='work_counts' in d and all('missing_docs' in r and 'priority_score' in r and 'next_task_title' in r for r in rows) and p==sorted(p, reverse=True)
+# PVCB-43: ca cùng ba mẹ đứng liền nhau; nhóm xếp theo ca ưu tiên cao nhất, trong nhóm vẫn giảm dần.
+groups=[]
+for r in rows:
+    if groups and groups[-1][0]==r.get('customer_id'): groups[-1][1].append(r.get('priority_score'))
+    else: groups.append((r.get('customer_id'), [r.get('priority_score')]))
+contiguous=len({g[0] for g in groups})==len(groups)
+heads=[g[1][0] for g in groups]
+ok='work_counts' in d and all('missing_docs' in r and 'priority_score' in r and 'next_task_title' in r for r in rows) and contiguous and heads==sorted(heads, reverse=True) and all(g[1]==sorted(g[1], reverse=True) for g in groups)
 sys.exit(0 if ok else 1)"
 code=$(req GET "/api/cases?docs=du" "$ADMIN")
 expect_json "Lọc Đủ giấy tờ: không còn mục bắt buộc mở" "import json,sys
@@ -1922,7 +1948,7 @@ code=$(req PATCH "/api/cases/$PB_CASE" "$SALES" "{\"pet_id\":\"$PC_PET\",\"link_
 check "PET: gắn bé của khách khác vào ca (thêm đồng chủ)" "200" "$code"
 code=$(req GET "/api/pets/$PC_PET" "$ADMIN")
 expect_json "PET: bé có 2 chủ và nằm trong ca của khách B" "import json,sys; d=json.load(open('$BODY'))['data']; o=[x['customer_id'] for x in d['owners']]; sys.exit(0 if '$PB_CUS' in o and '$PC_CUS' in o and any(cs['id']=='$PB_CASE' for cs in d['cases']) else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$PC_CUS\",\"pet_id\":\"$PC_PET\",\"destination_id\":\"dst_kr\"}"); check "PET: thêm ca thứ hai cho cùng bé" "201" "$code"
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$PC_CUS\",\"pet_id\":\"$PC_PET\",\"destination_id\":\"dst_kr\",\"confirm_duplicate\":true}"); check "PET: thêm ca thứ hai cho cùng bé (đã xác nhận bé có ca đang mở, v1.48)" "201" "$code"
 code=$(req GET "/api/pets/$PC_PET" "$ADMIN")
 expect_json "PET: một bé, nhiều ca" "import json,sys; sys.exit(0 if len(json.load(open('$BODY'))['data']['cases'])>=2 else 1)"
 code=$(req GET "/api/customers/$PB_CUS" "$ADMIN")
@@ -1954,19 +1980,21 @@ code=$(req POST /api/pets "$SALES" "{\"customer_id\":\"$SB_CUS\",\"name\":\"Bôn
 code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"sgn\",\"destination_airport\":\"YYZ\"}")
 check "SB: mở ca chỉ chọn sân bay đến YYZ" "201" "$code"
 expect_json "SB: YYZ -> bộ Canada, mã hóa chữ hoa" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_ca' and d['origin_airport']=='SGN' and d['destination_airport']=='YYZ' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"HAN\",\"destination_airport\":\"CDG\"}")
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"HAN\",\"destination_airport\":\"CDG\",\"confirm_duplicate\":true}")
 expect_json "SB: CDG -> bộ EU" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_eu' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"SGN\",\"destination_airport\":\"BKK\"}")
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"SGN\",\"destination_airport\":\"BKK\",\"confirm_duplicate\":true}")
 check "SB: mở ca đi Thái Lan (chưa có bộ yêu cầu)" "201" "$code"; SB_TH=$(jget "d['data']['id']")
-expect_json "SB: BKK -> Nước khác, mã nước TH" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_other' and d['destination_country_code']=='TH' else 1)"
+# PVCB-41 (migration 0029): mọi nước đều có điểm đến riêng (dst_th...), checklist trống tới khi Admin lưu template.
+expect_json "SB: BKK -> điểm đến Thái Lan (dst_th), mã nước TH" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_th' and d['destination_country_code']=='TH' else 1)"
 code=$(req GET "/api/cases/$SB_TH" "$SALES")
 expect_json "SB: ca Thái Lan checklist trống, tên điểm đến = Thái Lan" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if len(d['checklist'])==0 and d['destination_name']=='Thái Lan' else 1)"
-code=$(req PATCH "/api/cases/$SB_TH" "$SALES" '{"destination_airport":"RMO"}'); check "SB: đổi sân bay đến sang Chisinau" "200" "$code"
+# Mã nước chỉ đi theo sân bay khi điểm đến là "Nước khác" (dst_other).
+code=$(req PATCH "/api/cases/$SB_TH" "$SALES" '{"destination_template_id":"dst_other","destination_airport":"RMO"}'); check "SB: đổi sang Nước khác, sân bay đến Chisinau" "200" "$code"
 code=$(req GET "/api/cases/$SB_TH" "$SALES")
 expect_json "SB: ca Nước khác lấy mã nước MD theo sân bay" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_country_code']=='MD' and d['destination_airport']=='RMO' and d['destination_name']=='Moldova' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"LHR\",\"destination_airport\":\"SGN\"}")
-expect_json "SB: nhập về Việt Nam -> Nước khác, VN" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_other' and d['destination_country_code']=='VN' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"destination_airport\":\"QQQ\"}"); check "SB: mã sân bay lạ bị chặn" "400" "$code"
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"LHR\",\"destination_airport\":\"SGN\",\"confirm_duplicate\":true}")
+expect_json "SB: nhập về Việt Nam -> điểm đến Việt Nam, VN" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_vn' and d['destination_country_code']=='VN' else 1)"
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"destination_airport\":\"QQQ\",\"confirm_duplicate\":true}"); check "SB: mã sân bay lạ bị chặn" "400" "$code"
 code=$(req PATCH "/api/cases/$SB_TH" "$SALES" '{"origin_airport":"QQQ"}'); check "SB: sửa ca với mã lạ bị chặn" "400" "$code"
 code=$(req POST /api/customers/quick "$SALES" "{\"full_name\":\"Ba mẹ SB Quick\",\"phone\":\"09$((RANDOM % 90000000 + 10000000))\",\"pet_name\":\"Mèo SB\",\"species\":\"cat\",\"destination_id\":\"dst_other\",\"destination_airport\":\"SIN\"}")
 check "SB: tạo nhanh đi Singapore" "201" "$code"
@@ -1989,10 +2017,11 @@ for pair in "Thái Lan:TH" "Singapore:SG" "Brazil:BR" "Moldova:MD" "Nhập về 
   TXT="${pair%%:*}"; CC="${pair##*:}"; R="tl$RANDOM$RANDOM"; P="09$((RANDOM % 90000000 + 10000000))"
   tally_payload "$R" "Ba mẹ TL $CC" "$P" "tl.$R@example.com" "Bé $CC" "$TXT" > /tmp/petvisa-tally-tl.json
   code=$(tally_send /tmp/petvisa-tally-tl.json)
-  expect_json "TL: \"$TXT\" -> ca Nước khác mã $CC" "import json,sys; r=json.load(open('$BODY'))['result']; sys.exit(0 if r['case_id'] and r['case_match']=='created' else 1)"
+  expect_json "TL: \"$TXT\" -> mở ca mã $CC" "import json,sys; r=json.load(open('$BODY'))['result']; sys.exit(0 if r['case_id'] and r['case_match']=='created' else 1)"
   TLC=$(python3 -c "import json; print(json.load(open('$BODY'))['result']['case_id'])")
   code=$(req GET "/api/cases/$TLC" "$DOCS")
-  expect_json "TL: \"$TXT\" ca có mã nước $CC + ghi chú" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_other' and d['destination_country_code']=='$CC' and 'Chưa có bộ yêu cầu' in (d['notes'] or '') and ('$CC'!='VN' or 'Việt Nam' in d['notes']) else 1)"
+  # PVCB-41: tên nước khớp thẳng điểm đến riêng (dst_th, dst_sg, ...), không còn qua "Nước khác" nên không có ghi chú "Chưa có bộ yêu cầu".
+  expect_json "TL: \"$TXT\" ca có điểm đến và mã nước $CC" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_'+'$CC'.lower() and d['destination_country_code']=='$CC' else 1)"
 done
 R="tl$RANDOM$RANDOM"; P="09$((RANDOM % 90000000 + 10000000))"
 tally_payload "$R" "Ba mẹ TL Canada" "$P" "tlc.$R@example.com" "Bé CA" "Canada" > /tmp/petvisa-tally-tl.json
@@ -2029,6 +2058,9 @@ expect_json "AS: staff có email" "import json,sys; d=json.load(open('$BODY'))['
 AS_SALES=$(python3 -c "import json; print([u['id'] for u in json.load(open('$BODY'))['data'] if u.get('email')=='sales@petvisa.local'][0])")
 AS_DOCS=$(python3 -c "import json; print([u['id'] for u in json.load(open('$BODY'))['data'] if u.get('email')=='docs@petvisa.local'][0])")
 AS_ADMIN=$(python3 -c "import json; print([u['id'] for u in json.load(open('$BODY'))['data'] if u.get('email')=='admin@petvisa.local'][0])")
+# Từ v1.47, chế độ mặc định "Cho Sales duy nhất" tự giao ca mới cho Sales, kể cả khi để trống.
+# Kiểm phần "Chưa giao" khi Admin tắt tự giao ca, rồi bật lại.
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"off"}'); check "AS: tắt tự giao ca để kiểm Chưa giao" "200" "$code"
 code=$(req POST /api/customers/quick "$ADMIN" "{\"full_name\":\"Phụ Trách Smoke\",\"phone\":\"0900001717\",\"pet_name\":\"Bơ\",\"species\":\"dog\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"\",\"confirm_duplicate\":true}")
 check "AS: tạo nhanh, admin để Chưa giao" "201" "$code"
 AS_CUS=$(jget "d['data']['customer_id']"); AS_CASE=$(jget "d['data']['cases'][0]['id']")
@@ -2036,6 +2068,7 @@ code=$(req GET "/api/cases/$AS_CASE" "$ADMIN"); expect_json "AS: ca mới chưa 
 code=$(req GET "/api/cases?sales=none&work_tab=all" "$ADMIN"); expect_json "AS: lọc Chưa giao thấy ca" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if any(r['id']=='$AS_CASE' for r in d) else 1)"
 code=$(req GET "/api/customers?owner=none" "$ADMIN"); expect_json "AS: lọc khách Chưa giao" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if any(r['id']=='$AS_CUS' for r in d) else 1)"
 code=$(req GET "/api/my-work" "$ADMIN"); expect_json "AS: Việc của tôi đếm ca chưa giao" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('unassigned',0)>=1 else 1)"
+code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}'); check "AS: bật lại tự giao ca" "200" "$code"
 code=$(req POST /api/customers/quick "$SALES" "{\"full_name\":\"Phụ Trách Smoke 2\",\"phone\":\"0900001718\",\"pet_name\":\"Su\",\"species\":\"cat\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"$AS_ADMIN\",\"confirm_duplicate\":true}")
 check "AS: tạo nhanh, sales chọn phụ trách khác" "201" "$code"; AS_CASE2=$(jget "d['data']['cases'][0]['id']")
 code=$(req GET "/api/cases/$AS_CASE2" "$ADMIN"); expect_json "AS: ca mới theo phụ trách đã chọn" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('owner_sales_id')=='$AS_ADMIN' else 1)"
@@ -2118,8 +2151,12 @@ check "CP: thêm bé phụ" "201" "$code"
 expect_json "CP: cảnh báo 2 bé cùng PETC (cả hai nhẹ)" "import json,sys; d=json.load(open('$BODY'))['data']; w=d.get('warning') or {}; ps=d.get('pets') or []; sys.exit(0 if len(ps)==2 and w.get('code')=='both_petc' and '1 bé PETC + 1 bé AVIH' in (w.get('suggestion') or '') else 1)"
 CP_SEC=$(python3 -c "import json; ps=json.load(open('$BODY'))['data']['pets']; print(next(p['id'] for p in ps if p['role']=='secondary'))")
 CP_SEC_PET=$(python3 -c "import json; ps=json.load(open('$BODY'))['data']['pets']; print(next(p['pet_id'] for p in ps if p['role']=='secondary'))")
+# v1.52: một ca có thể nhiều bé (tối đa 9), nên thêm bé thứ ba được; bỏ bé đó ngay để phần sau vẫn là 2 bé.
 code=$(req POST "/api/cases/$CP_CASE/pets" "$ADMIN" '{"name":"Bé thứ ba","species":"dog"}')
-check "CP: không thêm được bé thứ ba" "400" "$code"
+check "CP: thêm được bé thứ ba (tối đa 9 bé)" "201" "$code"
+CP_THIRD=$(python3 -c "import json; ps=json.load(open('$BODY'))['data']['pets']; print(next(p['id'] for p in ps if p.get('name')=='Bé thứ ba'))")
+code=$(req POST "/api/cases/$CP_CASE/pets/$CP_THIRD/remove" "$ADMIN" '{"reason":"smoke"}')
+check "CP: bỏ bé thứ ba" "200" "$code"
 code=$(req GET "/api/cases/$CP_CASE" "$ADMIN")
 check "CP: GET ca sau khi có 2 bé" "200" "$code"
 expect_json "CP: giấy tờ tách theo từng bé" "import json,sys; d=json.load(open('$BODY'))['data']; ck=d.get('checklist') or []; pids=set(i.get('pet_id') for i in ck if i.get('pet_id')); sys.exit(0 if len(pids)>=2 and '$CP_SEC_PET' in pids else 1)"
@@ -2258,9 +2295,9 @@ expect_json "T91: có template US, EU, CA, Ca nhập" "import json,sys
 ids={t['id'] for t in json.load(open('$BODY'))['data']['templates']}
 sys.exit(0 if {'dtpl_dst_us','dtpl_dst_eu','dtpl_dst_ca','dtpl_import'} <= ids else 1)"
 code=$(req GET "/api/doc-templates/match?destination_id=dst_us&case_kind=export&species=dog" "$ADMIN")
-expect_json "T91: khớp US chó 9 mục" "import json,sys
+expect_json "T91: khớp US chó 12 mục (có 3 ảnh CDC từ v1.77)" "import json,sys
 d=json.load(open('$BODY'))['data']
-sys.exit(0 if d.get('template',{}).get('id')=='dtpl_dst_us' and len(d.get('items') or [])==9 else 1)"
+sys.exit(0 if d.get('template',{}).get('id')=='dtpl_dst_us' and len(d.get('items') or [])==12 else 1)"
 code=$(req GET "/api/doc-templates/match?destination_id=dst_us&case_kind=export&species=cat" "$ADMIN")
 expect_json "T91: khớp US mèo 5 mục" "import json,sys
 d=json.load(open('$BODY'))['data']
@@ -2283,11 +2320,11 @@ check "T91: tạo ca US" "201" "$code"
 T91CASE=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$T91CASE" "$SALES")
 check "T91: lấy chi tiết ca US" "200" "$code"
-expect_json "T91: ca US gắn template, có nhãn bắt buộc, 9 mục hiện" "import json,sys
+expect_json "T91: ca US gắn template, có nhãn bắt buộc, 12 mục hiện" "import json,sys
 d=json.load(open('$BODY'))['data']
 items=[i for i in (d.get('checklist') or []) if int(i.get('tpl_hidden') or 0)==0 and int(i.get('kind_hidden') or 0)==0 and int(i.get('species_hidden') or 0)==0]
 req=[i for i in items if int(i.get('is_required') or 0)==1]
-sys.exit(0 if d.get('applied_checklist_template_id')=='dtpl_dst_us' and d.get('applied_checklist_template_name','').startswith('Ca xuất') and len(items)==9 and len(req)>=1 else 1)"
+sys.exit(0 if d.get('applied_checklist_template_id')=='dtpl_dst_us' and d.get('applied_checklist_template_name','').startswith('Ca xuất') and len(items)==12 and len(req)>=1 else 1)"
 code=$(req PATCH "/api/cases/$T91CASE" "$SALES" '{"destination_template_id":"dst_jp"}')
 check "T91: đổi điểm đến sang Nhật" "200" "$code"
 code=$(req GET "/api/cases/$T91CASE" "$SALES")
@@ -2296,15 +2333,15 @@ d=json.load(open('$BODY'))['data']
 all_items=d.get('checklist') or []
 shown=[i for i in all_items if int(i.get('tpl_hidden') or 0)==0 and int(i.get('kind_hidden') or 0)==0]
 hidden=[i for i in all_items if int(i.get('tpl_hidden') or 0)==1]
-sys.exit(0 if len(all_items)>=9 and len(shown)==0 and len(hidden)>=9 else 1)"
+sys.exit(0 if len(all_items)>=12 and len(shown)==0 and len(hidden)>=12 else 1)"
 code=$(req PATCH "/api/cases/$T91CASE" "$SALES" '{"destination_template_id":"dst_us"}')
 check "T91: đổi lại Hoa Kỳ" "200" "$code"
 code=$(req GET "/api/cases/$T91CASE" "$SALES")
-expect_json "T91: đổi lại thì hiện đủ 9 mục US" "import json,sys
+expect_json "T91: đổi lại thì hiện đủ 12 mục US" "import json,sys
 d=json.load(open('$BODY'))['data']
 shown=[i for i in (d.get('checklist') or []) if int(i.get('tpl_hidden') or 0)==0 and int(i.get('kind_hidden') or 0)==0]
-sys.exit(0 if d.get('applied_checklist_template_id')=='dtpl_dst_us' and len(shown)==9 else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$T91CUS\",\"pet_id\":\"$T91PET\",\"destination_id\":\"dst_eu\",\"case_kind\":\"import\",\"title\":\"Ca nhập template\"}")
+sys.exit(0 if d.get('applied_checklist_template_id')=='dtpl_dst_us' and len(shown)==12 else 1)"
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$T91CUS\",\"pet_id\":\"$T91PET\",\"destination_id\":\"dst_eu\",\"case_kind\":\"import\",\"title\":\"Ca nhập template\",\"confirm_duplicate\":true}")
 check "T91: tạo ca nhập" "201" "$code"
 T91IMP=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$T91IMP" "$SALES")
@@ -2434,11 +2471,11 @@ check "T124: ca không tồn tại thì 404" "404" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v26-onedrive.js")
 check "T124: có v26-onedrive.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
+expect_json "T124: SW có cache dạng v25-N và v26" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
 
 # T131: thông báo khách mới từ Tally + tab mặc định là Khách
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s else 1)"
+expect_json "T131: SW có cache dạng v25-N" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) else 1)"
 expect_json "T135: SW có pet-line.js" "import sys; s=open('$BODY').read(); sys.exit(0 if '/pet-line.js' in s else 1)"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v17-ui.js")
 expect_json "T170: defaultView là today (đối tác vào customers)" "import sys,re; s=open('$BODY').read(); sys.exit(0 if re.search(r'function defaultView\(\)\s*\{[^}]*\"customers\" : \"today\"', s) else 1)"
@@ -2504,7 +2541,7 @@ check "T166: đối tác không xem được cuộc gọi" "403" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v34-call.js")
 check "T166: có v34-call.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T166: SW v25-32 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
+expect_json "T166: SW có cache dạng v25-N và v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
 
 # ---------------------------------------------------------------- T170: Hôm nay của tôi, Khách mới chờ nhận, Xong / Dời
 code=$(req GET "/api/today" "$SALES")
@@ -2600,7 +2637,7 @@ fi
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v35-today.js")
 check "T170: có v35-today.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T170: SW v25-32 có v35-today" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v35-today.js' in s and '/v35-today.css' in s else 1)"
+expect_json "T170: SW có cache dạng v25-N và v35-today" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v35-today.js' in s and '/v35-today.css' in s else 1)"
 
 # ---------------------------------------------------------------- T171: Tự giao ca mới (Admin bật/tắt)
 code=$(req GET "/api/admin/auto-assign" "$ADMIN")
@@ -2649,7 +2686,7 @@ code=$(req GET "/api/cases/$K171T" "$ADMIN")
 expect_json "T171: off: ca Tally không có Sales, không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
 code=$(req GET "/api/today" "$DOCS")
 expect_json "T171: off: ca Tally nằm trong Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171T' for x in L) else 1)"
-code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\"}")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\",\"confirm_duplicate\":true}")
 K171E=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171E" "$ADMIN")
 expect_json "T171: off: chọn người phụ trách lúc tạo vẫn giao đúng người" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
@@ -2658,7 +2695,7 @@ check "T171: off: Sales nhận ca từ Khách mới chờ nhận" "200" "$code"
 # Bật lại
 code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
 check "T171: Admin bật lại Cho Sales duy nhất" "200" "$code"
-code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\"}")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"confirm_duplicate\":true}")
 K171C=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171C" "$ADMIN")
 expect_json "T171: bật lại: ca mới lại tự giao cho Sales" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
@@ -2681,7 +2718,7 @@ check "T192: có v51-staff-ux.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v51-staff-ux-core.js")
 check "T192: có v51-staff-ux-core.js" "200" "$code"
 
-echo "Result: $PASS passed, $FAIL failed"
+echo "Result: $PASS passed, $FAIL failed, $SKIP skipped"
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi

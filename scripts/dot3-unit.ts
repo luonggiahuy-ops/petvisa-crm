@@ -37,7 +37,17 @@ if (!vapidConfigured(env)) {
     }
   } catch { /* */ }
 }
-assert(vapidConfigured(env), "VAPID đã cấu hình local (không in khóa)");
+if (!vapidConfigured(env)) {
+  // Máy kiểm thử tự động (GitHub Actions) không có .dev.vars: tạo một cặp khoá VAPID tạm chỉ dùng trong lần chạy này,
+  // để vẫn kiểm được khung JWT và mã hoá Web Push bên dưới. Khoá thật của production không liên quan.
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const rawPub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  (env as unknown as Record<string, string>).VAPID_PUBLIC_KEY = Buffer.from(rawPub).toString("base64url");
+  (env as unknown as Record<string, string>).VAPID_PRIVATE_KEY = String(jwk.d);
+  console.log("dot3-unit: không có khoá VAPID local, dùng cặp khoá tạm cho lần chạy này");
+}
+assert(vapidConfigured(env), "VAPID đã cấu hình (không in khóa)");
 assert((env.VAPID_PUBLIC_KEY || "").startsWith("B"), "public key uncompressed");
 assert((env.VAPID_PUBLIC_KEY || "").length >= 80, "public key length");
 
