@@ -1984,10 +1984,10 @@ code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$
 expect_json "SB: CDG -> bộ EU" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_eu' else 1)"
 code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"SGN\",\"destination_airport\":\"BKK\",\"confirm_duplicate\":true}")
 check "SB: mở ca đi Thái Lan (chưa có bộ yêu cầu)" "201" "$code"; SB_TH=$(jget "d['data']['id']")
-# PVCB-41 (migration 0029): mọi nước đều có điểm đến riêng (dst_th...), checklist trống tới khi Admin lưu template.
+# PVCB-41 (migration 0029): mọi nước đều có điểm đến riêng (dst_th...). Từ 0048 Thái Lan có mẫu giấy tờ riêng.
 expect_json "SB: BKK -> điểm đến Thái Lan (dst_th), mã nước TH" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_th' and d['destination_country_code']=='TH' else 1)"
 code=$(req GET "/api/cases/$SB_TH" "$SALES")
-expect_json "SB: ca Thái Lan checklist trống, tên điểm đến = Thái Lan" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if len(d['checklist'])==0 and d['destination_name']=='Thái Lan' else 1)"
+expect_json "SB: ca Thái Lan có mẫu giấy tờ riêng (0048), tên điểm đến = Thái Lan" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if len(d['checklist'])>0 and d['destination_name']=='Thái Lan' else 1)"
 # Mã nước chỉ đi theo sân bay khi điểm đến là "Nước khác" (dst_other).
 # Ca xuất có điểm đến riêng: đổi sân bay đến sang nước khác thì điểm đến đi theo sân bay.
 code=$(req PATCH "/api/cases/$SB_TH" "$SALES" '{"destination_airport":"RMO"}'); check "SB: đổi sân bay đến của ca Thái Lan sang Chisinau" "200" "$code"
