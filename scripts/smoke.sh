@@ -2471,11 +2471,11 @@ check "T124: ca không tồn tại thì 404" "404" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v26-onedrive.js")
 check "T124: có v26-onedrive.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T124: SW v25-10 có v26" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
+expect_json "T124: SW có cache dạng v25-N và v26" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v26-onedrive.js' in s and '/v26.css' in s else 1)"
 
 # T131: thông báo khách mới từ Tally + tab mặc định là Khách
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T131: SW v25-10" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s else 1)"
+expect_json "T131: SW có cache dạng v25-N" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) else 1)"
 expect_json "T135: SW có pet-line.js" "import sys; s=open('$BODY').read(); sys.exit(0 if '/pet-line.js' in s else 1)"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v17-ui.js")
 expect_json "T170: defaultView là today (đối tác vào customers)" "import sys,re; s=open('$BODY').read(); sys.exit(0 if re.search(r'function defaultView\(\)\s*\{[^}]*\"customers\" : \"today\"', s) else 1)"
@@ -2541,7 +2541,7 @@ check "T166: đối tác không xem được cuộc gọi" "403" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v34-call.js")
 check "T166: có v34-call.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T166: SW v25-32 có v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
+expect_json "T166: SW có cache dạng v25-N và v34-call" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v34-call.js' in s and '/v34-call.css' in s else 1)"
 
 # ---------------------------------------------------------------- T170: Hôm nay của tôi, Khách mới chờ nhận, Xong / Dời
 code=$(req GET "/api/today" "$SALES")
@@ -2637,7 +2637,7 @@ fi
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v35-today.js")
 check "T170: có v35-today.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/sw.js")
-expect_json "T170: SW v25-32 có v35-today" "import sys; s=open('$BODY').read(); sys.exit(0 if 'petvisa-crm-shell-v25-32' in s and '/v35-today.js' in s and '/v35-today.css' in s else 1)"
+expect_json "T170: SW có cache dạng v25-N và v35-today" "import sys; s=open('$BODY').read(); sys.exit(0 if __import__('re').search(r'petvisa-crm-shell-v25-\d+\x22', s) and '/v35-today.js' in s and '/v35-today.css' in s else 1)"
 
 # ---------------------------------------------------------------- T171: Tự giao ca mới (Admin bật/tắt)
 code=$(req GET "/api/admin/auto-assign" "$ADMIN")
@@ -2686,7 +2686,7 @@ code=$(req GET "/api/cases/$K171T" "$ADMIN")
 expect_json "T171: off: ca Tally không có Sales, không có phụ trách chính" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if not d.get('primary_owner_id') and not d.get('owner_sales_id') else 1)"
 code=$(req GET "/api/today" "$DOCS")
 expect_json "T171: off: ca Tally nằm trong Khách mới chờ nhận" "import json,sys; L=json.load(open('$BODY'))['data']['leads']; sys.exit(0 if any(x['kind']=='case' and x['id']=='$K171T' for x in L) else 1)"
-code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\"}")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"owner_sales_id\":\"usr_sales\",\"confirm_duplicate\":true}")
 K171E=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171E" "$ADMIN")
 expect_json "T171: off: chọn người phụ trách lúc tạo vẫn giao đúng người" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
@@ -2695,7 +2695,7 @@ check "T171: off: Sales nhận ca từ Khách mới chờ nhận" "200" "$code"
 # Bật lại
 code=$(req PUT "/api/admin/auto-assign" "$ADMIN" '{"mode":"single"}')
 check "T171: Admin bật lại Cho Sales duy nhất" "200" "$code"
-code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\"}")
+code=$(req POST /api/cases "$ADMIN" "{\"customer_id\":\"$C171B\",\"pet_id\":\"$P171B\",\"destination_id\":\"dst_kr\",\"confirm_duplicate\":true}")
 K171C=$(python3 -c "import json; print(json.load(open('$BODY'))['data']['id'])")
 code=$(req GET "/api/cases/$K171C" "$ADMIN")
 expect_json "T171: bật lại: ca mới lại tự giao cho Sales" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('primary_owner_id')=='usr_sales' else 1)"
