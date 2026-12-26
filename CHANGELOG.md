@@ -2,6 +2,25 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## Mẫu giấy tờ cho các nước còn lại của công cụ "Bé đi được chưa?"
+- Migration `0048`: dữ liệu chép từ bảng quy định dùng chung trên petvisa.vn (WPCode snippet 10418, cập nhật 22/12/2026), chỉ đọc, không sửa web.
+- **38 nước có mẫu riêng**: Đài Loan, Hồng Kông, Macau, Mông Cổ, Trung Quốc, Campuchia, Lào, Philippines, Thái Lan, Malaysia, Mexico, Guam, Anh, Belarus, Moldova, Albania, Bắc Macedonia, Bosnia và Herzegovina, Montenegro, Georgia, Serbia, Nga, Thổ Nhĩ Kỳ, Ấn Độ, Kyrgyzstan, Kazakhstan, Uzbekistan, Nepal, Oman, Qatar, UAE, New Zealand, Brazil, Argentina, Chile, Panama, Colombia, Nam Phi. Mỗi mẫu có giấy tờ ba mẹ, chip (nếu nước đó yêu cầu), tiêm dại, titer kèm số ngày chờ, giấy phép nhập khẩu kèm mốc ngày, đặt chỗ cách ly (nếu có), giấy sức khỏe theo mô tả của công cụ, giấy kiểm dịch xuất cảnh, và một mục không bắt buộc "Đọc lưu ý riêng của tuyến này" (cách ly, cảnh báo, giới hạn số bé). New Zealand, Guam để "cần xác nhận".
+- **28 nước theo quy định EU**: 23 nước dùng chung mẫu Ca xuất · EU; Phần Lan, Ireland, Malta, Na Uy có thêm mục trị sán dây cho chó; Thụy Sĩ và Síp có thêm mục lưu ý riêng (giấy phép FSVO, báo trước 48 giờ, giống chó bị cấm).
+- Chưa làm: Hawaii (CRM chưa có điểm đến riêng, sân bay HNL vào Hoa Kỳ), bay nội địa và chiều về Việt Nam (đã có mẫu Ca nhập / nội địa riêng).
+
+## Mẫu giấy tờ theo công cụ "Bé đi được chưa?" (7 nước đầu)
+- Migration `0047`: thêm mẫu **Ca xuất** cho **Nhật Bản** (9 mục: 2 mũi dại, titer chờ 180 ngày, thông báo AQS trước 40 ngày, Form AC), **Hàn Quốc** (8 mục), **Singapore** (10 mục: PALS và giấy phép nhập khẩu trước 30 ngày, đặt chỗ cách ly AQC, giấy Schedule III), **Úc** (8 mục, ghi rõ bé phải sống 180 ngày ở nước được Úc duyệt; các mục để "cần xác nhận"). Nguồn: dữ liệu công cụ trên petvisa.vn, bản chép 21/12/2026.
+- **Đức** (`dst_de`) dùng chung mẫu Ca xuất · EU, giống ca có sân bay Frankfurt.
+- Mỹ, EU, Canada đã có mẫu khớp với công cụ nên giữ nguyên, không ghi đè chỉnh sửa của admin.
+- Nước nào admin đã tự tạo mẫu thì migration bỏ qua. Chỉ thêm dữ liệu, không đổi schema. Áp dụng cho ca tạo mới và ca đổi điểm đến; ca đang có không đổi.
+- 32 nước còn lại của công cụ làm sau.
+
+## Sửa 3 lỗi: Chưa giao, điểm đến theo sân bay, ghi chú checklist trống từ Tally
+- **Chưa giao**: khi người tạo chọn rõ "Chưa giao" (gửi `owner_sales_id` rỗng), ca không tự giao cho Sales, kể cả khi đang bật "Cho Sales duy nhất". Ca vào "Khách mới chờ nhận". Ca từ Tally và nhập file (không gửi trường này) vẫn theo cài đặt Tự giao ca mới.
+- **Điểm đến theo sân bay**: ca xuất đã có điểm đến riêng mà đổi sân bay đến sang nước khác thì điểm đến và mã nước đổi theo sân bay (giấy tờ cũ bị ẩn, giấy tờ nước mới hiện ra như khi chọn lại nước). Ca "Nước khác" vẫn chỉ đổi mã nước. Ca nhập và bay nội địa không đổi.
+- **Tally**: ca đi nước chưa có mẫu giấy tờ (checklist trống) có lại ghi chú "Chưa có bộ yêu cầu nhập cảnh riêng...", như ca "Nước khác". Đếm mục thật trên ca nên ca nhập về Việt Nam (có giấy tờ) không bị gắn nhầm ghi chú này.
+- `smoke.sh` có kiểm tra cho cả 3 chỗ. Không đổi schema D1.
+
 ## Đợt 1 nâng cấp — Kiểm thử tự chạy, hướng dẫn cho người sửa code
 - **GitHub Actions** (`.github/workflows/test.yml`): mỗi PR và mỗi lần gộp vào `main` chạy `typecheck`, mọi `scripts/*-unit.*`, `test:claim`, và `smoke.sh` trên database local tạm. Không đụng Cloudflare, không cần secret.
 - **`npm test`** chạy typecheck + toàn bộ kiểm thử đơn vị; `scripts/run-unit-tests.mjs` tự tìm bài mới theo tên `*-unit.ts` / `*-unit.mjs`.

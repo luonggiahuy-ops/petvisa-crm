@@ -176,6 +176,7 @@ export async function autoAssignNewCase(
   caseRow: { id: string; case_number: string; owner_sales_id?: string | null; owner_document_id?: string | null; customer_id?: string; pet_id?: string },
   actor: AppUser,
   request?: Request,
+  opts?: { explicitUnassigned?: boolean },
 ): Promise<{ mode: "single" | "none" | "pool" | "explicit"; primary_owner_id: string | null; notified: number }> {
   const db = env.DB;
   if (!(await primaryOwnerReady(db))) return { mode: "none", primary_owner_id: null, notified: 0 };
@@ -204,6 +205,20 @@ export async function autoAssignNewCase(
       dedupeKey: `case_assigned:${caseRow.id}:${explicit}`,
     }).catch(() => undefined);
     return { mode: "explicit", primary_owner_id: explicit, notified: 1 };
+  }
+
+  // Người tạo chọn rõ "Chưa giao": ca mới không có chủ, nằm trong "Khách mới chờ nhận", dù đang bật tự giao ca.
+  if (opts?.explicitUnassigned) {
+    await writeAudit(db, {
+      user: actor,
+      action: "assign",
+      entityType: "case",
+      entityId: caseRow.id,
+      caseId: caseRow.id,
+      summary: `Mở ca ${caseRow.case_number} chưa giao (người tạo chọn Chưa giao), chờ nhận trong Khách mới chờ nhận`,
+      request,
+    }).catch(() => undefined);
+    return { mode: "none", primary_owner_id: null, notified: 0 };
   }
 
   // v1.47: Admin tắt tự giao ca thì ca mới không có chủ, nằm trong "Khách mới chờ nhận".
