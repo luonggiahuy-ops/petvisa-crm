@@ -2,6 +2,12 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## Sửa 3 lỗi: Chưa giao, điểm đến theo sân bay, ghi chú checklist trống từ Tally
+- **Chưa giao**: khi người tạo chọn rõ "Chưa giao" (gửi `owner_sales_id` rỗng), ca không tự giao cho Sales, kể cả khi đang bật "Cho Sales duy nhất". Ca vào "Khách mới chờ nhận". Ca từ Tally và nhập file (không gửi trường này) vẫn theo cài đặt Tự giao ca mới.
+- **Điểm đến theo sân bay**: ca xuất đã có điểm đến riêng mà đổi sân bay đến sang nước khác thì điểm đến và mã nước đổi theo sân bay (giấy tờ cũ bị ẩn, giấy tờ nước mới hiện ra như khi chọn lại nước). Ca "Nước khác" vẫn chỉ đổi mã nước. Ca nhập và bay nội địa không đổi.
+- **Tally**: ca đi nước chưa có mẫu giấy tờ (checklist trống) có lại ghi chú "Chưa có bộ yêu cầu nhập cảnh riêng...", như ca "Nước khác".
+- `smoke.sh` có kiểm tra cho cả 3 chỗ. Không đổi schema D1.
+
 ## Đợt 1 nâng cấp — Kiểm thử tự chạy, hướng dẫn cho người sửa code
 - **GitHub Actions** (`.github/workflows/test.yml`): mỗi PR và mỗi lần gộp vào `main` chạy `typecheck`, mọi `scripts/*-unit.*`, `test:claim`, và `smoke.sh` trên database local tạm. Không đụng Cloudflare, không cần secret.
 - **`npm test`** chạy typecheck + toàn bộ kiểm thử đơn vị; `scripts/run-unit-tests.mjs` tự tìm bài mới theo tên `*-unit.ts` / `*-unit.mjs`.

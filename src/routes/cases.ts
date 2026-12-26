@@ -1070,7 +1070,13 @@ export async function createCaseInternal(c: Context<AppEnv>, body: Record<string
     after: { ...record, ...tracking },
     request: c.req.raw,
   });
-  const auto = await autoAssignNewCase(c.env, record, user, c.req.raw);
+  // Người tạo chọn rõ "Chưa giao" (gửi owner_sales_id rỗng, không có phụ trách giấy tờ): không tự giao cho Sales.
+  // Không gửi trường này (Tally, nhập file) thì vẫn theo cài đặt Tự giao ca mới.
+  const blankOwner = (v: unknown) => v === "" || v === null;
+  const explicitUnassigned = (("owner_sales_id" in body && blankOwner(body.owner_sales_id))
+      || ("assigned_sales_id" in body && blankOwner(body.assigned_sales_id)))
+    && !body.owner_sales_id && !body.assigned_sales_id && !body.owner_document_id;
+  const auto = await autoAssignNewCase(c.env, record, user, c.req.raw, { explicitUnassigned });
   if (auto.primary_owner_id) {
     record.primary_owner_id = auto.primary_owner_id;
     if (auto.mode === "single") record.owner_sales_id = auto.primary_owner_id;
@@ -1263,6 +1269,20 @@ cases.patch("/:id", requireWrite, async (c) => {
     const ap = await getAirport(c.env.DB, raw);
     if (!ap) return c.json({ ok: false, error: `Sân bay "${raw}" không có trong danh sách` }, 400);
     body[k] = ap.iata;
+  }
+  // Ca xuất đã có điểm đến riêng mà đổi sân bay đến sang nước khác: điểm đến đi theo sân bay
+  // (như khi chọn lại nước), để không còn ca ghi Thái Lan mà bay tới Moldova. Ca "Nước khác" giữ cách cũ
+  // (chỉ đổi mã nước). Ca nhập / nội địa không đổi, vì sân bay đến của chúng là Việt Nam.
+  if ("destination_airport" in body && body.destination_airport && body.destination_airport !== existing.destination_airport
+      && !("destination_template_id" in body) && String(existing.destination_template_id || "") !== "dst_other") {
+    const kindAfter = String(body.case_kind ?? existing.case_kind ?? "export") || "export";
+    if (kindAfter === "export") {
+      const ap = await getAirport(c.env.DB, body.destination_airport);
+      if (ap) {
+        const apTpl = await templateForAirport(c.env.DB, ap);
+        if (apTpl.id !== "dst_other" && apTpl.id !== existing.destination_template_id) body.destination_template_id = apTpl.id;
+      }
+    }
   }
   {
     const tplChanged = "destination_template_id" in body && body.destination_template_id && body.destination_template_id !== existing.destination_template_id;
