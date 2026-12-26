@@ -55,6 +55,8 @@ jobs:
       - name: Chuẩn bị database local và dữ liệu mẫu
         run: |
           cp .dev.vars.example .dev.vars
+          # Cặp khoá VAPID tạm chỉ cho lần chạy này (kiểm đăng ký thông báo đẩy); không phải khoá thật.
+          node -e 'const c=require("node:crypto");const {publicKey,privateKey}=c.generateKeyPairSync("ec",{namedCurve:"P-256"});const pub=publicKey.export({format:"jwk"});const prv=privateKey.export({format:"jwk"});const raw=Buffer.concat([Buffer.from([4]),Buffer.from(pub.x,"base64url"),Buffer.from(pub.y,"base64url")]);console.log("VAPID_PUBLIC_KEY="+raw.toString("base64url"));console.log("VAPID_PRIVATE_KEY="+prv.d);' >> .dev.vars
           npm run db:migrate:local
           npm run db:seed:local
       - name: Mở app local
