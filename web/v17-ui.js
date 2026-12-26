@@ -1527,7 +1527,7 @@ function syncV17Nav() {
       on = dv === v;
     }
     const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "") && v === "today";
-    if (fromWork) on = dv === "mywork";
+    if (fromWork && document.querySelector('#bottomNav a[data-view="mywork"], #deskSidebar a[data-view="mywork"]')) on = dv === "mywork";
     a.classList.toggle("active", Boolean(on));
   });
   const primary = ["today", "cases", "customers", "mywork"];

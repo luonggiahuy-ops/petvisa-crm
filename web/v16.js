@@ -75,7 +75,9 @@ function syncBottomNav() {
   const v = state.view;
   const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "") && v === "today";
   document.querySelectorAll("#bottomNav a").forEach((a) => {
-    a.classList.toggle("active", fromWork ? a.dataset.view === "mywork" : a.dataset.view === v);
+    /* v1.94: đường dẫn Việc cũ (from=work) tô sáng Hôm nay khi menu không còn mục Việc */
+    const hasWork = Boolean(document.querySelector('#bottomNav a[data-view="mywork"]'));
+    a.classList.toggle("active", fromWork && hasWork ? a.dataset.view === "mywork" : a.dataset.view === v);
   });
   /* v1.94: Chat thay mục Việc trên thanh dưới; đối tác không có chat nội bộ */
   const chat = document.getElementById("btnChatNav");
