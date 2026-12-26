@@ -12,7 +12,7 @@ Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu t�
 ## Sửa 3 lỗi: Chưa giao, điểm đến theo sân bay, ghi chú checklist trống từ Tally
 - **Chưa giao**: khi người tạo chọn rõ "Chưa giao" (gửi `owner_sales_id` rỗng), ca không tự giao cho Sales, kể cả khi đang bật "Cho Sales duy nhất". Ca vào "Khách mới chờ nhận". Ca từ Tally và nhập file (không gửi trường này) vẫn theo cài đặt Tự giao ca mới.
 - **Điểm đến theo sân bay**: ca xuất đã có điểm đến riêng mà đổi sân bay đến sang nước khác thì điểm đến và mã nước đổi theo sân bay (giấy tờ cũ bị ẩn, giấy tờ nước mới hiện ra như khi chọn lại nước). Ca "Nước khác" vẫn chỉ đổi mã nước. Ca nhập và bay nội địa không đổi.
-- **Tally**: ca đi nước chưa có mẫu giấy tờ (checklist trống) có lại ghi chú "Chưa có bộ yêu cầu nhập cảnh riêng...", như ca "Nước khác".
+- **Tally**: ca đi nước chưa có mẫu giấy tờ (checklist trống) có lại ghi chú "Chưa có bộ yêu cầu nhập cảnh riêng...", như ca "Nước khác". Đếm mục thật trên ca nên ca nhập về Việt Nam (có giấy tờ) không bị gắn nhầm ghi chú này.
 - `smoke.sh` có kiểm tra cho cả 3 chỗ. Không đổi schema D1.
 
 ## Đợt 1 nâng cấp — Kiểm thử tự chạy, hướng dẫn cho người sửa code

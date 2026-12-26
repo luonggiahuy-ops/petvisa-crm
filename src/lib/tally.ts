@@ -869,7 +869,11 @@ export async function processSubmission(
       caseMatch = "created";
       // Nước có điểm đến riêng (PVCB-41) nhưng chưa có mẫu giấy tờ: ca mở với checklist trống.
       // Ghi chú như ca "Nước khác" để nhân viên biết phải thêm giấy tờ tay.
-      if (mapped.destination_id !== "dst_other" && typeof created.checklist_created === "number" && created.checklist_created === 0) {
+      // Đếm mục thật trên ca, vì ca nhập có thể nhận checklist ở bước khác nên checklist_created = 0 dù ca có giấy tờ.
+      const ckCount = mapped.destination_id !== "dst_other"
+        ? await first<{ n: number }>(db, "SELECT COUNT(*) AS n FROM case_checklist_items WHERE case_id = ? AND IFNULL(tpl_hidden, 0) = 0", caseId).catch(() => null)
+        : null;
+      if (ckCount && Number(ckCount.n) === 0) {
         await run(
           db,
           "UPDATE cases SET notes = CASE WHEN IFNULL(notes, '') = '' THEN ? ELSE notes || ' · ' || ? END, updated_at = ? WHERE id = ?",
