@@ -384,11 +384,16 @@ code=$(req GET "/api/reports/audit?entity_type=role_permissions" "$ADMIN")
 expect_json "Đổi quyền có audit" "import json,sys; sys.exit(0 if len(json.load(open('$BODY'))['data'])>=2 else 1)"
 code=$(req GET "/api/reports/audit?entity_type=case" "$DOCS")
 check "Hồ sơ không xem audit (audit.view mặc định chỉ Admin)" "403" "$code"
+# Từ v1.83, ghi cọc tự chuyển CASE3 sang Đã cọc, nên kiểm quyền Lead→Tư vấn trên một ca mới còn ở Tiếp nhận.
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$CUS_ID\",\"pet_id\":\"$PET2\",\"destination_id\":\"dst_us\",\"confirm_duplicate\":true}")
+check "Tạo ca mới ở Tiếp nhận để kiểm quyền chuyển giai đoạn" "201" "$code"
+CASE_PERM=$(J "print(d['data']['id'])")
+expect_json "Ca mới đang ở Tiếp nhận" "import json,sys; sys.exit(0 if json.load(open('$BODY'))['data']['current_stage']=='lead' else 1)"
 code=$(req PUT /api/admin/permissions "$ADMIN" '{"changes":[{"role":"sales","permission":"workflow.tr_lead_quote","allowed":false}]}')
-code=$(req POST "/api/cases/$CASE3/transition" "$SALES" '{"to_stage":"consult_quote"}')
+code=$(req POST "/api/cases/$CASE_PERM/transition" "$SALES" '{"to_stage":"consult_quote"}')
 check "Tắt quyền chuyển Lead→Tư vấn thì Sales bị chặn" "403" "$code"
 code=$(req PUT /api/admin/permissions "$ADMIN" '{"changes":[{"role":"sales","permission":"workflow.tr_lead_quote","allowed":true}]}')
-code=$(req POST "/api/cases/$CASE3/transition" "$SALES" '{"to_stage":"consult_quote"}')
+code=$(req POST "/api/cases/$CASE_PERM/transition" "$SALES" '{"to_stage":"consult_quote"}')
 check "Bật lại thì Sales chuyển được" "200" "$code"
 
 # Đối tác / viewer: ẩn hẳn ticket
@@ -557,7 +562,8 @@ TCASE1=$(J "print(d['result']['case_id'])")
 code=$(tally_send /tmp/petvisa-tally-1.json)
 expect_json "Gửi lại cùng bài nộp: không tạo trùng" "import json,sys; d=json.load(open('$BODY')); sys.exit(0 if d.get('duplicate') and d['id']=='$TLY1' else 1)"
 code=$(req GET "/api/cases/$TCASE1" "$ADMIN")
-expect_json "Hồ sơ từ Tally ở giai đoạn lead, có mốc mặc định, bé là mèo" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['current_stage']=='lead' and len(d['milestones'])>=6 and d['pet_species']=='cat' and d['owner_sales_id'] is None else 1)"
+# Từ v1.47, "Tự giao ca mới" mặc định là single: ca mới tự giao cho Sales duy nhất đang hoạt động (dữ liệu mẫu chỉ có usr_sales).
+expect_json "Hồ sơ từ Tally ở giai đoạn lead, có mốc mặc định, bé là mèo, tự giao cho Sales duy nhất" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['current_stage']=='lead' and len(d['milestones'])>=6 and d['pet_species']=='cat' and d['owner_sales_id']=='usr_sales' else 1)"
 for i in $(seq 1 20); do
   code=$(req GET "/api/tally/submissions/$TLY1" "$DOCS")
   if python3 -c "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if any(a['kind']=='file' for a in d['attachments']) else 1)" 2>/dev/null; then break; fi

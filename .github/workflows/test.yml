@@ -50,6 +50,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Cài pdftotext (smoke.sh đọc chữ trong PDF báo giá / hợp đồng)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - name: Chuẩn bị database local và dữ liệu mẫu
         run: |
           cp .dev.vars.example .dev.vars
@@ -57,7 +59,7 @@ jobs:
           npm run db:seed:local
       - name: Mở app local
         run: |
-          npx wrangler dev --local --port 8787 > /tmp/wrangler.log 2>&1 &
+          npx wrangler dev --local --test-scheduled --port 8787 > /tmp/wrangler.log 2>&1 &
           for i in $(seq 1 90); do
             if curl -fsS http://127.0.0.1:8787/health > /dev/null 2>&1; then echo "App đã chạy"; exit 0; fi
             sleep 2
