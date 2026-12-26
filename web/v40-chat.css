@@ -122,3 +122,14 @@ html.pvc-shake body { animation: pvc-shake .8s cubic-bezier(.36, .07, .19, .97) 
 #pvChat .pvc-sort-seg { display: flex; gap: 6px; }
 #pvChat .pvc-sort-seg label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line, #eadfd4); background: #fff; font-size: 13.5px; font-weight: 600; }
 #pvChat .pvc-sort-seg label:has(input:checked) { border-color: #2f8a57; background: #e9f7ef; }
+
+/* v1.94 · Chat nằm trên thanh menu dưới (điện thoại) và thanh bên (máy tính); bỏ nút chat nổi.
+   Chỉ dùng biến màu có sẵn nên chế độ tối tự theo. */
+.pvc-fab { display: none !important; }
+#bottomNav #btnChatNav { position: relative; }
+#bottomNav #btnChatNav .pv-chat-badge { position: absolute; top: 4px; left: calc(50% + 6px); margin: 0; background: var(--danger); }
+.desk-sidebar [data-chat-nav] .pv-chat-badge { margin-left: auto; background: var(--danger); }
+body.crm-sidebar-collapsed .desk-sidebar [data-chat-nav] { position: relative; }
+body.crm-sidebar-collapsed .desk-sidebar [data-chat-nav] .pv-chat-badge { position: absolute; top: 2px; right: 2px; }
+[data-chat-nav].is-wiggle .nav-ico, .desk-sidebar [data-chat-nav].is-wiggle svg { animation: pvc-wiggle 1.2s ease both; }
+@media (prefers-reduced-motion: reduce) { [data-chat-nav].is-wiggle .nav-ico, .desk-sidebar [data-chat-nav].is-wiggle svg { animation: none; } }
