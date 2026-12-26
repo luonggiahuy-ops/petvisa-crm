@@ -23,6 +23,9 @@ const Ux = ctx.PvStaffUx2 as {
   todayLayout: typeof todayLayout;
   caseIsUnassigned: (c: Record<string, unknown>) => boolean;
   collapseList: typeof collapseList;
+  todayOrder: (role: string) => string[];
+  agendaSkipsFlights: (role: string) => boolean;
+  nowCount: (d: Record<string, unknown[]>) => number;
 };
 
 let fail = 0;
@@ -78,6 +81,14 @@ check("ca đứng mặc định 5 dòng + Xem thêm", cut.shown.length === 5 && 
 check("JS: ca đã có chủ thì không coi là chưa giao", !Ux.caseIsUnassigned({ primary_owner_id: "usr_sales" }));
 check("JS: ca trống chủ mới là chưa giao", Ux.caseIsUnassigned({}));
 check("JS layout Vận hành", Ux.todayLayout("operation").prominent[0] === "ops_flights");
+check("Hôm nay Sales: Cần làm ngay đứng đầu", Ux.todayOrder("sales")[0] === "now");
+check("Hôm nay Admin: Cần làm ngay đứng đầu", Ux.todayOrder("admin")[0] === "now");
+check("Hôm nay Giấy tờ: hàng chờ giấy tờ trước Cần làm ngay", Ux.todayOrder("document_staff").indexOf("docs_queue") < Ux.todayOrder("document_staff").indexOf("now"));
+check("Hôm nay Vận hành: chuyến bay trước Cần làm ngay", Ux.todayOrder("operation")[0] === "ops_flights");
+check("Hôm nay: lịch sắp tới và chỉ số luôn ở cuối", ["sales", "admin", "document_staff", "operation", ""].every((r) => { const o = Ux.todayOrder(r); return o[o.length - 1] === "overview" && o[o.length - 2] === "agenda"; }));
+check("Hôm nay: mỗi vai trò thấy ca đứng đúng 1 lần", ["sales", "document_staff", "operation"].every((r) => Ux.todayOrder(r).filter((k) => k === "stuck").length === 1));
+check("Vận hành: lịch sắp tới bỏ chuyến bay (đã có khối riêng)", Ux.agendaSkipsFlights("operation") && !Ux.agendaSkipsFlights("sales"));
+check("Cần làm ngay đếm khách mới + quá hạn + hôm nay", Ux.nowCount({ leads: [1, 2], overdue: [1], due_today: [1, 2, 3] }) === 6 && Ux.nowCount({}) === 0);
 check("JS thiếu trường Đã cọc", Ux.missingFieldsForStage("deposit", {}, [{ id: "p", name: "Luna" }]).length >= 4);
 
 if (fail) {
