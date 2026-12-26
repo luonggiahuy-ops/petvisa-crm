@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## Mẫu giấy tờ theo công cụ "Bé đi được chưa?" (7 nước đầu)
+- Migration `0047`: thêm mẫu **Ca xuất** cho **Nhật Bản** (9 mục: 2 mũi dại, titer chờ 180 ngày, thông báo AQS trước 40 ngày, Form AC), **Hàn Quốc** (8 mục), **Singapore** (10 mục: PALS và giấy phép nhập khẩu trước 30 ngày, đặt chỗ cách ly AQC, giấy Schedule III), **Úc** (8 mục, ghi rõ bé phải sống 180 ngày ở nước được Úc duyệt; các mục để "cần xác nhận"). Nguồn: dữ liệu công cụ trên petvisa.vn, bản chép 21/12/2026.
+- **Đức** (`dst_de`) dùng chung mẫu Ca xuất · EU, giống ca có sân bay Frankfurt.
+- Mỹ, EU, Canada đã có mẫu khớp với công cụ nên giữ nguyên, không ghi đè chỉnh sửa của admin.
+- Nước nào admin đã tự tạo mẫu thì migration bỏ qua. Chỉ thêm dữ liệu, không đổi schema. Áp dụng cho ca tạo mới và ca đổi điểm đến; ca đang có không đổi.
+- 32 nước còn lại của công cụ làm sau.
+
 ## Sửa 3 lỗi: Chưa giao, điểm đến theo sân bay, ghi chú checklist trống từ Tally
 - **Chưa giao**: khi người tạo chọn rõ "Chưa giao" (gửi `owner_sales_id` rỗng), ca không tự giao cho Sales, kể cả khi đang bật "Cho Sales duy nhất". Ca vào "Khách mới chờ nhận". Ca từ Tally và nhập file (không gửi trường này) vẫn theo cài đặt Tự giao ca mới.
 - **Điểm đến theo sân bay**: ca xuất đã có điểm đến riêng mà đổi sân bay đến sang nước khác thì điểm đến và mã nước đổi theo sân bay (giấy tờ cũ bị ẩn, giấy tờ nước mới hiện ra như khi chọn lại nước). Ca "Nước khác" vẫn chỉ đổi mã nước. Ca nhập và bay nội địa không đổi.

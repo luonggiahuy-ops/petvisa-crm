@@ -122,8 +122,26 @@ const caChip = ca.items.find((i) => i.item_key.includes("microchip"));
 check("Canada microchip khong bat buoc (0018)", !!caChip && Number(caChip.is_required) === 0);
 check("Canada 11 muc dang dung", ca.items.length === 11);
 
+const th = listNew({ destination_template_id: "dst_th", case_kind: "export", species: "dog", travel_mode: "tbd" });
+check("Thai Lan xuat: chua co catalog, checklist rong", th.items.length === 0 && th.template_id === null);
+
+// 0047: mẫu theo công cụ "Bé đi được chưa?" (Nhật, Hàn, Singapore, Úc; Đức dùng mẫu EU).
+const keysOf = (r: { items: { item_key: string }[] }) => r.items.map((i) => i.item_key);
 const jp = listNew({ destination_template_id: "dst_jp", case_kind: "export", species: "dog", travel_mode: "tbd" });
-check("Nhat Ban xuat: khong co catalog, checklist rong", jp.items.length === 0 && jp.template_id === null);
+check("Nhat Ban xuat: mau dtpl_dst_jp 9 muc", jp.template_id === "dtpl_dst_jp" && jp.items.length === 9);
+check("Nhat Ban: co titer, 2 mui dai, thong bao AQS, Form AC", ["titer_report", "rabies_cert", "import_notice", "health_cert", "authority_endorsement"].every((k) => keysOf(jp).includes(k))
+  && jp.items.some((i) => i.label.includes("2 mũi")) && jp.items.some((i) => i.label.includes("Form AC")));
+const jpCat = listNew({ destination_template_id: "dst_jp", case_kind: "export", species: "cat", travel_mode: "tbd" });
+check("Nhat Ban: meo cung 9 muc", jpCat.items.length === 9);
+const kr = listNew({ destination_template_id: "dst_kr", case_kind: "export", species: "dog", travel_mode: "tbd" });
+check("Han Quoc xuat: 8 muc, co titer", kr.template_id === "dtpl_dst_kr" && kr.items.length === 8 && keysOf(kr).includes("titer_report"));
+const sg = listNew({ destination_template_id: "dst_sg", case_kind: "export", species: "cat", travel_mode: "tbd" });
+check("Singapore xuat: 10 muc, co PALS va AQC", sg.template_id === "dtpl_dst_sg" && sg.items.length === 10 && keysOf(sg).includes("import_permit") && keysOf(sg).includes("aqc_booking"));
+const au = listNew({ destination_template_id: "dst_au", case_kind: "export", species: "dog", travel_mode: "tbd" });
+check("Uc xuat: 8 muc, co ke hoach 180 ngay nuoc thu ba, khong titer", au.template_id === "dtpl_dst_au" && au.items.length === 8 && keysOf(au).includes("third_country_plan") && !keysOf(au).includes("titer_report"));
+const de = listNew({ destination_template_id: "dst_de", case_kind: "export", species: "dog", travel_mode: "tbd" });
+const eu = listNew({ destination_template_id: "dst_eu", case_kind: "export", species: "dog", travel_mode: "tbd" });
+check("Duc dung chung mau EU", de.template_id === "dtpl_dst_eu" && de.items.length === eu.items.length && eu.items.length === 10);
 
 const im = listNew({ destination_template_id: "dst_jp", case_kind: "import", species: "dog", travel_mode: "tbd" });
 check("Ca nhap 6 muc moi diem den", im.items.length === 6 && im.template_id === "dtpl_import");
