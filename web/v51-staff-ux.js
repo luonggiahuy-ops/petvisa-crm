@@ -81,10 +81,12 @@
   }
   function paintWorkNav() {
     const onWork = fromWork() && ((typeof hashView === "function" ? hashView() : "") === "today" || (location.hash || "").indexOf("#today") === 0);
-    document.querySelectorAll('#bottomNav a[data-view="mywork"], #deskSidebar a[data-view="mywork"]').forEach((a) => {
+    const workLinks = document.querySelectorAll('#bottomNav a[data-view="mywork"], #deskSidebar a[data-view="mywork"]');
+    workLinks.forEach((a) => {
       a.classList.toggle("active", onWork);
     });
-    if (onWork) {
+    /* v1.94: không còn mục Việc trên menu thì đường dẫn Việc cũ tô sáng Hôm nay như bình thường */
+    if (onWork && workLinks.length) {
       document.querySelectorAll('#bottomNav a[data-view="today"], #deskSidebar a[data-view="today"]').forEach((a) => a.classList.remove("active"));
     }
   }

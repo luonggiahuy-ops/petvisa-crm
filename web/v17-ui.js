@@ -1441,16 +1441,22 @@ function buildSidebar() {
     <div class="side-main">
     <div class="side-group">
       ${isPartner() ? link("dashboard", "dashboard", "layout", "Tổng quan") : link("today", "today", "sun", "Hôm nay")}
-      ${!isPartner() ? link("mywork", "mywork", "check-square", "Việc của tôi") : ""}
+      ${!isPartner() ? (() => {
+        /* v1.94: "Việc của tôi" (trùng Hôm nay · Của tôi) thay bằng Chat; link #mywork cũ vẫn vào được */
+        const n = typeof window.pvChatUnread === "function" ? window.pvChatUnread() : 0;
+        return `<button type="button" class="side-link" data-chat-nav title="Chat nội bộ" aria-label="Chat nội bộ">${ico("message", 16)} <span class="side-label">Chat</span><span class="tab-badge pv-chat-badge" aria-hidden="true">${n ? (n > 99 ? "99+" : n) : ""}</span></button>`;
+      })() : ""}
       ${link("notifications", "notifications", "bell", "Thông báo")}
     </div>
     <div class="side-group"><h3>Dữ liệu</h3>
       ${link("customers", "customers", "user", "Khách")}
-      ${!isPartner() ? link("pets", "pets", "paw", "Bé") : ""}
       ${link("cases", "cases", "folder", "Ca")}
+    </div>
+    ${!isPartner() || canMoney ? `<div class="side-group"><h3>Dữ liệu khác</h3>
+      ${!isPartner() ? link("pets", "pets", "paw", "Bé") : ""}
       ${!isPartner() ? link("partners", "partners", "hand", "Đối tác") : ""}
       ${canMoney ? link("finance", "finance", "coins", "Thu chi") : ""}
-    </div>
+    </div>` : ""}
     <div class="side-group"><h3>Việc</h3>
       ${link("calendar", "calendar", "calendar", "Lịch")}
       ${link(viec, viec, "checklist", "Phản ánh")}
@@ -1521,7 +1527,7 @@ function syncV17Nav() {
       on = dv === v;
     }
     const fromWork = /(?:\?|&)from=work(?:&|$)/.test(location.hash || "") && v === "today";
-    if (fromWork) on = dv === "mywork";
+    if (fromWork && document.querySelector('#bottomNav a[data-view="mywork"], #deskSidebar a[data-view="mywork"]')) on = dv === "mywork";
     a.classList.toggle("active", Boolean(on));
   });
   const primary = ["today", "cases", "customers", "mywork"];

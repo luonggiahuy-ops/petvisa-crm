@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.94 — Thanh menu dưới: Hôm nay · Ca · Khách · Chat · Thêm
+- Điện thoại: mục **Việc** trên thanh dưới (chỉ mở lại Hôm nay ở chế độ Của tôi) thay bằng **Chat**, có số tin chưa đọc và rung nhẹ khi có tin mới như nút chat nổi trước đây. Đường dẫn `#mywork` cũ vẫn vào được Hôm nay · Của tôi.
+- Bỏ **nút chat nổi** (chồng lên nút + ở góc phải). Chỉ còn một nút nổi là +.
+- Máy tính: thanh bên bỏ "Việc của tôi" (trùng Hôm nay · Của tôi), thêm **Chat**. Nhóm Dữ liệu còn Khách, Ca; Bé, Đối tác, Thu chi chuyển sang nhóm **Dữ liệu khác**.
+- `web/v40-chat.js`: mọi nút có `data-chat-nav` mở / đóng chat qua một lắng nghe chung (thanh bên vẽ lại vẫn chạy); số chưa đọc và trạng thái mở vẽ lên các nút này.
+- Sửa 2 kiểm thử cũ vì hành vi đổi có chủ đích: `scripts/mobile-ia-unit.mjs` (thanh dưới: Chat thay Việc) và một dòng `smoke.sh` (trang chủ có `btnChatNav` thay vì `data-view="mywork"`). Không đổi API, không đổi schema D1.
+
 ## v1.93 — Hôm nay xếp theo mức gấp và theo vai trò
 - Khối **Cần làm ngay** ở đầu Hôm nay gộp ba phần: **Khách mới chờ nhận** (chờ lâu nhất trước, 5 dòng + Xem thêm), **Quá hạn**, **Đến hạn hôm nay**. Trước đây khách mới chờ nhận nằm gần cuối, sau lịch trình 14 ngày.
 - Thứ tự khối theo vai trò (`PvStaffUx2.todayOrder` trong `web/v52-staff-ux-core.js`): Sales / Admin: Cần làm ngay → Ca chưa có bước tiếp theo; Giấy tờ: Ca chờ giấy tờ → Hạn giấy tờ → Cần làm ngay → Ca đứng; Vận hành: Chuyến bay 14 ngày tới → Cần làm ngay → Ca đứng.

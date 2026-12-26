@@ -10,9 +10,18 @@ const due = readFileSync(join(root, "src/lib/due-work.ts"), "utf8");
 const nav = html.slice(html.indexOf('id="bottomNav"'), html.indexOf("</nav>", html.indexOf('id="bottomNav"')));
 let fail = 0;
 function check(n, ok, d="") { if (ok) console.log("PASS", n); else { fail++; console.log("FAIL", n, d); } }
-check("Thanh dưới có Hôm nay, Ca, Khách, Việc, Thêm", /#today/.test(nav) && nav.indexOf("#today") < nav.indexOf("#cases") && /#cases/.test(nav) && /#customers/.test(nav) && /#mywork/.test(nav) && /btnMoreBottom/.test(nav));
+/* v1.94: mục Việc (mở lại Hôm nay · Của tôi) thay bằng Chat; link #mywork cũ vẫn vào được (kiểm ở staff-ux-unit). */
+check("Thanh dưới có Hôm nay, Ca, Khách, Chat, Thêm", /#today/.test(nav) && nav.indexOf("#today") < nav.indexOf("#cases") && /#cases/.test(nav) && /#customers/.test(nav) && /id="btnChatNav"/.test(nav) && /data-chat-nav/.test(nav) && nav.indexOf("#customers") < nav.indexOf("btnChatNav") && nav.indexOf("btnChatNav") < nav.indexOf("btnMoreBottom") && /btnMoreBottom/.test(nav));
+check("Thanh dưới không còn mục Việc trùng Hôm nay", !/#mywork/.test(nav));
 check("Thanh dưới không còn Việc/Lịch hay Giấy tờ", !/Việc\/Lịch/.test(nav) && !/#docs/.test(nav) && !/#tickets/.test(nav) && !/#calendar/.test(nav));
-check("Đúng 5 mục (4 link + Thêm)", (nav.match(/<a /g) || []).length === 4 && /btnMoreBottom/.test(nav));
+check("Đúng 5 mục (3 link + Chat + Thêm)", (nav.match(/<a /g) || []).length === 3 && (nav.match(/<button /g) || []).length === 2 && /btnMoreBottom/.test(nav));
+const chat = readFileSync(join(root, "web/v40-chat.js"), "utf8");
+const chatCss = readFileSync(join(root, "web/v40-chat.css"), "utf8");
+const side = readFileSync(join(root, "web/v17-ui.js"), "utf8");
+check("Chat mở từ mọi nút data-chat-nav (lắng nghe chung)", /closest\("\[data-chat-nav\]"\)/.test(chat) && chat.includes("function paintNav"));
+check("Số tin chưa đọc hiện trên nút Chat", chat.includes(".pv-chat-badge") && /setBadge[\s\S]*paintNav\(\)/.test(chat));
+check("Không còn nút chat nổi", /\.pvc-fab \{ display: none !important; \}/.test(chatCss));
+check("Thanh bên máy tính: Chat thay Việc của tôi", side.includes("data-chat-nav") && !side.includes('link("mywork", "mywork"'));
 check("Thêm có nhóm và Lịch, không có Thông báo", /MORE_GROUPS/.test(v16) && v16.includes('["calendar", "Lịch"') && !v16.includes('["notifications"'));
 check("Sales thấy Danh mục / Quy tắc", v16.includes("Danh mục / Quy tắc"));
 check("Thẻ Ca gọn: không mã hồ sơ trên card", cases.includes("function cardPrimary") && !/pv18-sub.*case_number/.test(cases.slice(cases.indexOf("function cardHtml"), cases.indexOf("function filterSheetHtml") || cases.length)));
