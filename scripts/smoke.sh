@@ -1474,12 +1474,12 @@ d=json.load(open('$BODY'))['data']
 sys.exit(0 if d.get('destination_template_id')=='dst_other' and d.get('travel_date')=='2026-09-01' and d.get('current_stage')=='lead' else 1)"
 
 code=$(req GET /api/tally/settings "$ADMIN")
-expect_json "T89: settings co 2 form, secret boolean, khong lo secret" "import json,sys
+expect_json "T89: settings co 3 form (them X55EpV checklist), secret boolean, khong lo secret" "import json,sys
 d=json.load(open('$BODY'))['data']
 forms=d.get('forms') or []
 ids=sorted(f.get('id') for f in forms)
 blob=json.dumps(d)
-ok = d.get('secret_configured') is True and 'TALLY_SIGNING' not in blob and ids==['MeZzyE','pexZzZ'] and d['webhook_url'].endswith('/api/integrations/tally/webhook')
+ok = d.get('secret_configured') is True and 'TALLY_SIGNING' not in blob and ids==['MeZzyE','X55EpV','pexZzZ'] and d['webhook_url'].endswith('/api/integrations/tally/webhook')
 sys.exit(0 if ok else 1)"
 
 echo
@@ -1521,6 +1521,10 @@ check "Danh dau mat co ly do" "200" "$code"
 expect_json "status lost va ly do mat duoc luu" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d.get('status')=='lost' and d.get('lost_reason')=='Ba mẹ chọn đơn vị khác' and d.get('is_lost') in (1,'1',True) else 1)"
 code=$(req GET "/api/customers?status=lost" "$ADMIN")
 check "GET customers status=lost" "200" "$code"
+# PVCB-45: ba mẹ đã mất ẩn khỏi danh sách Khách; chỉ trả khi có include_lost=1.
+expect_json "Danh sach mac dinh khong hien khach da mat (PVCB-45)" "import json,sys; d=json.load(open('$BODY')); sys.exit(0 if not any(r.get('id')=='$LOST_ID' for r in d['data']) else 1)"
+code=$(req GET "/api/customers?status=lost&include_lost=1" "$ADMIN")
+check "GET customers status=lost&include_lost=1" "200" "$code"
 expect_json "Danh sach lost gom khach vua danh dau" "import json,sys; d=json.load(open('$BODY')); rows=d['data']; sys.exit(0 if any(r.get('id')=='$LOST_ID' and r.get('status')=='lost' for r in rows) else 1)"
 code=$(req GET "/api/customers?kind=customer" "$ADMIN")
 check "GET customers kind=customer" "200" "$code"
@@ -1633,7 +1637,14 @@ done
 code=$(req GET "/api/cases?sort=priority" "$ADMIN")
 expect_json "Ca có missing_docs, priority_score, work_counts; ưu tiên giảm dần" "import json,sys
 d=json.load(open('/tmp/petvisa-smoke-body.json')); rows=d['data']; p=[r.get('priority_score') for r in rows]
-ok='work_counts' in d and all('missing_docs' in r and 'priority_score' in r and 'next_task_title' in r for r in rows) and p==sorted(p, reverse=True)
+# PVCB-43: ca cùng ba mẹ đứng liền nhau; nhóm xếp theo ca ưu tiên cao nhất, trong nhóm vẫn giảm dần.
+groups=[]
+for r in rows:
+    if groups and groups[-1][0]==r.get('customer_id'): groups[-1][1].append(r.get('priority_score'))
+    else: groups.append((r.get('customer_id'), [r.get('priority_score')]))
+contiguous=len({g[0] for g in groups})==len(groups)
+heads=[g[1][0] for g in groups]
+ok='work_counts' in d and all('missing_docs' in r and 'priority_score' in r and 'next_task_title' in r for r in rows) and contiguous and heads==sorted(heads, reverse=True) and all(g[1]==sorted(g[1], reverse=True) for g in groups)
 sys.exit(0 if ok else 1)"
 code=$(req GET "/api/cases?docs=du" "$ADMIN")
 expect_json "Lọc Đủ giấy tờ: không còn mục bắt buộc mở" "import json,sys
@@ -1937,7 +1948,7 @@ code=$(req PATCH "/api/cases/$PB_CASE" "$SALES" "{\"pet_id\":\"$PC_PET\",\"link_
 check "PET: gắn bé của khách khác vào ca (thêm đồng chủ)" "200" "$code"
 code=$(req GET "/api/pets/$PC_PET" "$ADMIN")
 expect_json "PET: bé có 2 chủ và nằm trong ca của khách B" "import json,sys; d=json.load(open('$BODY'))['data']; o=[x['customer_id'] for x in d['owners']]; sys.exit(0 if '$PB_CUS' in o and '$PC_CUS' in o and any(cs['id']=='$PB_CASE' for cs in d['cases']) else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$PC_CUS\",\"pet_id\":\"$PC_PET\",\"destination_id\":\"dst_kr\"}"); check "PET: thêm ca thứ hai cho cùng bé" "201" "$code"
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$PC_CUS\",\"pet_id\":\"$PC_PET\",\"destination_id\":\"dst_kr\",\"confirm_duplicate\":true}"); check "PET: thêm ca thứ hai cho cùng bé (đã xác nhận bé có ca đang mở, v1.48)" "201" "$code"
 code=$(req GET "/api/pets/$PC_PET" "$ADMIN")
 expect_json "PET: một bé, nhiều ca" "import json,sys; sys.exit(0 if len(json.load(open('$BODY'))['data']['cases'])>=2 else 1)"
 code=$(req GET "/api/customers/$PB_CUS" "$ADMIN")
@@ -1969,9 +1980,9 @@ code=$(req POST /api/pets "$SALES" "{\"customer_id\":\"$SB_CUS\",\"name\":\"Bôn
 code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"sgn\",\"destination_airport\":\"YYZ\"}")
 check "SB: mở ca chỉ chọn sân bay đến YYZ" "201" "$code"
 expect_json "SB: YYZ -> bộ Canada, mã hóa chữ hoa" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_ca' and d['origin_airport']=='SGN' and d['destination_airport']=='YYZ' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"HAN\",\"destination_airport\":\"CDG\"}")
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"HAN\",\"destination_airport\":\"CDG\",\"confirm_duplicate\":true}")
 expect_json "SB: CDG -> bộ EU" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_eu' else 1)"
-code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"SGN\",\"destination_airport\":\"BKK\"}")
+code=$(req POST /api/cases "$SALES" "{\"customer_id\":\"$SB_CUS\",\"pet_id\":\"$SB_PET\",\"origin_airport\":\"SGN\",\"destination_airport\":\"BKK\",\"confirm_duplicate\":true}")
 check "SB: mở ca đi Thái Lan (chưa có bộ yêu cầu)" "201" "$code"; SB_TH=$(jget "d['data']['id']")
 expect_json "SB: BKK -> Nước khác, mã nước TH" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['destination_template_id']=='dst_other' and d['destination_country_code']=='TH' else 1)"
 code=$(req GET "/api/cases/$SB_TH" "$SALES")
