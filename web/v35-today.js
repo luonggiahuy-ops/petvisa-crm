@@ -15,8 +15,14 @@
   const FORWARD = { lead: "consult_quote", consult_quote: "deposit", deposit: "documents", documents: "operation", operation: "flight", flight: "complete" };
   let leadCount = 0;
   let lastData = null;
+  /* v1.93: khối gập ở cuối Hôm nay nhớ trạng thái mở trên máy */
+  const AGENDA_KEY = "pv-today-agenda-open";
+  const KPI_KEY = "pv-today-overview-open";
   let kpiOpen = false;
+  let agendaOpen = false;
   let overdueOpen = false;
+  let leadsOpen = false;
+  const LEADS_LIMIT = 5;
 
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
@@ -203,15 +209,41 @@
       ${inner}
     </section>`;
   }
-  function leadsBlockHtml(rows, canClaim, compact) {
+  /* v1.93: phần "Khách mới chờ nhận" trong khối Cần làm ngay: chờ lâu nhất lên đầu, 5 dòng + Xem thêm. */
+  function leadsPartHtml(rows, canClaim) {
     if (!rows.length) return "";
-    /* v1.48: ghi rõ gồm bao nhiêu khách mới, bao nhiêu ca, để khớp với số trên menu. */
     const nCase = rows.filter((r) => r.kind === "case").length;
     const nCust = rows.length - nCase;
-    const split = [nCust ? `${nCust} khách mới` : "", nCase ? `${nCase} ca` : ""].filter(Boolean).join(", ");
-    const title = `Khách mới chờ nhận${split && nCust && nCase ? ` <span class="pvt-split">(${split})</span>` : ""}`;
-    return block("leads", title, rows.length, `<ul class="pvt-list">${rows.map((r) => leadRow(r, canClaim)).join("")}</ul>`, `pvt-leads${compact ? " is-compact" : ""}`);
+    const split = nCust && nCase ? ` <span class="pvt-split">(${nCust} khách mới, ${nCase} ca)</span>` : "";
+    const shown = leadsOpen || rows.length <= LEADS_LIMIT ? rows : rows.slice(0, LEADS_LIMIT);
+    const more = rows.length > LEADS_LIMIT
+      ? `<div class="pvt-more"><button type="button" class="secondary small" data-leads-toggle="${leadsOpen ? "0" : "1"}">${leadsOpen ? "Thu gọn" : `Xem thêm (${rows.length - LEADS_LIMIT})`}</button></div>`
+      : "";
+    return nowPart("leads", "pvt-leads", `Khách mới chờ nhận${split}`, rows.length, `<ul class="pvt-list">${shown.map((r) => leadRow(r, canClaim)).join("")}</ul>${more}`);
   }
+  function nowPart(key, cls, title, count, inner) {
+    return `<div class="pvt-now-part ${cls}" data-block="${key}">
+      <h4 class="pvt-now-h">${title} <span class="pvt-count">${count}</span></h4>
+      ${inner}
+    </div>`;
+  }
+  /* v1.93: một khối "Cần làm ngay" ở đầu Hôm nay: khách mới chờ nhận → quá hạn → đến hạn hôm nay. */
+  function nowHtml(data) {
+    const t = data.today;
+    const leads = data.leads || [];
+    const Ux2 = window.PvStaffUx2 || {};
+    const total = Ux2.nowCount ? Ux2.nowCount({ leads, overdue: data.overdue, due_today: data.due_today }) : leads.length + data.overdue.length + data.due_today.length;
+    if (!total) {
+      return `<div class="pvt-empty" role="status" data-block="now"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn khách mới chờ nhận, việc quá hạn hay đến hạn hôm nay.</span></div>`;
+    }
+    return `<section class="pvt-block pvt-now" data-block="now" aria-labelledby="pvtH_now">
+      <h3 id="pvtH_now">Cần làm ngay <span class="pvt-count">${total}</span></h3>
+      ${leadsPartHtml(leads, data.can_claim)}
+      ${data.overdue.length ? nowPart("overdue", "pvt-over", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t, { limit: 5, expanded: overdueOpen })) : ""}
+      ${data.due_today.length ? nowPart("today", "pvt-due", "Đến hạn hôm nay", data.due_today.length, itemsHtml(data.due_today, t)) : ""}
+    </section>`;
+  }
+
 
   /* ---------- v1.53: tổng quan ca + lịch trình ---------- */
   const PIPE = [
@@ -256,10 +288,10 @@
     </li>`;
   }
   /** Gom việc sắp tới + chuyến bay theo ngày. */
-  function agendaHtml(data, opts) {
+  function agendaParts(data, opts) {
     const t = data.today;
     const items = (data.upcoming || []).slice();
-    (data.flights || []).forEach((f) => {
+    ((opts && opts.skipFlights) ? [] : (data.flights || [])).forEach((f) => {
       const day = String(f.travel_date || "").slice(0, 10);
       if (day > t) items.push({ ...f, kind: "flight", id: f.case_id, due: day, title: `Bay${f.destination_name ? " → " + shortDest(f.destination_name) : ""}` });
     });
@@ -273,39 +305,49 @@
     items.sort((a, b) => String(a.due).localeCompare(String(b.due)) || (a.kind === "flight" ? -1 : 1));
     items.forEach((it) => { const k = String(it.due).slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(it); });
     const days = [...byDay.entries()];
-    const title = (opts && opts.title) || "Lịch trình 14 ngày tới";
-    if (!days.length) return block("agenda", title, 0, `<p class="pvt-none">Chưa có việc hay chuyến bay nào sắp tới.</p>`, "pvt-agenda");
+    if (!days.length) return { count: 0, inner: `<p class="pvt-none">Chưa có việc hay chuyến bay nào sắp tới.</p>` };
     const html = days.map(([day, list]) => `<li class="pvt-ag-day">
         <div class="pvt-ag-date ${list.some((x) => x.kind === "flight") ? "has-flight" : ""}">${esc(dayLabel(day, t))}${list.some((x) => x.kind === "flight") ? ` ${ico("plane", 13)}` : ""}</div>
         <ul class="pvt-list">${list.map(agendaRow).join("")}</ul>
       </li>`).join("");
-    return block("agenda", title, items.length, `<ol class="pvt-ag">${html}</ol>`, "pvt-agenda");
+    return { count: items.length, inner: `<ol class="pvt-ag">${html}</ol>` };
+  }
+  function agendaHtml(data, opts) {
+    const title = (opts && opts.title) || "Lịch trình 14 ngày tới";
+    const p = agendaParts(data, opts);
+    return block("agenda", title, p.count, p.inner, "pvt-agenda");
+  }
+  /* v1.93: lịch sắp tới ở Hôm nay là khối gập, có số đếm trên tiêu đề. */
+  function agendaFoldHtml(data, skipFlights) {
+    const p = agendaParts(data, { skipFlights });
+    return `<details class="pvt-kpi pvt-fold pvt-agenda" data-block="agenda" id="pvtAgenda" ${agendaOpen ? "open" : ""}>
+      <summary>${ico("calendar", 15)} Sắp tới 14 ngày <span class="pvt-count">${p.count}</span>${skipFlights ? ` <span class="pvt-kpi-hint">(việc và mốc)</span>` : ""}</summary>
+      <div class="pvt-fold-body">${p.inner}</div>
+    </details>`;
   }
 
   /* ---------- màn hình ---------- */
-  function progressHtml(p) {
-    const done = Number(p.done || 0);
-    const total = Number(p.total || 0);
-    const pct = total ? Math.round((done / total) * 100) : 100;
-    return `<div class="pvt-progress" role="group" aria-label="Tiến độ hôm nay">
-      <div class="pvt-progress-top"><span>Hôm nay: đã xong <strong>${done}/${total}</strong> việc</span><span class="pvt-pct">${pct}%</span></div>
-      <div class="pvt-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Đã xong ${done} trên ${total} việc"><span style="width:${pct}%"></span></div>
-    </div>`;
-  }
+
   function headHtml(data) {
     const dayName = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][new Date(data.today + "T00:00:00Z").getUTCDay()];
     const team = data.scope === "team";
+    const p = data.progress || {};
+    const total = Number(p.total || 0);
+    /* v1.93: tiến độ hôm nay là một dòng chữ nhỏ dưới ngày, không còn thanh riêng */
+    const prog = total ? ` · <span class="pvt-prog">đã xong <strong>${Number(p.done || 0)}/${total}</strong> việc</span>` : "";
     return `<div class="pvt-head">
-      <div><h2>${ico("sun", 20)} Hôm nay${team ? " · cả nhóm" : ""}</h2><p class="pvt-date">${dayName}, ${dm(data.today)}/${data.today.slice(0, 4)}</p></div>
+      <div><h2>${ico("sun", 20)} Hôm nay${team ? " · cả nhóm" : ""}</h2><p class="pvt-date">${dayName}, ${dm(data.today)}/${data.today.slice(0, 4)}${prog}</p></div>
       ${data.can_team ? `<div class="pvt-scope" role="group" aria-label="Phạm vi việc">
         <button type="button" class="${team ? "" : "is-on"}" data-scope="me" aria-pressed="${team ? "false" : "true"}">Của tôi</button>
         <button type="button" class="${team ? "is-on" : ""}" data-scope="team" aria-pressed="${team ? "true" : "false"}">Cả nhóm</button>
       </div>` : ""}
     </div>`;
   }
-  function kpiHtml() {
-    return `<details class="pvt-kpi" id="pvtKpi" ${kpiOpen ? "open" : ""}>
-      <summary>${ico("layout", 15)} Chỉ số nhanh <span class="pvt-kpi-hint">(gộp từ Tổng quan)</span></summary>
+  function kpiHtml(data) {
+    /* v1.93: giai đoạn của ca đang mở + chỉ số gộp vào một khối gập ở cuối Hôm nay */
+    return `<details class="pvt-kpi" id="pvtKpi" data-block="overview" ${kpiOpen ? "open" : ""}>
+      <summary>${ico("layout", 15)} Ca theo giai đoạn · Chỉ số</summary>
+      ${data ? `<div class="pvt-fold-body">${pipelineHtml(data)}</div>` : ""}
       <div class="pvt-kpi-body" id="pvtKpiBody"><p class="muted small">Đang tải...</p></div>
     </details>`;
   }
@@ -343,18 +385,23 @@
     const data = res.data;
     lastData = data;
     setLeadCount(data.counts.leads);
-    const t = data.today;
-    const nothing = !data.overdue.length && !data.due_today.length;
+    agendaOpen = lsGet(AGENDA_KEY) === "1";
+    kpiOpen = lsGet(KPI_KEY) === "1";
+    /* v1.93: thứ tự khối theo vai trò (PvStaffUx2.todayOrder). Ca đứng, hàng chờ giấy tờ, chuyến bay
+       của Vận hành là chỗ trống data-slot, v52-staff-ux.js điền vào. */
+    const Ux2 = window.PvStaffUx2 || {};
+    const role = data.role || "";
+    const order = Ux2.todayOrder ? Ux2.todayOrder(role) : ["now", "stuck", "agenda", "overview"];
+    const skipFlights = Ux2.agendaSkipsFlights ? Ux2.agendaSkipsFlights(role) : false;
+    const part = (k) => {
+      if (k === "now") return nowHtml(data);
+      if (k === "agenda") return agendaFoldHtml(data, skipFlights);
+      if (k === "overview") return kpiHtml(data);
+      return `<div class="pvt-slot" data-slot="${esc(k)}"></div>`;
+    };
     el.innerHTML = `<div class="pvt-wrap">
       ${headHtml(data)}
-      ${pipelineHtml(data)}
-      ${progressHtml(data.progress)}
-      ${nothing ? `<div class="pvt-empty" role="status"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn việc quá hạn hay đến hạn hôm nay.</span></div>` : ""}
-      ${data.overdue.length ? block("overdue", "Quá hạn", data.overdue.length, itemsHtml(data.overdue, t, { limit: 5, expanded: overdueOpen }), "pvt-over") : ""}
-      ${data.due_today.length ? block("today", "Đến hạn hôm nay", data.due_today.length, itemsHtml(data.due_today, t), "pvt-due") : ""}
-      ${agendaHtml(data)}
-      ${leadsBlockHtml(data.leads, data.can_claim)}
-      ${kpiHtml()}
+      ${order.map(part).join("")}
     </div>`;
     bindRows(el, () => renderToday().catch(showError));
     bindPipe(el, data);
@@ -372,11 +419,17 @@
       overdueOpen = b.dataset.overToggle === "1";
       renderToday().catch(showError);
     }));
+    el.querySelectorAll("[data-leads-toggle]").forEach((b) => b.addEventListener("click", () => {
+      leadsOpen = b.dataset.leadsToggle === "1";
+      renderToday().catch(showError);
+    }));
     const kpi = $("pvtKpi");
     if (kpi) {
-      kpi.addEventListener("toggle", () => { kpiOpen = kpi.open; if (kpi.open) fillKpi(); });
+      kpi.addEventListener("toggle", () => { kpiOpen = kpi.open; lsSet(KPI_KEY, kpi.open ? "1" : "0"); if (kpi.open) fillKpi(); });
       if (kpi.open) fillKpi();
     }
+    const ag = $("pvtAgenda");
+    if (ag) ag.addEventListener("toggle", () => { agendaOpen = ag.open; lsSet(AGENDA_KEY, ag.open ? "1" : "0"); });
   }
 
   function bindPipe(root, data) {

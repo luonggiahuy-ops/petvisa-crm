@@ -162,3 +162,19 @@
 .pvt-ag-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--heading); }
 .pvt-ag-row.is-flight .pvt-ag-title { color: #a8501a; }
 .pvt-ag-row .pvt-acts { display: flex; }
+
+/* v1.93 · Hôm nay xếp theo mức gấp: khối "Cần làm ngay", chỗ trống theo vai trò, khối gập ở cuối.
+   Chỉ dùng biến màu có sẵn (var(--…)) nên chế độ tối tự theo, không cần sinh lại v44-dark.css. */
+.pvt-now h3 { color: var(--orange); }
+.pvt-now-part + .pvt-now-part { border-top: 1px solid var(--line); }
+.pvt-now-h { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 3px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.pvt-now-part.pvt-over .pvt-now-h { color: var(--danger); }
+.pvt-now-part.pvt-due .pvt-now-h { color: var(--warn); }
+.pvt-now-part.pvt-leads .pvt-now-h { color: var(--orange); }
+.pvt-slot:empty, .pvt-slot[hidden] { display: none; }
+.pvt-prog strong { color: var(--ink); }
+.pvt-fold summary .pvt-count { margin-left: 2px; }
+.pvt-fold-body { padding: 0 12px 12px; }
+.pvt-fold-body .pvt-ag, .pvt-fold-body .pvt-list { margin: 0; }
+.pvt-kpi .pvt-fold-body + .pvt-kpi-body { padding-top: 0; }
+.pvt-kpi .pvt-fold-body .pvt-pipe { border: 0; padding: 0; margin: 0; background: transparent; }
