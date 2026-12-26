@@ -11,6 +11,7 @@ KETOAN="X-Dev-Email: ketoan@petvisa.local"
 PARTNER="X-Dev-Email: partner@petvisa.local"
 FAIL=0
 PASS=0
+SKIP=0
 BODY=/tmp/petvisa-smoke-body.json
 
 check() {
@@ -1230,6 +1231,10 @@ code=$(req GET /api/tally/settings "$ADMIN")
 python3 -c "import json; d=json.load(open('/tmp/petvisa-smoke-body.json'))['data']; json.dump({'mapping': d['default_mapping']}, open('/tmp/petvisa-map-v16.json','w'), ensure_ascii=False)"
 code=$(req PUT /api/tally/settings "$ADMIN" "$(cat /tmp/petvisa-map-v16.json)")
 check "Dat mapping mac dinh v1.6 truoc khi replay" "200" "$code"
+# Tệp mẫu form MeZzyE chứa link tệp Tally có chữ ký và dữ liệu khách thử thật, nên nằm ngoài repo (.gitignore).
+# Máy có tệp này chạy đủ phần dưới; máy không có (như GitHub Actions) ghi rõ BỎ QUA và chạy tiếp phần sau.
+MEZZEY_FIXTURE="scripts/fixtures/tally-mezzey-test.json"
+if [[ -f "$MEZZEY_FIXTURE" ]]; then
 # Replay payload form MeZzyE (doi response_id de chay lap lai duoc)
 python3 - <<'PY'
 import json, uuid, pathlib
@@ -1312,6 +1317,10 @@ ok = d.get('current_stage')=='lead' and d.get('intake_source')=='tally_vi'
 if ok and pets:
     ok = len(pets)>=2
 sys.exit(0 if ok else 1)"
+else
+  echo "BỎ QUA  Phát lại form Tally tiếng Việt (MeZzyE): thiếu $MEZZEY_FIXTURE (tệp riêng, không có trong repo)"
+  SKIP=$((SKIP + 1))
+fi
 
 echo
 echo "--- t89 Tally 2 forms ---"
@@ -2687,7 +2696,7 @@ check "T192: có v51-staff-ux.js" "200" "$code"
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/v51-staff-ux-core.js")
 check "T192: có v51-staff-ux-core.js" "200" "$code"
 
-echo "Result: $PASS passed, $FAIL failed"
+echo "Result: $PASS passed, $FAIL failed, $SKIP skipped"
 if [[ "$FAIL" -ne 0 ]]; then
   exit 1
 fi

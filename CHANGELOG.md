@@ -7,6 +7,7 @@ Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu t�
 - **`npm test`** chạy typecheck + toàn bộ kiểm thử đơn vị; `scripts/run-unit-tests.mjs` tự tìm bài mới theo tên `*-unit.ts` / `*-unit.mjs`.
 - Sửa 7 bài kiểm thử đã cũ: 5 bài so số phiên bản cache cố định `v25-32` (nay kiểm dạng `v25-N`); `doc-templates` theo 3 mục ảnh CDC chó đi Mỹ từ v1.77 (9 → 12 mục, có kiểm tên 3 mục); `dot3` tạo cặp khoá VAPID tạm khi máy không có `.dev.vars`.
 - **CLAUDE.md**: cấu trúc, quy tắc nghiệp vụ anh đã chốt, cách kiểm thử, quy tắc migration, điều không được làm. Nhật ký phiên bản chuyển từ README sang tệp này; mục Deploy trong README viết lại cho đúng hiện tại.
+- `smoke.sh`: phần phát lại form Tally tiếng Việt (MeZzyE) chỉ chạy khi máy có tệp riêng `scripts/fixtures/tally-mezzey-test.json`; thiếu tệp thì ghi BỎ QUA và chạy tiếp. Dòng kết quả có thêm số bài bỏ qua.
 - Không đổi schema D1, không đổi giao diện hay API.
 
 ## v1.92 — Hôm nay gọn hơn, ghi Zalo / cuộc gọi nhanh, thông báo bớt ồn
