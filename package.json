@@ -13,6 +13,8 @@
     "db:seed:local": "wrangler d1 execute petvisa-crm --local --file=./seed.sql",
     "db:seed:reference": "wrangler d1 execute petvisa-crm --remote --file=./seed-reference.sql",
     "smoke": "bash scripts/smoke.sh",
+    "test": "npm run typecheck && npm run test:unit && npm run test:claim",
+    "test:unit": "node scripts/run-unit-tests.mjs",
     "test:tally": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/tally-unit.ts",
     "test:dest-filter": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/dest-filter-unit.ts",
     "test:passport": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/passport-unit.ts",

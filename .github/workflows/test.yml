@@ -1,0 +1,70 @@
+# Kiểm thử tự chạy cho Petvisa CRM.
+# Chạy trên mỗi PR và mỗi lần gộp vào main. Chỉ dùng database local tạm trên máy kiểm thử của GitHub,
+# không đụng Cloudflare, không deploy, không cần secret nào.
+name: Kiểm thử
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  unit:
+    name: Kiểu dữ liệu + kiểm thử đơn vị
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Kiểm tra kiểu (typecheck)
+        run: npm run typecheck
+      - name: Kiểm thử đơn vị (scripts/*-unit.*)
+        run: npm run test:unit
+      - name: Kiểm thử giao / nhận ca
+        run: npm run test:claim
+
+  smoke:
+    name: Chạy thử toàn app (smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Chuẩn bị database local và dữ liệu mẫu
+        run: |
+          cp .dev.vars.example .dev.vars
+          npm run db:migrate:local
+          npm run db:seed:local
+      - name: Mở app local
+        run: |
+          npx wrangler dev --local --port 8787 > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8787/health > /dev/null 2>&1; then echo "App đã chạy"; exit 0; fi
+            sleep 2
+          done
+          echo "App không chạy được sau 3 phút"; tail -n 80 /tmp/wrangler.log; exit 1
+      - name: Chạy smoke.sh
+        run: npm run smoke
+      - name: Nhật ký app khi lỗi
+        if: failure()
+        run: tail -n 200 /tmp/wrangler.log || true
