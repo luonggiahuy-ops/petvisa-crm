@@ -1,0 +1,31 @@
+/* Petvisa CRM v2.02 · Danh sách trên máy tính gọn hơn. Chỉ dùng biến màu var(--…) nên chế độ tối tự theo
+   (thêm vài dòng html[data-theme="dark"] cho chữ cam). Điện thoại dùng thẻ, không đổi. */
+
+/* ---------- Ca: bảng ---------- */
+.pvl-table th.pvl-c-pet { width: 34%; }
+.pvl-table th.pvl-c-route { width: 21%; }
+.pvl-table th.pvl-c-stage { width: 19%; }
+.pvl-table th.pvl-c-next { width: auto; }
+/* tên khách + hàng icon việc của khách trên một dòng; mã ca nhỏ cạnh tên; mã bé để trong hồ sơ bé */
+.pvl-table .pvx-td-pet > .pvx-td-head { display: inline-flex; align-items: baseline; gap: 8px; vertical-align: middle; margin-right: 10px; }
+.pvl-table .pvx-td-pet > .pvr-ownerline { display: inline-flex; vertical-align: middle; margin: 0; }
+.pvl-table .pvx-td-pet .pvx-cnum { justify-self: auto; font-size: 11px; color: var(--muted); }
+.pvl-table .pvx-pets { margin-top: 4px; }
+.pvl-table .pvx-pet .pvx-pid { display: none; }
+.pvl-table .pvx-pet.has-req .pvx-pet-req { margin-left: 8px; }
+/* tuyến bay nằm ngang: cờ + mã sân bay → cờ + mã sân bay, nhãn Nhập / Nội địa không bị bẻ chữ */
+.pvl-table .pvx-route-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: normal; }
+.pvl-table .pvx-route-inline .pvx-route { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 6px; }
+.pvl-table .pvx-route-inline .pvx-stop { flex-direction: row; align-items: center; gap: 4px; }
+.pvl-table .pvx-route-inline .pvx-iata { font-size: 12px; font-weight: 700; }
+.pvl-table .pvx-route-inline .pvx-arrow { flex-direction: row; align-items: center; padding-top: 0; }
+.pvl-table .pvx-route-inline .pvx-plane, .pvl-table .pvx-route-inline .pvx-plane.down { transform: rotate(90deg); }
+.pvl-table .pvx-route-inline .pvx-route.is-rt .pvx-plane + .pvx-plane, .pvl-table .pvx-route-inline .pvx-plane.up { transform: rotate(-90deg); }
+.pvl-table .pvx-route .pvx-cd { display: none; }
+.pvl-table .pv-kind-pill { flex: none; white-space: nowrap; writing-mode: horizontal-tb; }
+.pvl-table .pvl-dest { white-space: normal; overflow: visible; }
+/* giai đoạn + vòng tròn người phụ trách cùng một ô; cảnh báo ghi bằng chữ */
+.pvl-table .pvl-stagecell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pvl-table .pvl-stagecell .pvx-staff { flex: none; }
+.pvl-warn-txt { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 12px; font-weight: 600; color: var(--orange); }
+html[data-theme="dark"] .pvl-warn-txt { color: var(--orange-2); }
