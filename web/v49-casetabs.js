@@ -206,6 +206,31 @@
       add.title = "Thêm việc cho ca này"; add.setAttribute("aria-label", "Thêm việc cho ca này");
     }
     foldDanger(row);
+    giveBtn(row);
+  }
+  /* v1.97: Admin mở ca chưa có người phụ trách thì có nút "Giao ca" đầu hàng nút (dùng pvGiveCase sẵn có). */
+  function giveBtn(row) {
+    const c = typeof state === "object" ? state.currentCase : null;
+    const need = Boolean(c && !c.archived_at && typeof pvIsAdmin === "function" && pvIsAdmin()
+      && typeof window.pvGiveCase === "function" && !c.primary_owner_id && !Number(c.is_cancelled || 0) && c.current_stage !== "complete");
+    let b = row.querySelector(":scope > .pvk-give");
+    if (!need) { if (b) b.remove(); return; }
+    if (b && b.dataset.caseId === c.id) return;
+    if (b) b.remove();
+    b = document.createElement("button");
+    b.type = "button";
+    b.className = "primary small pvk-give";
+    b.dataset.caseId = c.id;
+    b.textContent = "Giao ca";
+    b.title = "Giao ca này cho nhân viên";
+    b.addEventListener("click", async () => {
+      const id = b.dataset.caseId;
+      try {
+        await window.pvGiveCase(id);
+        if (typeof openCase === "function") await openCase(id);
+      } catch (err) { if (typeof toast === "function") toast(err.message); }
+    });
+    row.insertBefore(b, row.firstChild);
   }
 
   /* chế độ tab: bấm tiêu đề mục không gập mục */

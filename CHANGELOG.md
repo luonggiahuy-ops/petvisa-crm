@@ -2,6 +2,11 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.97 — Admin có khối "Chờ giao" ở đầu Hôm nay
+- Admin: khối đầu tiên của Hôm nay là **Chờ giao**: ca và khách chưa có người phụ trách chính, chờ lâu nhất trước (có số giờ / ngày đã chờ), 5 dòng + Xem thêm, nút **Giao** mở danh sách nhân viên như cũ. Khối Cần làm ngay của Admin không lặp lại các dòng này.
+- Trang ca: Admin mở ca chưa có phụ trách chính (chưa huỷ, chưa hoàn tất) thì có nút **Giao ca** đầu hàng nút (dùng `pvGiveCase` sẵn có, giao xong mở lại ca).
+- Sales, Giấy tờ, Vận hành không đổi. `PvStaffUx2.todayOrder("admin")` thêm "assign"; kiểm thử cập nhật theo. Không đổi API, không đổi schema D1.
+
 ## v1.96 — Nút + còn 4 mục chính theo thói quen
 - Bảng **Tạo nhanh** (nút + điện thoại) và nút **Thêm** trên thanh bên dùng chung một danh sách (`quickAddItems()` trong `web/v17-ui.js`): **Ghi Zalo / cuộc gọi · Thêm việc · Thêm khách · Tải giấy tờ / ảnh**. Ít dùng hơn nằm trong **Khác**: Thêm phản ánh, Thêm lịch hẹn, Tải tệp cho khách / bé.
 - Trước đây 5 lớp mã (v17, v18-files, v30, v41, v51) tự chèn mục nên có khoảng 7 mục lộn thứ tự, hai mục tải lên gần giống nhau, và chữ "hồ sơ" lệch quy ước. Gỡ phần chèn ở v18-files, v30, v41, v51; các hộp thoại giữ nguyên, `runQuickAdd` gọi `openTodoForm`, `pvSharePick`, `pvOpenQuickLog`.
