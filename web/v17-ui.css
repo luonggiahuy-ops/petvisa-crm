@@ -1249,3 +1249,14 @@ body.crm-ui #btnNewCustomer { display: none !important; }
   .desk-sidebar .side-admin-menu { max-height: min(72vh, 520px); }
   .desk-sidebar .side-admin-menu a { min-height: 32px; padding: 4px 8px; font-size: 12.5px; }
 }
+
+/* v1.96 · Tạo nhanh: 4 mục chính, mục ít dùng nằm trong "Khác". Chỉ dùng biến màu nên chế độ tối tự theo. */
+.crm-sheet .sheet-more > summary.sheet-item {
+  display: flex; align-items: center; gap: 8px; list-style: none;
+  padding: 14px 4px; border-bottom: 1px solid var(--line);
+  font-weight: 700; color: var(--muted); cursor: pointer;
+}
+.crm-sheet .sheet-more > summary.sheet-item::-webkit-details-marker { display: none; }
+.crm-sheet .sheet-more[open] > summary.sheet-item svg { transform: rotate(90deg); }
+.crm-sheet .sheet-more button.sheet-item { padding-left: 28px; font-weight: 600; }
+.crm-add-menu .crm-add-sep { margin: 6px 10px 2px; padding-top: 6px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); }

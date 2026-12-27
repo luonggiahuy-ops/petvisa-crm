@@ -29,5 +29,13 @@ check("Có swipe và nút Lọc sheet", /pv18-swipe/.test(cases) && /pv18FilterS
 check("due-work dùng số việc, hạn < hôm nay", due.includes("Số đếm là số việc") && due.includes("UNION ALL") && due.includes("d < ?"));
 check("SW có tên cache dạng v25-N và v23.css", /petvisa-crm-shell-v25-\d+"/.test(sw) && sw.includes("/v23.css") && sw.includes("/v23.js"));
 check("FAB là Thêm mới", html.includes('aria-label="Thêm mới"') && html.includes("M5 12h14"));
+/* v1.96: nút + dựng danh sách ở một chỗ, 4 mục chính theo thói quen, còn lại trong "Khác" */
+const files = Object.fromEntries(["v18-files.js", "v30-work.js", "v41-share.js", "v51-staff-ux.js"].map((f) => [f, readFileSync(join(root, "web/" + f), "utf8")]));
+const qa = side.slice(side.indexOf("function quickAddItems"), side.indexOf("function quickAddItems") + 1400);
+const order = ['"log"', '"todo"', '"khach"', '"pvs"'].map((k) => qa.indexOf(k));
+check("Nút +: 4 mục chính theo thứ tự Ghi Zalo, Thêm việc, Thêm khách, Tải giấy tờ", order.every((i, n) => i > 0 && (n === 0 || i > order[n - 1])) && qa.indexOf("more.push") > order[3]);
+check("Nút +: phản ánh, lịch hẹn, tải tệp nằm trong Khác", /more\.push\(\["viec"/.test(qa) && /more\.push\(\["lich"/.test(qa) && /more\.push\(\["file"/.test(qa));
+check("Nút +: các lớp sau không tự chèn mục nữa", Object.values(files).every((t) => !/sheet\.(insertBefore|appendChild|insertAdjacentHTML)\([^)]*(sheet-item|btn|itemHtml)/.test(t)) && !files["v30-work.js"].includes("addTodoQuickButtons") && !files["v51-staff-ux.js"].includes("injectQuickItems") && !files["v41-share.js"].includes("hookQuickSheet"));
+check("runQuickAdd gọi đúng hàm cho todo / pvs / log", side.includes('kind === "todo"') && side.includes('kind === "pvs"') && side.includes('kind === "log"'));
 if (fail) process.exit(1);
 console.log("All mobile-ia unit tests passed");

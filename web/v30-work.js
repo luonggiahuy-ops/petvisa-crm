@@ -384,68 +384,7 @@
     window.renderMyWork = w;
   }
 
-  function hookQuickAddDelegate() {
-    if (window.__pvTodoQa) return;
-    window.__pvTodoQa = true;
-    document.addEventListener("click", (e) => {
-      const b = e.target.closest && e.target.closest('[data-qa="todo"]');
-      if (!b) return;
-      e.preventDefault();
-      const sheet = $("crmSheet");
-      if (sheet) sheet.remove();
-      const menu = b.closest(".crm-add-menu");
-      if (menu) menu.hidden = true;
-      openTodoForm({});
-    });
-  }
-
-  function addTodoQuickButtons() {
-    const staff = typeof canWrite === "function" && canWrite() && !(typeof isPartner === "function" && isPartner());
-    if (!staff) return;
-    document.querySelectorAll(".crm-add-menu").forEach((menu) => {
-      if (menu.querySelector('[data-qa="todo"]')) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.setAttribute("role", "menuitem");
-      btn.dataset.qa = "todo";
-      btn.innerHTML = `${typeof ico === "function" ? ico("check-square", 15) : ""} Thêm việc cần làm`;
-      menu.appendChild(btn);
-    });
-  }
-
-  function hookQuickAdd() {
-    if (typeof buildSidebar === "function" && !buildSidebar._pvTodo) {
-      const origSide = buildSidebar;
-      const ws = function () {
-        const r = origSide.apply(this, arguments);
-        addTodoQuickButtons();
-        return r;
-      };
-      ws._pvTodo = true;
-      buildSidebar = ws;
-    }
-    addTodoQuickButtons();
-    const orig = window.openQuickSheet;
-    if (typeof orig !== "function" || orig._pvTodo) return;
-    const w = function () {
-      const r = orig.apply(this, arguments);
-      const sheet = $("crmSheet");
-      if (sheet && !sheet.querySelector("[data-qa=todo]") && typeof canWrite === "function" && canWrite() && !(typeof isPartner === "function" && isPartner())) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "sheet-item";
-        btn.dataset.qa = "todo";
-        btn.innerHTML = `${ico("checklist", 16)} Thêm việc cần làm`;
-        btn.addEventListener("click", () => { sheet.remove(); openTodoForm({}); });
-        const close = sheet.querySelector("#sheetClose");
-        if (close && close.parentElement === sheet) sheet.insertBefore(btn, close.nextSibling);
-        else sheet.appendChild(btn);
-      }
-      return r;
-    };
-    w._pvTodo = true;
-    window.openQuickSheet = w;
-  }
+  /* v1.96: "Thêm việc" nằm trong danh sách chung quickAddItems() (v17-ui.js); runQuickAdd("todo") gọi openTodoForm. */
 
   /* ---------- Lịch: bấm ô ngày mở danh sách ---------- */
   let calEvents = [];
@@ -981,12 +920,10 @@
   }
 
   function boot() {
-    hookQuickAddDelegate();
     hookTicket();
     hookTicketCreate();
     hookTicketSubmit();
     hookMyWork();
-    hookQuickAdd();
     hookNotifications();
     hookCalendarData();
     hookDayClick();

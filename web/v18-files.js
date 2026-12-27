@@ -13,25 +13,7 @@
     if (kind === "file") { openQuickUpload().catch((err) => toast(err.message)); return; }
     return origRun(kind);
   };
-  const itemHtml = (cls) => `<button type="button" class="${cls}" ${cls === "sheet-item" ? "" : 'role="menuitem"'} data-qa-file="1">${ico("upload", cls === "sheet-item" ? 16 : 15)} Tải file lên</button>`;
-  const origSheet = openQuickSheet;
-  openQuickSheet = function () {
-    origSheet();
-    const sheet = $("crmSheet");
-    if (!sheet || !canUpload() || isPartner() || sheet.querySelector("[data-qa-file]")) return;
-    const head = sheet.querySelector(".pv-sheet-head");
-    if (head) head.insertAdjacentHTML("afterend", itemHtml("sheet-item"));
-    else sheet.insertAdjacentHTML("beforeend", itemHtml("sheet-item"));
-    sheet.querySelector("[data-qa-file]").addEventListener("click", () => { sheet.remove(); runQuickAdd("file"); });
-  };
-  const origSide = buildSidebar;
-  buildSidebar = function () {
-    origSide.apply(this, arguments);
-    const menu = document.querySelector("#deskSidebar .crm-add-menu");
-    if (!menu || !canUpload() || isPartner() || menu.querySelector("[data-qa-file]")) return;
-    menu.insertAdjacentHTML("beforeend", itemHtml(""));
-    menu.querySelector("[data-qa-file]").addEventListener("click", () => { closeAddMenu(); runQuickAdd("file"); });
-  };
+  /* v1.96: mục "Tải tệp cho khách / bé" nằm trong danh sách chung quickAddItems() (v17-ui.js), không chèn ở đây nữa. */
 
   /* ---------- Hộp thoại tải file ---------- */
   async function recent(type) {

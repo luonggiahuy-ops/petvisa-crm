@@ -1297,6 +1297,25 @@ function runQuickAdd(kind) {
   if (kind === "khach") { openQuickCreate(); return; }
   if (kind === "viec") { openQuickWork(); return; }
   if (kind === "lich") { openQuickMeeting(); return; }
+  /* v1.96: các mục do lớp sau cung cấp (v30 việc, v41 tải giấy tờ / ảnh, v51 ghi Zalo) gọi qua hàm toàn cục */
+  if (kind === "todo") { if (typeof window.openTodoForm === "function") window.openTodoForm({}); return; }
+  if (kind === "pvs") { if (typeof window.pvSharePick === "function") window.pvSharePick(); return; }
+  if (kind === "log") { if (typeof window.pvOpenQuickLog === "function") window.pvOpenQuickLog(); return; }
+}
+/* v1.96: danh sách mục tạo nhanh (nút + điện thoại, nút Thêm thanh bên) dựng ở một chỗ, theo thứ tự thói quen.
+   main = 4 việc hay làm nhất; more = ít dùng, nằm trong "Khác". Trước đây 5 lớp mã tự chèn mục, ra 7 mục lộn thứ tự. */
+function quickAddItems() {
+  const staffW = canWrite() && !(typeof isPartner === "function" && isPartner());
+  const main = [];
+  const more = [];
+  if (staffW) main.push(["log", "Ghi Zalo / cuộc gọi", "message"]);
+  if (staffW) main.push(["todo", "Thêm việc", "check-square"]);
+  if (canWrite()) main.push(["khach", "Thêm khách", "user-plus"]);
+  if (staffW) main.push(["pvs", "Tải giấy tờ / ảnh", "upload"]);
+  if (canWrite() && canSeeTickets()) more.push(["viec", "Thêm phản ánh", "checklist"]);
+  if (canWrite()) more.push(["lich", "Thêm lịch hẹn", "calendar"]);
+  if (typeof canUpload === "function" && canUpload() && !(typeof isPartner === "function" && isPartner())) more.push(["file", "Tải tệp cho khách / bé", "upload"]);
+  return { main, more };
 }
 function openQuickSheet() {
   closeKebab();
@@ -1307,11 +1326,9 @@ function openQuickSheet() {
     sheet.className = "crm-sheet";
     document.body.appendChild(sheet);
   }
-  const items = [];
-  if (canWrite()) items.push(["khach", "Thêm khách", "user-plus"]);
-  if (canWrite() && canSeeTickets()) items.push(["viec", "Thêm phản ánh", "checklist"]);
-  if (canWrite()) items.push(["lich", "Thêm lịch hẹn", "calendar"]);
-  sheet.innerHTML = `<div class="pv-sheet-head"><strong style="color:var(--heading)">${ico("plus", 16)} Tạo nhanh</strong><button type="button" class="ghost pv-x" id="sheetClose" aria-label="Đóng" title="Đóng">${ico("x", 20)}</button></div>${items.map(([k, l, ic]) => `<button type="button" class="sheet-item" data-qa="${k}">${ico(ic, 16)} ${esc(l)}</button>`).join("")}`;
+  const { main, more } = quickAddItems();
+  const item = ([k, l, ic]) => `<button type="button" class="sheet-item" data-qa="${k}">${ico(ic, 16)} ${esc(l)}</button>`;
+  sheet.innerHTML = `<div class="pv-sheet-head"><strong style="color:var(--heading)">${ico("plus", 16)} Tạo nhanh</strong><button type="button" class="ghost pv-x" id="sheetClose" aria-label="Đóng" title="Đóng">${ico("x", 20)}</button></div>${main.map(item).join("")}${more.length ? `<details class="sheet-more"><summary class="sheet-item">${ico("chevron-right", 16)} Khác</summary>${more.map(item).join("")}</details>` : ""}`;
   sheet.hidden = false;
   sheet.querySelectorAll("[data-qa]").forEach((b) => b.addEventListener("click", () => { sheet.remove(); runQuickAdd(b.dataset.qa); }));
   $("sheetClose").addEventListener("click", () => sheet.remove());
@@ -1433,9 +1450,11 @@ function buildSidebar() {
     ${canWrite() ? `<div class="crm-add-wrap">
       <button type="button" class="primary crm-add-btn" id="btnSideAdd" aria-haspopup="menu" aria-expanded="false" aria-label="Thêm">${ico("plus", 16)} <span class="side-label">Thêm</span></button>
       <div class="crm-add-menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-qa="khach">${ico("user-plus", 15)} Thêm khách</button>
-        <button type="button" role="menuitem" data-qa="viec">${ico("checklist", 15)} Thêm phản ánh</button>
-        <button type="button" role="menuitem" data-qa="lich">${ico("calendar", 15)} Thêm lịch hẹn</button>
+        ${(() => {
+          const { main, more } = quickAddItems();
+          const item = ([k, l, ic]) => `<button type="button" role="menuitem" data-qa="${k}">${ico(ic, 15)} ${esc(l)}</button>`;
+          return main.map(item).join("") + (more.length ? `<p class="crm-add-sep" role="presentation">Khác</p>` + more.map(item).join("") : "");
+        })()}
       </div>
     </div>` : ""}
     <div class="side-main">
