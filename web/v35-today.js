@@ -23,6 +23,8 @@
   let overdueOpen = false;
   let leadsOpen = false;
   const LEADS_LIMIT = 5;
+  let lastDesk = null;
+  let deskWatched = false;
 
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
@@ -365,22 +367,25 @@
       <div class="pvt-kpi-body" id="pvtKpiBody"><p class="muted small">Đang tải...</p></div>
     </details>`;
   }
+  function kpiCards(x) {
+    const open = (x.stage_counts || []).reduce((s, a) => s + Number(a.n || 0), 0);
+    const owe = ((x.money && x.money.outstanding_balance) || []).find((m) => m.currency === "VND");
+    return [
+      ["Ca đang mở", open, "#cases"],
+      ["Bay 14 ngày tới", (x.flights && x.flights.next_14_days) || 0, "#cases"],
+      ["Chờ cọc", (x.deposits_pending && x.deposits_pending.count) || 0, "#cases"],
+      typeof canSeeTickets === "function" && canSeeTickets() ? ["Phản ánh quá hạn", (x.tickets && x.tickets.overdue) || 0, "#tickets"] : null,
+      ["Ca điều kiện đỏ", (x.compliance && x.compliance.counts && x.compliance.counts.red) || 0, "#cases"],
+      owe && can("costs.view") ? ["Còn phải thu", typeof money === "function" ? money(owe.total, "VND") : owe.total, "#finance"] : null,
+    ].filter(Boolean);
+  }
   async function fillKpi() {
     const body = $("pvtKpiBody");
     if (!body || body.dataset.ready) return;
     try {
       const r = await api("/api/dashboard");
       const x = r.data || {};
-      const open = (x.stage_counts || []).reduce((s, a) => s + Number(a.n || 0), 0);
-      const owe = ((x.money && x.money.outstanding_balance) || []).find((m) => m.currency === "VND");
-      const cards = [
-        ["Ca đang mở", open, "#cases"],
-        ["Bay 14 ngày tới", (x.flights && x.flights.next_14_days) || 0, "#cases"],
-        ["Chờ cọc", (x.deposits_pending && x.deposits_pending.count) || 0, "#cases"],
-        typeof canSeeTickets === "function" && canSeeTickets() ? ["Phản ánh quá hạn", (x.tickets && x.tickets.overdue) || 0, "#tickets"] : null,
-        ["Ca điều kiện đỏ", (x.compliance && x.compliance.counts && x.compliance.counts.red) || 0, "#cases"],
-        owe && can("costs.view") ? ["Còn phải thu", typeof money === "function" ? money(owe.total, "VND") : owe.total, "#finance"] : null,
-      ].filter(Boolean);
+      const cards = kpiCards(x);
       body.innerHTML = `<div class="pvt-kpi-grid">${cards.map(([k, v, h]) => `<a class="pvt-kpi-card" href="${h}"><span class="k">${esc(k)}</span><span class="v">${esc(String(v))}</span></a>`).join("")}</div>
         <a class="pvt-kpi-more" href="#dashboard">Mở Tổng quan đầy đủ ${ico("chevron-right", 14)}</a>`;
       body.dataset.ready = "1";
@@ -389,6 +394,60 @@
     }
   }
 
+
+  /* ---------- v2.01: máy tính (màn rộng ≥ 1200px): số liệu trên cùng, 2 cột ---------- */
+  const DESK_MQ = "(min-width: 1200px)";
+  const isDesk = () => typeof window.matchMedia === "function" && window.matchMedia(DESK_MQ).matches;
+  /* khối nằm ở cột phải; còn lại ở cột trái (việc phải làm). Khối gập "Ca theo giai đoạn · Chỉ số" thay bằng hàng số liệu trên cùng. */
+  const DESK_SIDE = ["ops_flights", "week", "agenda", "stuck"];
+  function deskSplit(order) {
+    const side = DESK_SIDE.filter((k) => k === "week" || order.indexOf(k) >= 0);
+    const main = order.filter((k) => k !== "overview" && DESK_SIDE.indexOf(k) < 0);
+    return { main, side };
+  }
+  /* ô số liệu: có link thì bấm được (mở trang liên quan); ô "Cần làm ngay" là chính trang này nên không có link */
+  function deskTile([k, v, h, cls]) {
+    const inner = `<span class="k">${esc(k)}</span><span class="v">${esc(String(v))}</span>`;
+    return h ? `<a class="pvt-dk-tile ${cls || ""}" href="${esc(h)}">${inner}</a>` : `<div class="pvt-dk-tile ${cls || ""}">${inner}</div>`;
+  }
+  function deskTopHtml(data, nowN) {
+    return `<div class="pvt-dk-top" data-block="desk-top">
+      <div class="pvt-dk-tiles" id="pvtDeskKpi">${deskTile(["Cần làm ngay", nowN, "", nowN ? "is-hot" : ""])}<span class="pvt-dk-load muted small">Đang tải số liệu…</span></div>
+      ${pipelineHtml(data)}
+    </div>`;
+  }
+  async function fillDeskKpi(nowN) {
+    const box = $("pvtDeskKpi");
+    if (!box) return;
+    try {
+      const x = (await api("/api/dashboard")).data || {};
+      if (!box.isConnected) return;
+      /* tổng ca đang mở đã ở thanh giai đoạn; ưu tiên chuyến bay, tiền, rồi việc trễ */
+      const PREF = ["Bay 14 ngày tới", "Chờ cọc", "Còn phải thu", "Phản ánh quá hạn", "Ca điều kiện đỏ"];
+      const tiles = kpiCards(x).filter((c) => PREF.includes(c[0])).sort((p1, p2) => PREF.indexOf(p1[0]) - PREF.indexOf(p2[0])).slice(0, 4);
+      box.innerHTML = [["Cần làm ngay", nowN, "", nowN ? "is-hot" : ""]].concat(tiles).map(deskTile).join("");
+    } catch {
+      const l = box.querySelector(".pvt-dk-load"); if (l) l.remove();
+    }
+  }
+  /* 7 ngày tới: mỗi ngày bao nhiêu việc, ngày nào có chuyến bay */
+  function weekHtml(data) {
+    const t = data.today;
+    const days = [];
+    for (let i = 0; i < 7; i++) days.push(addDaysIso(t, i));
+    const n = new Map(days.map((d0) => [d0, { work: 0, fly: 0 }]));
+    const first = n.get(t);
+    if (first) first.work = (data.overdue || []).length + (data.due_today || []).length;
+    (data.upcoming || []).forEach((it) => { const k = String(it.due || "").slice(0, 10); if (n.has(k) && k !== t) n.get(k).work += 1; });
+    (data.flights || []).forEach((f) => { const k = String(f.travel_date || "").slice(0, 10); if (n.has(k)) n.get(k).fly += 1; });
+    const cell = (d0, i) => {
+      const v = n.get(d0);
+      const dn = DAY_NAMES[new Date(d0 + "T00:00:00Z").getUTCDay()];
+      const lab = [v.work ? `${v.work} việc` : "", v.fly ? `${v.fly} bay` : ""].filter(Boolean).join(" · ") || "—";
+      return `<li class="pvt-wk-day${i === 0 ? " is-today" : ""}${v.fly ? " has-fly" : ""}" aria-label="${esc(`${dn} ${dm(d0)}: ${lab}`)}"><span class="d">${esc(i === 0 ? "Nay" : dn)}</span><b>${esc(d0.slice(8, 10))}</b><span class="n">${v.work ? `${v.work} việc` : ""}${v.fly ? `<em>${ico("plane", 11)} ${v.fly}</em>` : ""}</span></li>`;
+    };
+    return `<section class="pvt-block pvt-week" data-block="week" aria-labelledby="pvtH_week"><h3 id="pvtH_week">${ico("calendar", 15)} 7 ngày tới</h3><ol class="pvt-wk">${days.map(cell).join("")}</ol></section>`;
+  }
   async function renderToday() {
     if (typeof clearHeadTools === "function") clearHeadTools();
     const el = $("view-today");
@@ -414,10 +473,27 @@
       if (k === "overview") return kpiHtml(data);
       return `<div class="pvt-slot" data-slot="${esc(k)}"></div>`;
     };
-    el.innerHTML = `<div class="pvt-wrap">
-      ${headHtml(data)}
-      ${order.map(part).join("")}
-    </div>`;
+    const desk = isDesk();
+    const nowN = (data.leads || []).length + (data.overdue || []).length + (data.due_today || []).length;
+    if (desk) {
+      /* v2.01: máy tính: hàng số liệu trên cùng; trái: việc phải làm; phải: 7 ngày tới, sắp tới, ca đứng */
+      const sp = deskSplit(order);
+      const dpart = (k) => (k === "agenda" ? agendaHtml(data, { skipFlights, title: "Sắp tới 14 ngày" }) : k === "week" ? weekHtml(data) : part(k));
+      el.innerHTML = `<div class="pvt-wrap is-desk">
+        ${headHtml(data)}
+        ${deskTopHtml(data, nowN)}
+        <div class="pvt-desk">
+          <div class="pvt-col-main">${sp.main.map(dpart).join("")}</div>
+          <div class="pvt-col-side">${sp.side.map(dpart).join("")}</div>
+        </div>
+      </div>`;
+    } else {
+      el.innerHTML = `<div class="pvt-wrap">
+        ${headHtml(data)}
+        ${order.map(part).join("")}
+      </div>`;
+    }
+    lastDesk = desk;
     bindRows(el, () => renderToday().catch(showError));
     bindPipe(el, data);
     el.querySelectorAll("[data-scope]").forEach((b) => b.addEventListener("click", () => {
@@ -445,6 +521,20 @@
     }
     const ag = $("pvtAgenda");
     if (ag) ag.addEventListener("toggle", () => { agendaOpen = ag.open; lsSet(AGENDA_KEY, ag.open ? "1" : "0"); });
+    if (desk) fillDeskKpi(nowN);
+    watchDesk();
+  }
+  /* đổi cỡ cửa sổ qua mốc 1200px khi đang ở Hôm nay thì vẽ lại theo bố cục mới */
+  function watchDesk() {
+    if (deskWatched || typeof window.matchMedia !== "function") return;
+    deskWatched = true;
+    const mq = window.matchMedia(DESK_MQ);
+    const on = () => {
+      const el = $("view-today");
+      if (!el || !el.querySelector(".pvt-wrap") || el.offsetParent === null || mq.matches === lastDesk) return;
+      renderToday().catch(showError);
+    };
+    if (mq.addEventListener) mq.addEventListener("change", on); else if (mq.addListener) mq.addListener(on);
   }
 
   function bindPipe(root, data) {
