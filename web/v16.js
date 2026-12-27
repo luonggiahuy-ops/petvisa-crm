@@ -5,6 +5,7 @@ const MORE_ITEMS = [
   ["dashboard", "Tổng quan", () => typeof isPartner === "function" && isPartner()],
   ["calendar", "Lịch", () => true],
   ["docs", "Giấy tờ", () => true],
+  ["files", "Kho tệp", () => !(typeof isPartner === "function" && isPartner())],
   ["tickets", "Phản ánh", () => typeof canSeeTickets === "function" ? canSeeTickets() : tabAllowed("tickets")],
   ["tally", "Hồ sơ từ Tally", () => can("tally.review")],
   ["gantt", "Sơ đồ Gantt", () => true],
@@ -13,7 +14,7 @@ const MORE_ITEMS = [
   ["admin", "Quản trị", () => tabAllowed("admin")],
 ];
 const MORE_GROUPS = [
-  ["Công việc", ["dashboard", "calendar", "docs", "tickets", "tally"]],
+  ["Công việc", ["dashboard", "calendar", "docs", "files", "tickets", "tally"]],
   ["Báo cáo", ["gantt", "commissions", "finance"]],
   ["Hệ thống", ["admin"]],
 ];

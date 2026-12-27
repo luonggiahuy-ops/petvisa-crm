@@ -102,6 +102,8 @@ const SHELL = [
   "/v52-staff-ux.css",
   "/v52-staff-ux-core.js",
   "/v52-staff-ux.js",
+  "/v53-files.css",
+  "/v53-files.js",
   "/sounds/buzz.mp3",
   "/brand/petvisa-logo-white.png",
   "/manifest.webmanifest",
