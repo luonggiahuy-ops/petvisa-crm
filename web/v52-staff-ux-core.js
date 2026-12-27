@@ -70,6 +70,23 @@
     if (role === "operation") return { role: role, prominent: ["ops_flights", "due", "stuck", "overdue"] };
     return { role: role || "sales", prominent: ["due", "overdue", "stuck", "leads", "pipeline"] };
   }
+  /* Hôm nay xếp theo mức gấp: thứ tự các khối của màn Hôm nay theo vai trò.
+     "now" = Cần làm ngay (khách mới chờ nhận, quá hạn, đến hạn hôm nay);
+     "agenda" và "overview" (giai đoạn + chỉ số) là khối gập ở cuối. */
+  function todayOrder(role) {
+    if (role === "document_staff") return ["docs_queue", "docs_deadlines", "now", "stuck", "agenda", "overview"];
+    if (role === "operation") return ["ops_flights", "now", "stuck", "agenda", "overview"];
+    return ["now", "stuck", "agenda", "overview"];
+  }
+  /* Vận hành đã có khối "Chuyến bay 14 ngày tới" nên lịch sắp tới bỏ chuyến bay, khỏi hiện 2 lần. */
+  function agendaSkipsFlights(role) {
+    return role === "operation";
+  }
+  /* Số việc trong khối Cần làm ngay. */
+  function nowCount(data) {
+    const d = data || {};
+    return (d.leads || []).length + (d.overdue || []).length + (d.due_today || []).length;
+  }
   function collapseList(list, limit, expanded) {
     const rows = list || [];
     const cap = Number(limit) > 0 ? Number(limit) : 0;
@@ -95,7 +112,7 @@
   const api = {
     STAGE_ORDER, SILENT_DAYS, STUCK_LIMIT,
     isBlank, isForwardStage, missingFieldsForStage, stuckReasons, pickDefaultStaff,
-    handoverNeeded, todayLayout, collapseList, caseIsUnassigned, followUpDue, daysBetweenIso,
+    handoverNeeded, todayLayout, todayOrder, agendaSkipsFlights, nowCount, collapseList, caseIsUnassigned, followUpDue, daysBetweenIso,
   };
   root.PvStaffUx2 = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

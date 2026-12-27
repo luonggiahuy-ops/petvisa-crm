@@ -2,6 +2,14 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.93 — Hôm nay xếp theo mức gấp và theo vai trò
+- Khối **Cần làm ngay** ở đầu Hôm nay gộp ba phần: **Khách mới chờ nhận** (chờ lâu nhất trước, 5 dòng + Xem thêm), **Quá hạn**, **Đến hạn hôm nay**. Trước đây khách mới chờ nhận nằm gần cuối, sau lịch trình 14 ngày.
+- Thứ tự khối theo vai trò (`PvStaffUx2.todayOrder` trong `web/v52-staff-ux-core.js`): Sales / Admin: Cần làm ngay → Ca chưa có bước tiếp theo; Giấy tờ: Ca chờ giấy tờ → Hạn giấy tờ → Cần làm ngay → Ca đứng; Vận hành: Chuyến bay 14 ngày tới → Cần làm ngay → Ca đứng.
+- **Sắp tới 14 ngày** thành khối gập có số đếm; với Vận hành bỏ chuyến bay trong khối này (đã có "Chuyến bay 14 ngày tới"), hết cảnh một chuyến hiện 2 lần.
+- Hàng chip giai đoạn và Chỉ số nhanh gộp vào một khối gập **Ca theo giai đoạn · Chỉ số** ở cuối. Thanh tiến độ thành một dòng chữ dưới ngày ("đã xong 2/7 việc"). Hai khối gập nhớ trạng thái mở trên máy.
+- `v52-staff-ux.js` không còn chèn khối theo vị trí các khối khác; `v35-today.js` để sẵn chỗ trống `data-slot` theo thứ tự vai trò, v52 điền vào đúng chỗ.
+- Giữ nguyên: Của tôi / Cả nhóm, gom việc theo ca, Xem thêm, Dời hạn, nút Nhận / Giao, bảng bước tiếp theo sau khi bấm Xong, màn Lịch trình 30 ngày. Không đổi API, không đổi schema D1.
+
 ## Mẫu giấy tờ cho các nước còn lại của công cụ "Bé đi được chưa?"
 - Migration `0048`: dữ liệu chép từ bảng quy định dùng chung trên petvisa.vn (WPCode snippet 10418, cập nhật 22/12/2026), chỉ đọc, không sửa web.
 - **38 nước có mẫu riêng**: Đài Loan, Hồng Kông, Macau, Mông Cổ, Trung Quốc, Campuchia, Lào, Philippines, Thái Lan, Malaysia, Mexico, Guam, Anh, Belarus, Moldova, Albania, Bắc Macedonia, Bosnia và Herzegovina, Montenegro, Georgia, Serbia, Nga, Thổ Nhĩ Kỳ, Ấn Độ, Kyrgyzstan, Kazakhstan, Uzbekistan, Nepal, Oman, Qatar, UAE, New Zealand, Brazil, Argentina, Chile, Panama, Colombia, Nam Phi. Mỗi mẫu có giấy tờ ba mẹ, chip (nếu nước đó yêu cầu), tiêm dại, titer kèm số ngày chờ, giấy phép nhập khẩu kèm mốc ngày, đặt chỗ cách ly (nếu có), giấy sức khỏe theo mô tả của công cụ, giấy kiểm dịch xuất cảnh, và một mục không bắt buộc "Đọc lưu ý riêng của tuyến này" (cách ly, cảnh báo, giới hạn số bé). New Zealand, Guam để "cần xác nhận".

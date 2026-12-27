@@ -16,12 +16,7 @@
     if (typeof window.todayVN === "function") return window.todayVN();
     return new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
   }
-  function role() {
-    try {
-      if (typeof state !== "undefined" && state.me) return state.me.base_role || state.me.role || "";
-    } catch { /* */ }
-    return (lastToday && lastToday.role) || "";
-  }
+
   function writable() {
     return typeof canWrite === "function" && canWrite() && !(typeof isPartner === "function" && isPartner());
   }
@@ -132,29 +127,21 @@
     painting = true;
     try {
     if (obs) obs.disconnect();
-    wrap.querySelectorAll("[data-block=stuck], [data-block=docs_queue], [data-block=docs_deadlines], [data-block=ops_flights]").forEach((n) => n.remove());
-    const layout = ((lastToday.layout && lastToday.layout.prominent) || (Ux.todayLayout ? Ux.todayLayout(role()).prominent : []) || []);
-    const html = [];
-    if (layout.indexOf("docs_queue") >= 0) html.push(docsQueueHtml(lastToday));
-    if (layout.indexOf("docs_deadlines") >= 0) html.push(docsDeadlinesHtml(lastToday));
-    if (layout.indexOf("ops_flights") >= 0) html.push(opsFlightsHtml(lastToday));
-    html.push(stuckHtml(lastToday));
-    const block = html.filter(Boolean).join("");
-    if (!block) return;
-    const agenda = wrap.querySelector("[data-block=agenda]");
-    const leads = wrap.querySelector("[data-block=leads]");
-    const due = wrap.querySelector("[data-block=today]");
-    const over = wrap.querySelector("[data-block=overdue]");
-    const anchor = layout[0] === "docs_queue" || layout[0] === "ops_flights"
-      ? (wrap.querySelector(".pvt-progress") || wrap.querySelector(".pvt-pipe"))
-      : (due || over || agenda || leads);
-    if (layout[0] === "docs_queue" || layout[0] === "ops_flights") {
-      if (anchor && anchor.nextSibling) anchor.insertAdjacentHTML("afterend", block);
-      else wrap.insertAdjacentHTML("beforeend", block);
-    } else if (due) due.insertAdjacentHTML("afterend", stuckHtml(lastToday));
-    else if (over) over.insertAdjacentHTML("afterend", stuckHtml(lastToday));
-    else if (agenda) agenda.insertAdjacentHTML("beforebegin", stuckHtml(lastToday));
-    else wrap.insertAdjacentHTML("beforeend", stuckHtml(lastToday));
+    /* v1.93: v35-today.js để sẵn chỗ trống data-slot theo thứ tự của vai trò; ở đây chỉ điền vào đúng chỗ. */
+    const fill = {
+      stuck: () => stuckHtml(lastToday),
+      docs_queue: () => docsQueueHtml(lastToday),
+      docs_deadlines: () => docsDeadlinesHtml(lastToday),
+      ops_flights: () => opsFlightsHtml(lastToday),
+    };
+    const slots = wrap.querySelectorAll("[data-slot]");
+    if (!slots.length) return;
+    slots.forEach((slot) => {
+      const f = fill[slot.dataset.slot];
+      const html = f ? f() : "";
+      slot.innerHTML = html;
+      slot.hidden = !html;
+    });
 
     wrap.querySelectorAll("[data-open-case]").forEach((b) => b.addEventListener("click", (ev) => {
       ev.preventDefault();
