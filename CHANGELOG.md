@@ -2,6 +2,11 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.96 — Nút + còn 4 mục chính theo thói quen
+- Bảng **Tạo nhanh** (nút + điện thoại) và nút **Thêm** trên thanh bên dùng chung một danh sách (`quickAddItems()` trong `web/v17-ui.js`): **Ghi Zalo / cuộc gọi · Thêm việc · Thêm khách · Tải giấy tờ / ảnh**. Ít dùng hơn nằm trong **Khác**: Thêm phản ánh, Thêm lịch hẹn, Tải tệp cho khách / bé.
+- Trước đây 5 lớp mã (v17, v18-files, v30, v41, v51) tự chèn mục nên có khoảng 7 mục lộn thứ tự, hai mục tải lên gần giống nhau, và chữ "hồ sơ" lệch quy ước. Gỡ phần chèn ở v18-files, v30, v41, v51; các hộp thoại giữ nguyên, `runQuickAdd` gọi `openTodoForm`, `pvSharePick`, `pvOpenQuickLog`.
+- Kiểm thử: `scripts/mobile-ia-unit.mjs` kiểm thứ tự 4 mục, mục trong Khác, và không lớp nào còn tự chèn mục. Không đổi API, không đổi schema D1.
+
 ## v1.95 — Trang ca mở đúng tab theo giai đoạn; Ẩn / Xoá ca vào nút ⋯
 - Mở một ca thì tab mặc định theo giai đoạn (`PvStaffUx2.caseDefaultTab`): Tiếp nhận / Tư vấn → **Tiền**; Đã cọc / Giấy tờ → **Giấy tờ**; Vận hành / Chờ bay → **Bay**; Hoàn tất → **Mốc**. Ca có phản ánh đang mở thì mở **Phản ánh**, có mốc trễ thì mở **Mốc**. Trước đây luôn mở Giấy tờ hoặc tab dùng lần trước trên máy.
 - Vẽ lại cùng một ca (sau khi sửa) vẫn giữ tab đang xem. Bỏ việc nhớ tab theo máy (`pv-case-tab`).

@@ -195,31 +195,7 @@
   window.pvShareOpen = open;
   window.pvSharePick = pickFiles;
 
-  /* thêm "Tải giấy tờ / ảnh" vào menu + */
-  function hookQuickSheet() {
-    const orig = window.openQuickSheet;
-    if (typeof orig !== "function" || orig._pvs) return;
-    const w = function () {
-      const res = orig.apply(this, arguments);
-      try {
-        const sheet = $("crmSheet");
-        if (sheet && canWrite() && !sheet.querySelector("[data-qa=pvs]")) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "sheet-item";
-          b.dataset.qa = "pvs";
-          b.innerHTML = `${ico("upload", 16)} Tải giấy tờ / ảnh vào hồ sơ`;
-          b.addEventListener("click", () => { sheet.remove(); pickFiles(); });
-          const head = sheet.querySelector(".pv-sheet-head");
-          if (head && head.nextSibling) sheet.insertBefore(b, head.nextSibling); else sheet.appendChild(b);
-        }
-      } catch { /* */ }
-      return res;
-    };
-    w._pvs = true;
-    window.openQuickSheet = w;
-    try { openQuickSheet = w; } catch { /* */ }
-  }
+  /* v1.96: "Tải giấy tờ / ảnh" nằm trong danh sách chung quickAddItems() (v17-ui.js); runQuickAdd("pvs") gọi pvSharePick. */
 
   async function checkInbox() {
     const h = location.hash || "";
@@ -237,7 +213,6 @@
     if (!state.me) return;
     clearInterval(t);
     if (typeof isPartner === "function" && isPartner()) return;
-    hookQuickSheet();
     setTimeout(checkInbox, 600);
   }, 400);
   window.addEventListener("hashchange", () => { if (location.hash === "#share") checkInbox(); });

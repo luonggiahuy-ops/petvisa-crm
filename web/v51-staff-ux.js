@@ -341,63 +341,7 @@
   }
   window.pvOpenQuickLog = openQuickLog;
 
-  function injectQuickItems() {
-    if (!writable()) return;
-    const sheet = document.getElementById("crmSheet");
-    if (sheet && !sheet.querySelector("[data-qa=log]")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "sheet-item";
-      btn.dataset.qa = "log";
-      btn.innerHTML = `${icon("message", 16)} Ghi Zalo / cuộc gọi`;
-      btn.addEventListener("click", () => { sheet.remove(); openQuickLog(); });
-      const head = sheet.querySelector(".pv-sheet-head");
-      if (head && head.nextSibling) sheet.insertBefore(btn, head.nextSibling);
-      else sheet.appendChild(btn);
-    }
-    const menu = document.querySelector("#deskSidebar .crm-add-menu");
-    if (menu && !menu.querySelector("[data-qa=log]")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.setAttribute("role", "menuitem");
-      btn.dataset.qa = "log";
-      btn.innerHTML = `${icon("message", 15)} Ghi Zalo / cuộc gọi`;
-      btn.addEventListener("click", () => {
-        if (typeof closeAddMenu === "function") closeAddMenu();
-        openQuickLog();
-      });
-      menu.insertBefore(btn, menu.firstChild);
-    }
-  }
-
-  const origSheet = window.openQuickSheet;
-  if (typeof origSheet === "function" && !origSheet._pvLog) {
-    const w = function () {
-      const r = origSheet.apply(this, arguments);
-      try { injectQuickItems(); } catch { /* */ }
-      return r;
-    };
-    Object.keys(origSheet).forEach((k) => { w[k] = origSheet[k]; });
-    w._pvLog = true;
-    window.openQuickSheet = w;
-    try { openQuickSheet = w; } catch { /* */ }
-  }
-  const origSide = window.buildSidebar;
-  if (typeof origSide === "function" && !origSide._pvLog) {
-    const w = function () {
-      const r = origSide.apply(this, arguments);
-      try { injectQuickItems(); } catch { /* */ }
-      return r;
-    };
-    Object.keys(origSide).forEach((k) => { w[k] = origSide[k]; });
-    w._pvLog = true;
-    window.buildSidebar = w;
-    try { buildSidebar = w; } catch { /* */ }
-  }
-  document.addEventListener("click", (ev) => {
-    const add = ev.target && ev.target.closest && ev.target.closest("#btnSideAdd");
-    if (add) setTimeout(injectQuickItems, 0);
-  });
+  /* v1.96: "Ghi Zalo / cuộc gọi" nằm trong danh sách chung quickAddItems() (v17-ui.js); runQuickAdd("log") gọi pvOpenQuickLog. */
 
   if (typeof VIEWS === "object" && VIEWS) {
     VIEWS.mywork = () => {
