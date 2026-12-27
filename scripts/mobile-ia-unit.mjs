@@ -37,5 +37,14 @@ check("Nút +: 4 mục chính theo thứ tự Ghi Zalo, Thêm việc, Thêm khá
 check("Nút +: phản ánh, lịch hẹn, tải tệp nằm trong Khác", /more\.push\(\["viec"/.test(qa) && /more\.push\(\["lich"/.test(qa) && /more\.push\(\["file"/.test(qa));
 check("Nút +: các lớp sau không tự chèn mục nữa", Object.values(files).every((t) => !/sheet\.(insertBefore|appendChild|insertAdjacentHTML)\([^)]*(sheet-item|btn|itemHtml)/.test(t)) && !files["v30-work.js"].includes("addTodoQuickButtons") && !files["v51-staff-ux.js"].includes("injectQuickItems") && !files["v41-share.js"].includes("hookQuickSheet"));
 check("runQuickAdd gọi đúng hàm cho todo / pvs / log", side.includes('kind === "todo"') && side.includes('kind === "pvs"') && side.includes('kind === "log"'));
+/* v1.98: danh sách Ca: nhân viên mở "Của tôi", không còn tab Hôm nay / Quá hạn (đã ở màn Hôm nay); Admin giữ đủ */
+{
+  const a = cases.indexOf("  function caseAdmin()"), b = cases.indexOf("  function viewParams");
+  const run = (adm, par) => new Function("pvIsAdmin", "isPartner", cases.slice(a, b) + ";return [defaultView(), viewDefs().map((v) => v[0])];")(() => adm, () => par);
+  const [dStaff, vStaff] = run(false, false);
+  const [dAdmin, vAdmin] = run(true, false);
+  check("Ca: nhân viên mặc định Của tôi, không có Hôm nay / Quá hạn", dStaff === "mine" && vStaff[0] === "mine" && !vStaff.includes("today") && !vStaff.includes("overdue") && vStaff.includes("all"));
+  check("Ca: Admin mặc định Tất cả, giữ Hôm nay / Quá hạn / Chưa giao", dAdmin === "all" && ["today", "overdue", "unassigned"].every((k) => vAdmin.includes(k)));
+}
 if (fail) process.exit(1);
 console.log("All mobile-ia unit tests passed");

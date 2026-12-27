@@ -53,7 +53,15 @@
     if (!SORTS.some((s) => s[0] === out.sort)) out.sort = DEFAULT_CTX.sort;
     /* v1.56: "Việc hôm nay / Quá hạn" nay là tab xem */
     if (out.due) { out.view = out.due === "today" ? "today" : "overdue"; out.due = ""; }
-    if (!viewDefs().some((v) => v[0] === out.view)) out.view = "all";
+    /* v1.98: chưa chọn tab xem thì nhân viên mở "Của tôi", Admin mở "Tất cả" */
+    /* Máy đã lưu tab xem cũ (thường là "Tất cả" mặc định trước đây) thì đổi sang mặc định mới một lần. */
+    const MIGR = "pv-cases-view-v198";
+    let migrated = true;
+    const meReady = typeof state === "object" && state && state.me;
+    try { migrated = !meReady || localStorage.getItem(MIGR) === "1"; if (!migrated) localStorage.setItem(MIGR, "1"); } catch { migrated = true; }
+    const hadView = fromUrl ? sp.has("view") : migrated && stored.view != null && stored.view !== "";
+    if (!hadView) out.view = defaultView();
+    if (!viewDefs().some((v) => v[0] === out.view)) out.view = defaultView();
     return out;
   }
   function saveCtx() {
@@ -103,9 +111,21 @@
   }
 
   /* ---------- v1.56 (Đợt A): tab xem có sẵn + nhóm theo giai đoạn, kiểu ClickUp / monday ---------- */
+  /* v1.98: việc trễ / việc hôm nay đã ở màn Hôm nay, nên nhân viên không còn tab xem "Hôm nay" / "Quá hạn" ở đây.
+     Admin giữ đủ tab (lọc cả nhóm theo hạn, ca chưa giao). */
+  function caseAdmin() {
+    if (typeof pvIsAdmin === "function") return pvIsAdmin();
+    return typeof isAdmin === "function" && isAdmin();
+  }
+  function defaultView() {
+    if (typeof isPartner === "function" && isPartner()) return "all";
+    return caseAdmin() ? "all" : "mine";
+  }
   function viewDefs() {
+    const partner = typeof isPartner === "function" && isPartner();
+    if (!partner && !caseAdmin()) return [["mine", "Của tôi", "user"], ["flight7", "Bay 7 ngày", "plane"], ["all", "Tất cả", "layout"]];
     const out = [["all", "Tất cả", "layout"], ["mine", "Của tôi", "user"], ["today", "Hôm nay", "calendar"], ["overdue", "Quá hạn", "alert"], ["flight7", "Bay 7 ngày", "plane"]];
-    if (!(typeof isPartner === "function" && isPartner())) out.push(["unassigned", "Chưa giao", "user-plus"]);
+    if (!partner) out.push(["unassigned", "Chưa giao", "user-plus"]);
     return out;
   }
   function viewParams(v) {

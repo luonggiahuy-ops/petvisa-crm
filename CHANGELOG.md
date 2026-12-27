@@ -2,6 +2,12 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.98 — Danh sách Ca: nhân viên mở "Của tôi", bớt trùng với Hôm nay
+- Nhân viên (Sales, Giấy tờ, Vận hành) mở trang Ca ở tab xem **Của tôi**; tab xem còn Của tôi · Bay 7 ngày · Tất cả. Bỏ "Hôm nay" và "Quá hạn" cho nhân viên vì việc trễ / hôm nay đã ở màn Hôm nay.
+- Admin mở ở **Tất cả**, giữ đủ tab (Hôm nay, Quá hạn, Bay 7 ngày, Chưa giao) để lọc cả nhóm. Đối tác không đổi.
+- Máy đã lưu tab xem cũ được đổi sang mặc định mới một lần (khoá `pv-cases-view-v198`); sau đó tab anh / nhân viên chọn được nhớ như cũ. Link có `?view=` vẫn mở đúng tab nếu tab đó có cho vai trò.
+- Thẻ ca không đổi (đợt UX 2 đã gọn). Kiểm thử `scripts/mobile-ia-unit.mjs` chạy `viewDefs` / `defaultView` cho nhân viên và Admin. Không đổi API, không đổi schema D1.
+
 ## v1.97 — Admin có khối "Chờ giao" ở đầu Hôm nay
 - Admin: khối đầu tiên của Hôm nay là **Chờ giao**: ca và khách chưa có người phụ trách chính, chờ lâu nhất trước (có số giờ / ngày đã chờ), 5 dòng + Xem thêm, nút **Giao** mở danh sách nhân viên như cũ. Khối Cần làm ngay của Admin không lặp lại các dòng này.
 - Trang ca: Admin mở ca chưa có phụ trách chính (chưa huỷ, chưa hoàn tất) thì có nút **Giao ca** đầu hàng nút (dùng `pvGiveCase` sẵn có, giao xong mở lại ca).
