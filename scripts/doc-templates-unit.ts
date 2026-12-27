@@ -111,7 +111,11 @@ check(`so sanh ${compared} to hop dest/kind/species/mode`, failed === firstFail)
 
 const usDog = listNew({ destination_template_id: "dst_us", case_kind: "export", species: "dog", travel_mode: "tbd" });
 const usCat = listNew({ destination_template_id: "dst_us", case_kind: "export", species: "cat", travel_mode: "tbd" });
-check("US cho 9 muc, meo 5 muc", usDog.items.length === 9 && usCat.items.length === 5);
+// v1.77 (migration 0041): chó đi Mỹ thêm 3 ảnh cho CDC (toàn thân, răng cửa, răng nanh) nên 9 + 3 = 12 mục.
+const CDC_DOG_KEYS = ["pet_photo_body", "pet_teeth_incisor", "pet_teeth_canine"];
+check("US cho 12 muc (co 3 anh CDC), meo 5 muc", usDog.items.length === 12 && usCat.items.length === 5
+  && CDC_DOG_KEYS.every((k) => usDog.items.some((i) => i.item_key === k))
+  && !usCat.items.some((i) => CDC_DOG_KEYS.includes(i.item_key)));
 
 const ca = listNew({ destination_template_id: "dst_ca", case_kind: "export", species: "dog", travel_mode: "tbd" });
 const caChip = ca.items.find((i) => i.item_key.includes("microchip"));
@@ -126,7 +130,7 @@ check("Ca nhap 6 muc moi diem den", im.items.length === 6 && im.template_id === 
 check("Ca nhap da gop so tiem / giay tiem dai", im.items.some((i) => i.label.includes("Sổ tiêm / giấy chứng nhận tiêm dại")));
 
 const dom = listNew({ destination_template_id: "dst_us", case_kind: "domestic", species: "dog", travel_mode: "tbd" });
-check("Bay noi dia fallback template Ca xuat US", dom.template_id === "dtpl_dst_us" && dom.items.length === 9);
+check("Bay noi dia fallback template Ca xuat US", dom.template_id === "dtpl_dst_us" && dom.items.length === 12);
 
 console.log(failed ? `\nFAIL ${failed}` : "\nUnit doc-templates: all pass");
 if (failed) process.exit(1);

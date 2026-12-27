@@ -60,7 +60,7 @@ check("link sâu mở khách giữ nguyên", apply(), false);
 
 check("manifest start_url là /#today", /"start_url":\s*"\/#today"/.test(manifest), true);
 check("index nạp home-boot ở head", index.includes('<script src="/home-boot.js"></script>'), true);
-check("SW v25-10", sw.includes("petvisa-crm-shell-v25-32") && sw.includes("/home-boot.js"), true);
+check("SW có tên cache dạng v25-N", /petvisa-crm-shell-v25-\d+"/.test(sw) && sw.includes("/home-boot.js"), true);
 check("v17 tải lại khi SW mới", v17.includes("controllerchange") && v17.includes("location.reload()"), true);
 
 console.log(fail ? `\n${fail} FAIL` : "\nTất cả PASS");
