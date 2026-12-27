@@ -72,7 +72,8 @@
       if (h) {
         const note = root.querySelector("#btnAddCaseNote");
         const bar = note ? note.parentElement : null;
-        if (bar && h.parentElement !== bar) {
+        /* v1.95: nút Xoá ca đã nằm trong menu ⋯ (v49-casetabs) thì để yên */
+        if (bar && h.parentElement !== bar && !(h.closest && h.closest(".pvk-more"))) {
           bar.appendChild(h);
           const empty = root.querySelector(".pv-hide-row");
           if (empty && !empty.children.length) empty.remove();

@@ -5,7 +5,6 @@
    Bấm icon thì hiện nội dung mục đó (nội dung như cũ, luôn mở). Tab chọn gần nhất lưu trên máy. */
 (function () {
   "use strict";
-  const KEY = "pv-case-tab";
   const e = (s) => (typeof esc === "function" ? esc(s) : String(s == null ? "" : s));
   const SVG = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const TABS = [
@@ -79,13 +78,18 @@
     const first = body.querySelector(":scope > .pvk-sec[data-acc], :scope > .pvk-slimsec[data-acc]");
     if (!first) return;
     body.classList.add("pvk-tabbed");
-    if (curCase !== c.id) {
-      curCase = c.id;
-      let saved = ""; try { saved = localStorage.getItem(KEY) || ""; } catch { /* */ }
-      curTab = TABS.some((t) => t[0] === saved) ? saved : "docs";
-    }
     const avail = TABS.filter(([, , keys]) => secsOf(body, keys).length);
     if (!avail.length) return;
+    if (curCase !== c.id) {
+      /* v1.95: mở một ca khác thì chọn tab theo giai đoạn (PvStaffUx2.caseDefaultTab), không theo tab dùng lần trước;
+         vẽ lại cùng ca (sau khi sửa) thì giữ tab đang mở. */
+      curCase = c.id;
+      const Ux2 = window.PvStaffUx2 || {};
+      const late = (c.milestones || []).filter((m) => !m.actual_date && m.planned_date && String(m.planned_date).slice(0, 10) < today()).length;
+      curTab = Ux2.caseDefaultTab
+        ? Ux2.caseDefaultTab({ stage: c.current_stage || c.stage, open_tickets: c.open_ticket_count, late_milestones: late, avail: avail.map((t) => t[0]) })
+        : "docs";
+    }
     if (!avail.some((t) => t[0] === curTab)) curTab = avail[0][0];
     let bar = body.querySelector(":scope > #pvkTabs");
     if (!bar) {
@@ -107,7 +111,6 @@
       tabs._html = html; tabs.innerHTML = html;
       tabs.querySelectorAll("[data-pvk-tab]").forEach((b) => b.addEventListener("click", () => {
         curTab = b.dataset.pvkTab;
-        try { localStorage.setItem(KEY, curTab); } catch { /* */ }
         paint();
         if (bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: "start" });
       }));
@@ -148,6 +151,42 @@
   /* v1.86: đầu trang ca gọn: "Chat về ca này" và "+ Việc" thành nút icon trong cùng hàng nút */
   const CHAT_SVG = SVG('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M8.5 10.5h7M8.5 13.8h4.5"/>').replace('width="22" height="22"', 'width="18" height="18"');
   const TODO_SVG = SVG('<rect x="4" y="4" width="13" height="13" rx="2.6"/><path d="m7.4 10.6 2 2 3.8-3.9"/><path d="M19.5 15.5v6M16.5 18.5h6"/>').replace('width="22" height="22"', 'width="18" height="18"');
+  /* v1.95: Ẩn ca và Xoá ca (ít dùng, dễ bấm nhầm) vào nút ⋯ cuối hàng nút đầu trang. Chuyển nút cũ (giữ id, giữ handler). */
+  const MORE_SVG = SVG('<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>').replace('width="22" height="22"', 'width="18" height="18"');
+  function closeMore(except) {
+    document.querySelectorAll(".pvk-more-menu:not([hidden])").forEach((m) => {
+      if (except && m === except) return;
+      m.hidden = true;
+      const b = m.parentElement && m.parentElement.querySelector(".pvk-more-btn");
+      if (b) b.setAttribute("aria-expanded", "false");
+    });
+  }
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest && ev.target.closest(".pvk-more-btn");
+    if (btn) {
+      const menu = btn.parentElement.querySelector(".pvk-more-menu");
+      closeMore(menu);
+      menu.hidden = !menu.hidden;
+      btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+      return;
+    }
+    if (ev.target.closest && ev.target.closest(".pvk-more-menu button")) { setTimeout(() => closeMore(), 0); return; }
+    if (!(ev.target.closest && ev.target.closest(".pvk-more"))) closeMore();
+  });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMore(); });
+  function foldDanger(row) {
+    const loose = ["#btnArchive", "#btnHideOverdue"].map((s) => row.querySelector(s)).filter((b) => b && !b.closest(".pvk-more"));
+    let more = row.querySelector(":scope > .pvk-more");
+    if (!loose.length && !more) return;
+    if (!more) {
+      more = document.createElement("div");
+      more.className = "pvk-more";
+      more.innerHTML = `<button type="button" class="secondary small crm-icon-btn pvc-ico-btn pvk-more-btn" aria-haspopup="menu" aria-expanded="false" title="Thao tác khác" aria-label="Thao tác khác">${MORE_SVG}</button><div class="pvk-more-menu" role="menu" hidden></div>`;
+    }
+    const menu = more.querySelector(".pvk-more-menu");
+    loose.forEach((b) => { b.setAttribute("role", "menuitem"); menu.appendChild(b); });
+    if (row.lastElementChild !== more) row.appendChild(more);
+  }
   function tidyHead(body) {
     const row = body.querySelector(".pvc-act-btns");
     if (!row) return;
@@ -166,6 +205,7 @@
       add.innerHTML = TODO_SVG;
       add.title = "Thêm việc cho ca này"; add.setAttribute("aria-label", "Thêm việc cho ca này");
     }
+    foldDanger(row);
   }
 
   /* chế độ tab: bấm tiêu đề mục không gập mục */

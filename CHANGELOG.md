@@ -2,6 +2,12 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.95 — Trang ca mở đúng tab theo giai đoạn; Ẩn / Xoá ca vào nút ⋯
+- Mở một ca thì tab mặc định theo giai đoạn (`PvStaffUx2.caseDefaultTab`): Tiếp nhận / Tư vấn → **Tiền**; Đã cọc / Giấy tờ → **Giấy tờ**; Vận hành / Chờ bay → **Bay**; Hoàn tất → **Mốc**. Ca có phản ánh đang mở thì mở **Phản ánh**, có mốc trễ thì mở **Mốc**. Trước đây luôn mở Giấy tờ hoặc tab dùng lần trước trên máy.
+- Vẽ lại cùng một ca (sau khi sửa) vẫn giữ tab đang xem. Bỏ việc nhớ tab theo máy (`pv-case-tab`).
+- Hàng nút đầu trang ca còn Ghi chú · Gọi · Việc · Chat và nút **⋯**; **Ẩn ca** và **Xoá ca** nằm trong ⋯ (Xoá tô đỏ, vẫn có hộp xác nhận như cũ). Nút cũ được chuyển chỗ, giữ id và thao tác.
+- Không đổi API, không đổi schema D1.
+
 ## v1.94 — Thanh menu dưới: Hôm nay · Ca · Khách · Chat · Thêm
 - Điện thoại: mục **Việc** trên thanh dưới (chỉ mở lại Hôm nay ở chế độ Của tôi) thay bằng **Chat**, có số tin chưa đọc và rung nhẹ khi có tin mới như nút chat nổi trước đây. Đường dẫn `#mywork` cũ vẫn vào được Hôm nay · Của tôi.
 - Bỏ **nút chat nổi** (chồng lên nút + ở góc phải). Chỉ còn một nút nổi là +.

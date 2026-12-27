@@ -87,6 +87,20 @@
     const d = data || {};
     return (d.leads || []).length + (d.overdue || []).length + (d.due_today || []).length;
   }
+  /* v1.95: trang ca mở tab theo giai đoạn của ca; ca có phản ánh đang mở hoặc mốc trễ thì mở tab đó trước.
+     avail = các tab đang có trên trang (không có thì coi như đủ). */
+  const STAGE_TAB = { lead: "money", consult_quote: "money", deposit: "docs", documents: "docs", operation: "flight", flight: "flight", complete: "ms" };
+  function caseDefaultTab(input) {
+    const x = input || {};
+    const avail = Array.isArray(x.avail) && x.avail.length ? x.avail : null;
+    const ok = (k) => !avail || avail.indexOf(k) >= 0;
+    if (Number(x.open_tickets || 0) > 0 && ok("tickets")) return "tickets";
+    if (Number(x.late_milestones || 0) > 0 && ok("ms")) return "ms";
+    const want = STAGE_TAB[String(x.stage || "")] || "docs";
+    if (ok(want)) return want;
+    if (ok("docs")) return "docs";
+    return avail ? avail[0] : "docs";
+  }
   function collapseList(list, limit, expanded) {
     const rows = list || [];
     const cap = Number(limit) > 0 ? Number(limit) : 0;
@@ -112,7 +126,7 @@
   const api = {
     STAGE_ORDER, SILENT_DAYS, STUCK_LIMIT,
     isBlank, isForwardStage, missingFieldsForStage, stuckReasons, pickDefaultStaff,
-    handoverNeeded, todayLayout, todayOrder, agendaSkipsFlights, nowCount, collapseList, caseIsUnassigned, followUpDue, daysBetweenIso,
+    handoverNeeded, todayLayout, todayOrder, agendaSkipsFlights, nowCount, caseDefaultTab, collapseList, caseIsUnassigned, followUpDue, daysBetweenIso,
   };
   root.PvStaffUx2 = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
