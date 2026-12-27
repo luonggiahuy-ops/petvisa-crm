@@ -8,6 +8,10 @@ Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu t�
 - Tuyến bay nằm ngang (cờ + mã sân bay → cờ + mã sân bay), nhãn Nhập / Nội địa không còn bị bẻ thành cột chữ dọc; có mã sân bay đến thì không lặp tên nước bị cắt. Đếm ngược chỉ còn ở dòng ngày bay.
 - Người phụ trách là vòng tròn chữ cái trong ô giai đoạn (rê chuột thấy tên, Admin bấm để giao / đổi), không tốn một cột. Bỏ cột Giấy tờ riêng vì hàng icon đã cho biết. Dấu ⚠ thiếu nguồn hoa hồng ghi rõ chữ "Thiếu nguồn HH".
 - CSS mới `web/v54-desk-lists.css`, kiểm thử `scripts/desk-lists-unit.mjs`. Điện thoại (thẻ ca) không đổi. Không đổi API, không đổi schema D1.
+## v2.01 — Hôm nay trên máy tính: số liệu trên cùng, 2 cột
+- Màn rộng từ 1200px (máy tính): trên cùng là hàng **5 ô số liệu** (Cần làm ngay, Bay 14 ngày tới, Chờ cọc, Còn phải thu hoặc phản ánh / ca đỏ, bấm được) và **thanh giai đoạn** của ca đang mở. Trước đây phần này nằm trong khối gập ở cuối.
+- Bên dưới chia **2 cột**: trái là việc phải làm (Chờ giao của Admin, Cần làm ngay với Quá hạn và Đến hạn hôm nay nằm cạnh nhau, hàng chờ / hạn giấy tờ của nhân viên Giấy tờ), mỗi việc một hàng ngang. Phải là **7 ngày tới** (mỗi ngày bao nhiêu việc, ngày nào có chuyến bay), **Sắp tới 14 ngày** mở sẵn, **Ca đứng lâu**; Vận hành có Chuyến bay 14 ngày ở đầu cột phải.
+- Kéo cửa sổ qua mốc 1200px thì Hôm nay tự vẽ lại. Điện thoại và máy tính bảng giữ như cũ. Kiểm thử mới `scripts/desk-today-unit.mjs`. Không đổi API, không đổi schema D1.
 
 ## v2.00 — Tab Giấy tờ trong ca gọn như hồ sơ bé, xem PDF ngay trong app
 - Mỗi giấy tờ còn **một dòng**: biểu tượng + tên + nhãn gọn **Bắt buộc** / **Ba mẹ gửi** (hoặc Thú y, Chi cục), rồi 3 nút **Thiếu · Đã nhận · Đã kiểm tra** bấm 1 lần là đổi (không còn ô chọn thả xuống). Cùng kiểu với bảng giấy tờ trong hồ sơ bé.
