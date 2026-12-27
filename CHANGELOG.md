@@ -2,6 +2,12 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v2.04 — Sửa bảng Ca trên máy tính bị vỡ cột Việc tiếp theo
+- Lỗi ở v2.02: cột **Việc tiếp theo** không có độ rộng riêng, chỉ nhận phần còn lại sau 74% cho 3 cột đầu và 196px cho cột nút. Ở màn 1280–1536px phần còn lại chỉ vài chục px nên chữ bị bẻ từng 1–2 ký tự; cụm nút Gọi / Zalo / "→ bước tiếp theo" / ⋯ (không xuống dòng, canh phải) còn tràn sang trái đè lên cột này.
+- Giờ: Tuyến bay 18%, Giai đoạn 16%, Việc tiếp theo 24%, cột Khách co giãn theo phần còn lại; cột nút chỉ giữ chỗ 52px cho nút ⋯. Gọi / Zalo / bước tiếp theo hiện nổi ở cuối dòng khi rê chuột, không chiếm chỗ của chữ. Màn cảm ứng chỉ hiện nút ⋯.
+- Chữ chỉ xuống dòng giữa các từ. Nút trên đầu trang (Bảng, ?, Sắp xếp, Lọc, Chọn nhiều) xuống dòng khi thiếu chỗ thay vì tràn ra ngoài.
+- Kiểm thử thêm trong `scripts/desk-lists-unit.mjs` (tính độ rộng cột ở 1024 / 1280 / 1366 / 1440 / 1920px). Điện thoại không đổi. Không đổi API, không đổi schema D1.
+
 ## v2.03 — Danh sách Bé trên máy tính: thẻ gọn
 - Máy tính (từ 1024px): 4 thẻ một hàng, tên bé hiện đủ (xuống dòng khi dài, không còn "Ci…"). Thẻ còn: ảnh, tên + giới tính, loài · giống, **Ba mẹ**, giai đoạn ca + nước đến.
 - Số chip / mã BE, số điện thoại ba mẹ, mã ca và nút Gọi / Chat lặp trên mọi thẻ được ẩn trên máy tính; vẫn có trong hồ sơ bé (bấm thẻ). Điện thoại giữ nguyên, vẫn có nút Gọi / Zalo.

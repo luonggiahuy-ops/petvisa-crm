@@ -1,11 +1,35 @@
-/* Petvisa CRM v2.02 · Danh sách trên máy tính gọn hơn. Chỉ dùng biến màu var(--…) nên chế độ tối tự theo
+/* Petvisa CRM v2.02 (sửa cột ở v2.04) · Danh sách trên máy tính gọn hơn. Chỉ dùng biến màu var(--…) nên chế độ tối tự theo
    (thêm vài dòng html[data-theme="dark"] cho chữ cam). Điện thoại dùng thẻ, không đổi. */
 
 /* ---------- Ca: bảng ---------- */
-.pvl-table th.pvl-c-pet { width: 34%; }
-.pvl-table th.pvl-c-route { width: 21%; }
-.pvl-table th.pvl-c-stage { width: 19%; }
-.pvl-table th.pvl-c-next { width: auto; }
+/* v2.04: bản v2.02 để cột Việc tiếp theo tự nhận phần còn lại sau 74% + 196px (cột nút), nên ở màn
+   1280–1536px nó chỉ còn vài chục px và chữ bị bẻ từng 1–2 ký tự; cụm nút (nowrap, canh phải) còn tràn
+   sang trái đè lên cột này. Giờ Việc tiếp theo có độ rộng riêng, cột Khách là cột co giãn, cột nút chỉ
+   giữ chỗ cho nút ⋯; Gọi / Zalo / bước tiếp theo hiện nổi khi rê chuột, không chiếm chỗ. */
+.pvl-table th.pvl-c-pet { width: auto; }
+.pvl-table th.pvl-c-route { width: 18%; }
+.pvl-table th.pvl-c-stage { width: 16%; }
+.pvl-table th.pvl-c-next { width: 24%; }
+.pvl-table th.pvl-c-acts, .pvl-table td.pvl-td-acts { width: 52px !important; }
+.pvl-table td.pvl-td-acts { position: relative !important; overflow: visible; padding-left: 0 !important; padding-right: 8px !important; }
+.pvl-table td.pvl-td-acts .pvl-acts { position: absolute; top: 6px; right: 8px; z-index: 3; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background-color: var(--bg2); background-image: linear-gradient(var(--card-strong), var(--card-strong)); box-shadow: var(--shadow); }
+.pvl-table td.pvl-td-acts .pvl-acts:not(:hover):not(:focus-within) { pointer-events: none; }
+.pvl-row:hover td.pvl-td-acts .pvl-acts, .pvl-row:focus-within td.pvl-td-acts .pvl-acts { pointer-events: auto; }
+/* màn cảm ứng (không rê chuột được): chỉ giữ nút ⋯ để không che chữ Việc tiếp theo */
+@media (hover: none) {
+  .pvl-table td.pvl-td-acts .pvl-acts { position: static; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: auto; }
+  .pvl-table td.pvl-td-acts .pvl-ab:not(.crm-kebab-btn) { display: none; }
+}
+/* chữ chỉ xuống dòng giữa các từ; chỉ cắt giữa từ khi một từ dài hơn cả ô */
+.pvl-table td { overflow-wrap: break-word !important; word-break: normal; }
+.pvl-table .pvx-remind-text { overflow-wrap: break-word; }
+.pvl-table .pvl-stagecell .pv18-stage { white-space: normal; text-align: left; }
+/* nút trên đầu trang xuống dòng khi thiếu chỗ thay vì tràn ra khỏi màn */
+@media (min-width: 1024px) {
+  .pvl-head { flex-wrap: wrap; row-gap: 8px; }
+  .pvl-tools { flex-wrap: wrap; justify-content: flex-end; }
+  .pv18-cases.pvl, .pv18-table-wrap { min-width: 0; max-width: 100%; }
+}
 /* tên khách + hàng icon việc của khách trên một dòng; mã ca nhỏ cạnh tên; mã bé để trong hồ sơ bé */
 .pvl-table .pvx-td-pet > .pvx-td-head { display: inline-flex; align-items: baseline; gap: 8px; vertical-align: middle; margin-right: 10px; }
 .pvl-table .pvx-td-pet > .pvr-ownerline { display: inline-flex; vertical-align: middle; margin: 0; }
