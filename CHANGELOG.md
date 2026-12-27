@@ -2,6 +2,12 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v2.03 — Danh sách Bé trên máy tính: thẻ gọn
+- Máy tính (từ 1024px): 4 thẻ một hàng, tên bé hiện đủ (xuống dòng khi dài, không còn "Ci…"). Thẻ còn: ảnh, tên + giới tính, loài · giống, **Ba mẹ**, giai đoạn ca + nước đến.
+- Số chip / mã BE, số điện thoại ba mẹ, mã ca và nút Gọi / Chat lặp trên mọi thẻ được ẩn trên máy tính; vẫn có trong hồ sơ bé (bấm thẻ). Điện thoại giữ nguyên, vẫn có nút Gọi / Zalo.
+- Thêm lọc **Đang có ca** / **Chưa có ca** (bấm lại để bỏ lọc), lọc ngay trên danh sách đã tải; số bé trên tiêu đề theo bộ lọc.
+- Kiểm thử mới `scripts/desk-pets-unit.mjs`. Không đổi API, không đổi schema D1.
+
 ## v2.00 — Tab Giấy tờ trong ca gọn như hồ sơ bé, xem PDF ngay trong app
 - Mỗi giấy tờ còn **một dòng**: biểu tượng + tên + nhãn gọn **Bắt buộc** / **Ba mẹ gửi** (hoặc Thú y, Chi cục), rồi 3 nút **Thiếu · Đã nhận · Đã kiểm tra** bấm 1 lần là đổi (không còn ô chọn thả xuống). Cùng kiểu với bảng giấy tờ trong hồ sơ bé.
 - Cuối dòng: có tệp thì nút **👁** mở ngay trình xem chung (ảnh, PDF vẽ bằng pdf.js, phóng to, In, Tải về), không tải tệp về máy; chưa có tệp thì nút **⬆** tải lên (mục đang thiếu tự chuyển Đã nhận như trước). Mục có nhiều tệp, hoặc hộ chiếu / CCCD ba mẹ (tệp lưu ở hồ sơ khách), thì 👁 mở bảng chi tiết.
