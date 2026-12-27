@@ -22,7 +22,7 @@
   }
 
   /* ---------------- tab Bé ---------------- */
-  const ctx = { q: "", species: "" };
+  const ctx = { q: "", species: "", hasCase: "" };
   let lastRows = [];
   let searchTimer = null;
 
@@ -53,13 +53,13 @@
       const label = (L.stage && L.stage[cs.stage]) || cs.stage || "";
       const color = (L.stageColor && L.stageColor[cs.stage]) || "#e8823f";
       const dest = typeof shortDest === "function" ? shortDest(cs.destination_name || "") : cs.destination_name || "";
-      caseRow = `<span class="pv18-stage" style="--st:${color}">${e(label)}</span><span class="pvp-case-sub"><b class="mono">${e(cs.case_number || "")}</b>${dest ? ` · ${e(dest)}` : ""}${cs.travel_date ? ` · ✈ ${typeof d === "function" ? d(cs.travel_date) : e(cs.travel_date)}` : ""}</span>`;
+      caseRow = `<span class="pv18-stage" style="--st:${color}">${e(label)}</span><span class="pvp-case-sub"><b class="mono pvp-cnum">${e(cs.case_number || "")}</b>${dest ? `<span class="pvp-dest"><span class="pvp-sep"> · </span>${e(dest)}</span>` : ""}${cs.travel_date ? ` · ✈ ${typeof d === "function" ? d(cs.travel_date) : e(cs.travel_date)}` : ""}</span>`;
     }
     return `<article class="pvp-card pvp-card2" data-pet-open="${e(p.id)}" tabindex="0" role="button" aria-label="Mở bé ${e(p.name || "")}">
       ${avatar(p, "md")}
       <div class="pvp-main">
         <div class="pvp-l1"><strong class="pvp-name">${e(p.name || "Chưa rõ tên")}</strong>${sex}<span class="pvp-sp">${typeof pvSpeciesIcon === "function" ? pvSpeciesIcon(p.species) : e(sp(p.species))}${p.breed ? ` ${e(p.breed)}` : ""}</span>${pid}</div>
-        <div class="pvp-l2"><span class="pvp-owner">${icon("user", 13)} ${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? ` · ${e(p.customer_phone)}` : ""}</span>
+        <div class="pvp-l2"><span class="pvp-owner">${icon("user", 13)} <span class="pvp-owner-lab">Ba mẹ: </span>${e(p.owner_names || p.customer_name || "—")}${p.customer_phone ? `<span class="pvp-phone"> · ${e(p.customer_phone)}</span>` : ""}</span>
           <span class="pvp-acts2">${t ? `<a class="pvp-mini" href="${e(t)}" data-direct ${ca} aria-label="Gọi ${e(p.customer_name || "")}" title="Gọi ba mẹ">${icon("phone", 15)}</a>` : ""}${z ? `<a class="pvp-mini" href="${e(z)}" target="_blank" rel="noopener" data-direct ${za} aria-label="Zalo ${e(p.customer_name || "")}" title="Zalo ba mẹ">${icon("message", 15)}</a>` : ""}</span></div>
         <div class="pvp-case">${caseRow}</div>
       </div>
@@ -89,6 +89,9 @@
           <div class="pvp-seg" role="group" aria-label="Loài">
             <button type="button" data-sp="" class="active">Tất cả</button><button type="button" data-sp="dog" title="Chó">🐶 Chó</button><button type="button" data-sp="cat" title="Mèo">🐱 Mèo</button><button type="button" data-sp="other" title="Loài khác">🐾 Khác</button>
           </div>
+          <div class="pvp-seg pvp-seg-case" role="group" aria-label="Ca">
+            <button type="button" data-hc="yes" aria-pressed="false">Đang có ca</button><button type="button" data-hc="no" aria-pressed="false">Chưa có ca</button>
+          </div>
         </div>
         <div class="pvp-grid" id="pvpGrid"><p class="small muted">Đang tải...</p></div>
       </div>`;
@@ -103,6 +106,12 @@
         el.querySelectorAll("[data-sp]").forEach((x) => x.classList.toggle("active", x === b));
         load().catch(showError);
       }));
+      /* v2.03: lọc bé đang có ca / chưa có ca (bấm lại để bỏ lọc), lọc ngay trên danh sách đã tải */
+      el.querySelectorAll("[data-hc]").forEach((b) => b.addEventListener("click", () => {
+        ctx.hasCase = ctx.hasCase === b.dataset.hc ? "" : b.dataset.hc;
+        el.querySelectorAll("[data-hc]").forEach((x) => { const on = x.dataset.hc === ctx.hasCase; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+        paintGrid(el);
+      }));
     }
     await load();
   }
@@ -114,12 +123,21 @@
     if (ctx.species) params.set("species", ctx.species);
     const res = await api(`/api/pets?${params.toString()}`);
     lastRows = res.data || [];
+    paintGrid(el);
+  }
+  function filterHasCase(rows, hc) {
+    if (hc === "yes") return rows.filter((p) => p.last_case);
+    if (hc === "no") return rows.filter((p) => !p.last_case);
+    return rows;
+  }
+  function paintGrid(el) {
+    const rows = filterHasCase(lastRows, ctx.hasCase);
     const grid = el.querySelector("#pvpGrid");
     const cnt = el.querySelector("#pvpCount");
-    if (cnt) cnt.textContent = `${lastRows.length}${lastRows.length >= 300 ? "+" : ""} bé`;
-    grid.innerHTML = lastRows.length
-      ? lastRows.map(petCardHtml).join("")
-      : `<div class="card"><p class="empty">${ctx.q ? "Không tìm thấy bé nào khớp." : "Chưa có bé nào."}</p></div>`;
+    if (cnt) cnt.textContent = `${rows.length}${lastRows.length >= 300 ? "+" : ""} bé`;
+    grid.innerHTML = rows.length
+      ? rows.map(petCardHtml).join("")
+      : `<div class="card"><p class="empty">${ctx.q || ctx.hasCase ? "Không tìm thấy bé nào khớp." : "Chưa có bé nào."}</p></div>`;
     grid.querySelectorAll("[data-direct]").forEach((a) => a.addEventListener("click", (ev) => ev.stopPropagation()));
     grid.querySelectorAll("[data-pet-open]").forEach((n) => {
       const open = () => openPet(n.dataset.petOpen).catch(showError);
@@ -242,4 +260,5 @@
   }
   window.pvPetAvatar = avatar;
   window.renderPets = renderPets;
+  window.PvPetsList = { petCardHtml, filterHasCase };
 })();
