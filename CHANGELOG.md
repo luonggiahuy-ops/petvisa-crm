@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v2.00 — Tab Giấy tờ trong ca gọn như hồ sơ bé, xem PDF ngay trong app
+- Mỗi giấy tờ còn **một dòng**: biểu tượng + tên + nhãn gọn **Bắt buộc** / **Ba mẹ gửi** (hoặc Thú y, Chi cục), rồi 3 nút **Thiếu · Đã nhận · Đã kiểm tra** bấm 1 lần là đổi (không còn ô chọn thả xuống). Cùng kiểu với bảng giấy tờ trong hồ sơ bé.
+- Cuối dòng: có tệp thì nút **👁** mở ngay trình xem chung (ảnh, PDF vẽ bằng pdf.js, phóng to, In, Tải về), không tải tệp về máy; chưa có tệp thì nút **⬆** tải lên (mục đang thiếu tự chuyển Đã nhận như trước). Mục có nhiều tệp, hoặc hộ chiếu / CCCD ba mẹ (tệp lưu ở hồ sơ khách), thì 👁 mở bảng chi tiết.
+- Bấm **tên giấy tờ** mở bảng chi tiết: mô tả, giờ nhận, người kiểm tra, các tệp (bấm để xem), Tải thêm, Gắn link, Không áp dụng / Áp dụng lại (người có quyền kiểm tra). Mô tả và giờ nhận không còn chiếm chỗ trên danh sách.
+- Mục không áp dụng (ẩn theo nước, loài, loại ca, template) gom vào một dòng gập "N mục không áp dụng cho ca này".
+- Quyền giữ như cũ: không có quyền kiểm tra thì nút Đã kiểm tra khoá; chỉ xem thì hiện chữ trạng thái và nút 👁. Kiểm thử mới `scripts/case-docs-unit.mjs`. Không đổi API, không đổi schema D1.
+
 ## v1.98 — Danh sách Ca: nhân viên mở "Của tôi", bớt trùng với Hôm nay
 - Nhân viên (Sales, Giấy tờ, Vận hành) mở trang Ca ở tab xem **Của tôi**; tab xem còn Của tôi · Bay 7 ngày · Tất cả. Bỏ "Hôm nay" và "Quá hạn" cho nhân viên vì việc trễ / hôm nay đã ở màn Hôm nay.
 - Admin mở ở **Tất cả**, giữ đủ tab (Hôm nay, Quá hạn, Bay 7 ngày, Chưa giao) để lọc cả nhóm. Đối tác không đổi.
