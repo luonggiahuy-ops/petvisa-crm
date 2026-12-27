@@ -4,7 +4,7 @@ import { all, first, run } from "../lib/db";
 import { newId, nowIso } from "../lib/ids";
 import type { AppUser } from "../lib/types";
 import { hasPerm } from "../lib/permissions";
-import { assertViewerCanAccessAny, petOwnerIds, referredCustomerIds } from "../lib/scope";
+import { assertViewerCanAccessAny, isExternalViewer, petOwnerIds, referredCustomerIds } from "../lib/scope";
 import { MAX_ATTACHMENT_BYTES, allowedFileType, contentDisposition, safeName } from "../lib/files";
 import { requirePerm } from "../middleware/rbac";
 import { isIdentityItem } from "../lib/owner-items";
@@ -178,6 +178,91 @@ attachments.get("/", async (c) => {
   if (!showDeleted) clauses.push("a.deleted_at IS NULL");
   const rows = await all(c.env.DB, `${LIST_SELECT} WHERE ${clauses.join(" AND ")} ORDER BY a.created_at DESC`, ...params);
   return c.json({ ok: true, data: rows });
+});
+
+/**
+ * v1.99 · Kho tệp: mọi tệp / link của ca, bé và ba mẹ ở một chỗ (không phải mở từng ca).
+ * Chỉ nhân viên (đối tác không vào được). Lọc: q (tên tệp, nhãn, mã ca, tên ba mẹ, tên bé),
+ * type = image | pdf | other | link, mine = 1 (ca / khách tôi phụ trách hoặc tôi tải lên), limit ≤ 100, offset.
+ * Không gồm tệp chỉ gắn với hồ sơ Tally chưa xử lý, không gồm tệp đã xoá.
+ */
+attachments.get("/all", async (c) => {
+  const user = c.get("user");
+  if (isExternalViewer(user)) return c.json({ ok: false, error: "Mục này dành cho nhân viên Petvisa" }, 403);
+  const q = c.req.query();
+  const limit = Math.max(1, Math.min(100, Number(q.limit || 60) || 60));
+  const offset = Math.max(0, Number(q.offset || 0) || 0);
+  const search = String(q.q || "").trim().toLowerCase();
+  const type = String(q.type || "");
+  const mine = q.mine === "1";
+  const caseOwner = `cs.owner_sales_id = ?1 OR cs.owner_document_id = ?1 OR cs.owner_operation_id = ?1 OR cs.primary_owner_id = ?1`;
+  const rows = await all(
+    c.env.DB,
+    `SELECT * FROM (
+       SELECT a.id, 'case' AS owner_kind, a.kind, a.label, a.url, a.file_name, a.content_type, a.size_bytes, a.created_at,
+              a.case_id, a.pet_id, a.checklist_item_id, cs.case_number, COALESCE(cs.customer_id, p.customer_id) AS customer_id,
+              cu.full_name AS customer_name, COALESCE(p.name, pc.name) AS pet_name, cci.label AS item_label,
+              u.full_name AS uploaded_by_name, a.uploaded_by,
+              CASE WHEN a.uploaded_by = ?1 OR ${caseOwner} OR cu.owner_user_id = ?1 THEN 1 ELSE 0 END AS is_mine
+         FROM attachments a
+         LEFT JOIN cases cs ON cs.id = a.case_id
+         LEFT JOIN pets p ON p.id = a.pet_id
+         LEFT JOIN pets pc ON pc.id = cs.pet_id
+         LEFT JOIN customers cu ON cu.id = COALESCE(cs.customer_id, p.customer_id)
+         LEFT JOIN case_checklist_items cci ON cci.id = a.checklist_item_id
+         LEFT JOIN users u ON u.id = a.uploaded_by
+        WHERE a.deleted_at IS NULL AND (a.case_id IS NOT NULL OR a.pet_id IS NOT NULL)
+       UNION ALL
+       SELECT a.id, 'customer' AS owner_kind, a.kind, a.label, a.url, a.file_name, a.content_type, a.size_bytes, a.created_at,
+              NULL, NULL, NULL, NULL, a.customer_id, cu.full_name, NULL, NULL,
+              u.full_name, a.uploaded_by,
+              CASE WHEN a.uploaded_by = ?1 OR cu.owner_user_id = ?1 THEN 1 ELSE 0 END
+         FROM customer_attachments a
+         LEFT JOIN customers cu ON cu.id = a.customer_id
+         LEFT JOIN users u ON u.id = a.uploaded_by
+        WHERE a.deleted_at IS NULL
+     ) f
+     WHERE (?2 = '' OR lower(COALESCE(f.file_name, '') || ' ' || COALESCE(f.label, '') || ' ' || COALESCE(f.case_number, '') || ' ' || COALESCE(f.customer_name, '') || ' ' || COALESCE(f.pet_name, '') || ' ' || COALESCE(f.item_label, '')) LIKE '%' || ?2 || '%')
+       AND (?3 = '' OR (?3 = 'link' AND f.kind = 'link')
+            OR (?3 = 'image' AND f.kind = 'file' AND lower(COALESCE(f.content_type, '')) LIKE 'image/%')
+            OR (?3 = 'pdf' AND f.kind = 'file' AND (lower(COALESCE(f.content_type, '')) LIKE '%pdf%' OR lower(COALESCE(f.file_name, '')) LIKE '%.pdf'))
+            OR (?3 = 'other' AND f.kind = 'file' AND lower(COALESCE(f.content_type, '')) NOT LIKE 'image/%' AND lower(COALESCE(f.content_type, '')) NOT LIKE '%pdf%' AND lower(COALESCE(f.file_name, '')) NOT LIKE '%.pdf'))
+       AND (?4 = 0 OR f.is_mine = 1)
+     ORDER BY f.created_at DESC
+     LIMIT ?5 OFFSET ?6`,
+    user.id, search, ["image", "pdf", "other", "link"].includes(type) ? type : "", mine ? 1 : 0, limit + 1, offset,
+  );
+  const more = rows.length > limit;
+  return c.json({ ok: true, data: more ? rows.slice(0, limit) : rows, more, offset, limit });
+});
+
+/** v1.99 · Xoá mềm nhiều tệp một lần (Kho tệp). Kiểm quyền và ghi audit từng tệp như xoá một tệp. */
+attachments.post("/bulk-delete", requirePerm("documents.delete"), async (c) => {
+  const user = c.get("user");
+  const body = await c.req.json<{ ids?: unknown; reason?: unknown }>().catch(() => ({} as { ids?: unknown; reason?: unknown }));
+  const ids = Array.isArray(body.ids) ? [...new Set(body.ids.map((x) => String(x || "")).filter(Boolean))] : [];
+  if (!ids.length) return c.json({ ok: false, error: "Chưa chọn tệp nào" }, 400);
+  if (ids.length > 100) return c.json({ ok: false, error: "Mỗi lần xoá tối đa 100 tệp" }, 400);
+  const reason = body.reason ? String(body.reason).slice(0, 500) : null;
+  const done: string[] = [];
+  const skipped: { id: string; error: string }[] = [];
+  const now = nowIso();
+  for (const id of ids) {
+    const found = await findAttachment(c.env.DB, id);
+    const row = found?.row;
+    if (!found || !row || row.deleted_at) { skipped.push({ id, error: "Không tìm thấy tệp" }); continue; }
+    try {
+      await assertCanSee(c.env.DB, user, { case_id: row.case_id ?? null, pet_id: row.pet_id ?? null, customer_id: row.customer_id ?? null, tally_submission_id: row.tally_submission_id ?? null });
+    } catch { skipped.push({ id, error: "Không tìm thấy tệp" }); continue; }
+    await run(c.env.DB, `UPDATE ${found.table} SET deleted_at = ?, deleted_by = ?, delete_reason = ? WHERE id = ? AND deleted_at IS NULL`, now, user.id, reason, id);
+    await writeAudit(c.env.DB, {
+      user, action: "delete", entityType: "attachment", entityId: id, caseId: row.case_id ?? null,
+      summary: `Xóa ${row.kind === "link" ? "link" : "tệp"} ${row.label || row.file_name || id} (Kho tệp)`, before: { ...row, r2_key: undefined },
+      after: { deleted_at: now, reason }, request: c.req.raw,
+    });
+    done.push(id);
+  }
+  return c.json({ ok: true, data: { deleted: done, skipped } });
 });
 
 /** Tải tệp (multipart: file, case_id / pet_id / document_id, label) hoặc gắn link (JSON: kind=link, url, label). */

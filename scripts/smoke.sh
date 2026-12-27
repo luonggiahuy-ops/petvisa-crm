@@ -510,6 +510,35 @@ expect_json "Xem được tệp đã xóa (có lý do)" "import json,sys; sys.ex
 code=$(curl -sS -o /dev/null -w "%{http_code}" "$BASE/api/attachments/$ATT1/download" -H "$ADMIN")
 check "Tệp đã xóa không tải được" "404" "$code"
 
+# v1.99 Kho tệp: mọi tệp ở một chỗ, lọc, chọn nhiều để xoá
+code=$(curl -sS -o "$BODY" -w "%{http_code}" -X POST "$BASE/api/attachments" -H "$DOCS" -F "case_id=$CASE2" -F "label=Kho tep thu" -F "file=@/tmp/petvisa-smoke.pdf;type=application/pdf;filename=kho-tep-thu.pdf")
+check "KT: tải tệp cho Kho tệp" "201" "$code"
+ATT_KT=$(J "print(d['data']['id'])")
+code=$(req GET "/api/attachments/all" "$DOCS")
+check "KT: Kho tệp mở được (Giấy tờ)" "200" "$code"
+expect_json "KT: có tệp mới kèm mã ca + tên ba mẹ, không có tệp đã xoá" "import json,sys; d=json.load(open('$BODY'))['data']; r=[a for a in d if a['id']=='$ATT_KT']; sys.exit(0 if r and r[0].get('case_number') and r[0].get('customer_name') and all(a['id']!='$ATT1' for a in d) else 1)"
+code=$(req GET "/api/attachments/all?type=pdf" "$DOCS")
+expect_json "KT: lọc PDF chỉ ra PDF" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d and all(a['kind']=='file' and ('pdf' in (a.get('content_type') or '').lower() or (a.get('file_name') or '').lower().endswith('.pdf')) for a in d) else 1)"
+code=$(req GET "/api/attachments/all?type=link" "$DOCS")
+expect_json "KT: lọc Link chỉ ra link" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d and all(a['kind']=='link' for a in d) else 1)"
+code=$(req GET "/api/attachments/all?q=kho%20tep%20thu" "$SALES")
+expect_json "KT: tìm theo nhãn tệp" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if [a for a in d if a['id']=='$ATT_KT'] else 1)"
+code=$(req GET "/api/attachments/all?limit=1" "$DOCS")
+expect_json "KT: chia trang (limit 1 có more)" "import json,sys; j=json.load(open('$BODY')); sys.exit(0 if len(j['data'])==1 and j['more'] is True else 1)"
+code=$(req GET "/api/attachments/all" "$PARTNER")
+check "KT: đối tác không vào Kho tệp" "403" "$code"
+code=$(req POST "/api/attachments/bulk-delete" "$SALES" "{\"ids\":[\"$ATT_KT\"]}")
+check "KT: Sales không xoá nhiều tệp (mặc định)" "403" "$code"
+code=$(req POST "/api/attachments/bulk-delete" "$DOCS" "{\"ids\":[]}")
+check "KT: xoá nhiều cần chọn tệp" "400" "$code"
+code=$(req POST "/api/attachments/bulk-delete" "$DOCS" "{\"ids\":[\"$ATT_KT\",\"att_khong_co\"],\"reason\":\"Xoá từ Kho tệp\"}")
+check "KT: Giấy tờ xoá nhiều tệp" "200" "$code"
+expect_json "KT: xoá 1, bỏ qua 1 tệp không có" "import json,sys; d=json.load(open('$BODY'))['data']; sys.exit(0 if d['deleted']==['$ATT_KT'] and len(d['skipped'])==1 else 1)"
+code=$(req GET "/api/attachments?case_id=$CASE2&include_deleted=1" "$DOCS")
+expect_json "KT: tệp xoá từ Kho tệp có lý do" "import json,sys; sys.exit(0 if any(a['id']=='$ATT_KT' and a['delete_reason']=='Xoá từ Kho tệp' for a in json.load(open('$BODY'))['data']) else 1)"
+code=$(req GET "/api/attachments/all" "$DOCS")
+expect_json "KT: tệp đã xoá không còn trong Kho tệp" "import json,sys; sys.exit(0 if all(a['id']!='$ATT_KT' for a in json.load(open('$BODY'))['data']) else 1)"
+
 # Tally webhook
 TALLY_SECRET=$(grep -E '^TALLY_SIGNING_SECRET=' .dev.vars 2>/dev/null | cut -d= -f2- || true)
 TALLY_SECRET=${TALLY_SECRET:-dev-tally-secret-local-only}

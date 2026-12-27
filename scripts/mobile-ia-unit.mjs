@@ -46,5 +46,12 @@ check("runQuickAdd gọi đúng hàm cho todo / pvs / log", side.includes('kind 
   check("Ca: nhân viên mặc định Của tôi, không có Hôm nay / Quá hạn", dStaff === "mine" && vStaff[0] === "mine" && !vStaff.includes("today") && !vStaff.includes("overdue") && vStaff.includes("all"));
   check("Ca: Admin mặc định Tất cả, giữ Hôm nay / Quá hạn / Chưa giao", dAdmin === "all" && ["today", "overdue", "unassigned"].every((k) => vAdmin.includes(k)));
 }
+/* v1.99: Kho tệp có trong menu Thêm, thanh bên, trang và bộ nhớ đệm */
+{
+  const filesJs = readFileSync(join(root, "web/v53-files.js"), "utf8");
+  check("Kho tệp: có mục trong Thêm và thanh bên", v16.includes('["files", "Kho tệp"') && side.includes('link("files", "files"'));
+  check("Kho tệp: có trang, tệp JS / CSS và nằm trong cache", html.includes('id="view-files"') && html.includes("/v53-files.js") && html.includes("/v53-files.css") && sw.includes('"/v53-files.js"') && sw.includes('"/v53-files.css"'));
+  check("Kho tệp: xoá nhiều có hộp xác nhận và dùng API xoá mềm", filesJs.includes("pvConfirm") && filesJs.includes("/api/attachments/bulk-delete") && filesJs.includes('can("documents.delete")'));
+}
 if (fail) process.exit(1);
 console.log("All mobile-ia unit tests passed");

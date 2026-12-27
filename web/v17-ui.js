@@ -1473,6 +1473,7 @@ function buildSidebar() {
     </div>
     ${!isPartner() || canMoney ? `<div class="side-group"><h3>Dữ liệu khác</h3>
       ${!isPartner() ? link("pets", "pets", "paw", "Bé") : ""}
+      ${!isPartner() ? link("files", "files", "folder", "Kho tệp") : ""}
       ${!isPartner() ? link("partners", "partners", "hand", "Đối tác") : ""}
       ${canMoney ? link("finance", "finance", "coins", "Thu chi") : ""}
     </div>` : ""}

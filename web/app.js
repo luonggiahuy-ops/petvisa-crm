@@ -1858,6 +1858,7 @@ function modalError(err) { const e = $("modalError"); if (e) e.textContent = err
 function tabAllowed(v) {
   if (v === "mywork" || v === "today") return !isPartner();
   if (v === "notifications") return true;
+  if (v === "files") return !isPartner();
   if (v === "tickets") return canSeeTickets();
   if (v === "commissions") return can("commissions.view_own") || can("commissions.view_all");
   if (v === "tally") return can("tally.review");
