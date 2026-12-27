@@ -1494,7 +1494,7 @@ expect_json "Service worker chi cache vo tinh, khong cache /api" "import sys,re;
 
 code=$(curl -sS -o "$BODY" -w "%{http_code}" "$BASE/")
 check "GET / (vo CRM)" "200" "$code"
-expect_json "Trang chu co PWA credentials, iOS meta, Cai ung dung, icon nav duoi" "import sys; t=open('$BODY',encoding='utf-8').read(); need=['crossorigin=\"use-credentials\"','apple-mobile-web-app-capable','Cài ứng dụng','id=\"bottomNav\"','class=\"nav-ico\"','/v17.js','/v17-ui.js','data-view=\"mywork\"','Khách mới','Ca','Khách','Việc','Thêm']; sys.exit(0 if all(x in t for x in need) else 1)"
+expect_json "Trang chu co PWA credentials, iOS meta, Cai ung dung, icon nav duoi" "import sys; t=open('$BODY',encoding='utf-8').read(); need=['crossorigin=\"use-credentials\"','apple-mobile-web-app-capable','Cài ứng dụng','id=\"bottomNav\"','class=\"nav-ico\"','/v17.js','/v17-ui.js','id=\"btnChatNav\"','data-chat-nav','Khách mới','Ca','Khách','Chat','Thêm']; sys.exit(0 if all(x in t for x in need) else 1)"
 
 code=$(req GET /api/destinations "$ADMIN")
 check "GET /api/destinations" "200" "$code"

@@ -111,8 +111,28 @@
   }
 
   /* ---------- nút trên thanh đầu ---------- */
+  /* v1.94: Chat nằm trên thanh menu dưới (điện thoại) và thanh bên (máy tính): mọi nút có data-chat-nav.
+     Bấm qua lắng nghe chung nên thanh bên vẽ lại vẫn chạy. Nút chat nổi không còn hiện (CSS). */
+  function navButtons() { return document.querySelectorAll("[data-chat-nav]"); }
+  function paintNav() {
+    navButtons().forEach((b) => {
+      b.classList.toggle("active", S.open);
+      b.setAttribute("aria-expanded", S.open ? "true" : "false");
+      const badge = b.querySelector(".pv-chat-badge");
+      if (badge) badge.textContent = S.unread ? (S.unread > 99 ? "99+" : String(S.unread)) : "";
+      b.setAttribute("aria-label", S.unread ? `Chat nội bộ, ${S.unread} tin chưa đọc` : "Chat nội bộ");
+    });
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target && ev.target.closest && ev.target.closest("[data-chat-nav]");
+    if (!b) return;
+    ev.preventDefault();
+    if (!isStaff()) return;
+    if (S.open) close(); else open();
+  });
   function mountButton() {
     /* v1.64: nút chat nổi ở góc dưới bên phải (điện thoại: ngay trên nút +), có tin mới thì lắc + số chưa đọc */
+    paintNav();
     if ($("btnChat") || !isStaff()) return;
     const b = document.createElement("button");
     b.id = "btnChat";
@@ -125,18 +145,20 @@
     document.body.appendChild(b);
   }
   function wiggle() {
-    const b = $("btnChat");
-    if (!b) return;
-    b.classList.remove("is-wiggle");
-    void b.offsetWidth;
-    b.classList.add("is-wiggle");
-    setTimeout(() => b.classList.remove("is-wiggle"), 1300);
+    [$("btnChat"), ...navButtons()].forEach((b) => {
+      if (!b) return;
+      b.classList.remove("is-wiggle");
+      void b.offsetWidth;
+      b.classList.add("is-wiggle");
+      setTimeout(() => b.classList.remove("is-wiggle"), 1300);
+    });
   }
   function setBadge(n) {
     if (n > (S.unread || 0) && S.ready) wiggle();
     S.unread = n;
     const b = $("chatBadge");
     if (b) b.textContent = n ? (n > 99 ? "99+" : String(n)) : "";
+    paintNav();
   }
 
   /* ---------- khung chat ---------- */
@@ -160,6 +182,7 @@
     S.open = true;
     el.hidden = false;
     document.body.classList.add("pvc-on");
+    paintNav();
     if (roomId) return openRoom(roomId);
     S.view = "list";
     paintList(true);
@@ -174,6 +197,7 @@
     const el = $("pvChat");
     if (el) el.hidden = true;
     document.body.classList.remove("pvc-on");
+    paintNav();
   }
   async function loadRooms() {
     try { S.rooms = (await api("/api/chat/rooms")).data || []; } catch (err) { toast(err.message); }
@@ -713,4 +737,6 @@
     if (m) { history.replaceState(history.state, "", location.pathname + location.search + "#today"); open(m[1]); }
   });
   window.pvChatOpen = open;
+  window.pvChatUnread = () => S.unread || 0;
+  window.pvChatPaintNav = paintNav;
 })();
