@@ -178,3 +178,6 @@
 .pvt-fold-body .pvt-ag, .pvt-fold-body .pvt-list { margin: 0; }
 .pvt-kpi .pvt-fold-body + .pvt-kpi-body { padding-top: 0; }
 .pvt-kpi .pvt-fold-body .pvt-pipe { border: 0; padding: 0; margin: 0; background: transparent; }
+
+/* v1.97 · Admin: khối Chờ giao ở đầu Hôm nay */
+.pvt-assign h3 { color: var(--orange); }

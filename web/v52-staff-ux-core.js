@@ -76,6 +76,8 @@
   function todayOrder(role) {
     if (role === "document_staff") return ["docs_queue", "docs_deadlines", "now", "stuck", "agenda", "overview"];
     if (role === "operation") return ["ops_flights", "now", "stuck", "agenda", "overview"];
+    /* v1.97: Admin giao ca, nên ca / khách chưa có người phụ trách là khối riêng "Chờ giao" ở đầu */
+    if (role === "admin") return ["assign", "now", "stuck", "agenda", "overview"];
     return ["now", "stuck", "agenda", "overview"];
   }
   /* Vận hành đã có khối "Chuyến bay 14 ngày tới" nên lịch sắp tới bỏ chuyến bay, khỏi hiện 2 lần. */

@@ -83,7 +83,8 @@ check("JS: ca đã có chủ thì không coi là chưa giao", !Ux.caseIsUnassign
 check("JS: ca trống chủ mới là chưa giao", Ux.caseIsUnassigned({}));
 check("JS layout Vận hành", Ux.todayLayout("operation").prominent[0] === "ops_flights");
 check("Hôm nay Sales: Cần làm ngay đứng đầu", Ux.todayOrder("sales")[0] === "now");
-check("Hôm nay Admin: Cần làm ngay đứng đầu", Ux.todayOrder("admin")[0] === "now");
+check("Hôm nay Admin: Chờ giao đứng đầu, rồi Cần làm ngay", Ux.todayOrder("admin")[0] === "assign" && Ux.todayOrder("admin")[1] === "now");
+check("Hôm nay: chỉ Admin có khối Chờ giao", ["sales", "document_staff", "operation", ""].every((r) => Ux.todayOrder(r).indexOf("assign") < 0));
 check("Hôm nay Giấy tờ: hàng chờ giấy tờ trước Cần làm ngay", Ux.todayOrder("document_staff").indexOf("docs_queue") < Ux.todayOrder("document_staff").indexOf("now"));
 check("Hôm nay Vận hành: chuyến bay trước Cần làm ngay", Ux.todayOrder("operation")[0] === "ops_flights");
 check("Hôm nay: lịch sắp tới và chỉ số luôn ở cuối", ["sales", "admin", "document_staff", "operation", ""].every((r) => { const o = Ux.todayOrder(r); return o[o.length - 1] === "overview" && o[o.length - 2] === "agenda"; }));

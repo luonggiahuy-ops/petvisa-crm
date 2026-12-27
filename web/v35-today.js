@@ -227,14 +227,28 @@
       ${inner}
     </div>`;
   }
-  /* v1.93: một khối "Cần làm ngay" ở đầu Hôm nay: khách mới chờ nhận → quá hạn → đến hạn hôm nay. */
-  function nowHtml(data) {
+  /* v1.97: Admin: khối "Chờ giao" riêng ở đầu (ca / khách chưa có người phụ trách, chờ lâu nhất trước, nút Giao). */
+  function assignHtml(data) {
+    const rows = data.leads || [];
+    if (!rows.length) return "";
+    const shown = leadsOpen || rows.length <= LEADS_LIMIT ? rows : rows.slice(0, LEADS_LIMIT);
+    const more = rows.length > LEADS_LIMIT
+      ? `<div class="pvt-more"><button type="button" class="secondary small" data-leads-toggle="${leadsOpen ? "0" : "1"}">${leadsOpen ? "Thu gọn" : `Xem thêm (${rows.length - LEADS_LIMIT})`}</button></div>`
+      : "";
+    return `<section class="pvt-block pvt-leads pvt-assign" data-block="assign" aria-labelledby="pvtH_assign">
+      <h3 id="pvtH_assign">Chờ giao <span class="pvt-count">${rows.length}</span></h3>
+      <ul class="pvt-list">${shown.map((r) => leadRow(r, data.can_claim)).join("")}</ul>${more}
+    </section>`;
+  }
+  /* v1.93: một khối "Cần làm ngay" ở đầu Hôm nay: khách mới chờ nhận → quá hạn → đến hạn hôm nay.
+     v1.97: khi trang có khối Chờ giao (Admin) thì khách mới nằm ở đó, không lặp ở đây. */
+  function nowHtml(data, opts) {
     const t = data.today;
-    const leads = data.leads || [];
+    const leads = opts && opts.skipLeads ? [] : (data.leads || []);
     const Ux2 = window.PvStaffUx2 || {};
     const total = Ux2.nowCount ? Ux2.nowCount({ leads, overdue: data.overdue, due_today: data.due_today }) : leads.length + data.overdue.length + data.due_today.length;
     if (!total) {
-      return `<div class="pvt-empty" role="status" data-block="now"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">Không còn khách mới chờ nhận, việc quá hạn hay đến hạn hôm nay.</span></div>`;
+      return `<div class="pvt-empty" role="status" data-block="now"><span class="pvt-empty-big">🎉 Hết việc hôm nay rồi!</span><span class="muted small">${opts && opts.skipLeads ? "Không còn việc quá hạn hay đến hạn hôm nay." : "Không còn khách mới chờ nhận, việc quá hạn hay đến hạn hôm nay."}</span></div>`;
     }
     return `<section class="pvt-block pvt-now" data-block="now" aria-labelledby="pvtH_now">
       <h3 id="pvtH_now">Cần làm ngay <span class="pvt-count">${total}</span></h3>
@@ -394,7 +408,8 @@
     const order = Ux2.todayOrder ? Ux2.todayOrder(role) : ["now", "stuck", "agenda", "overview"];
     const skipFlights = Ux2.agendaSkipsFlights ? Ux2.agendaSkipsFlights(role) : false;
     const part = (k) => {
-      if (k === "now") return nowHtml(data);
+      if (k === "now") return nowHtml(data, { skipLeads: order.indexOf("assign") >= 0 });
+      if (k === "assign") return assignHtml(data);
       if (k === "agenda") return agendaFoldHtml(data, skipFlights);
       if (k === "overview") return kpiHtml(data);
       return `<div class="pvt-slot" data-slot="${esc(k)}"></div>`;
