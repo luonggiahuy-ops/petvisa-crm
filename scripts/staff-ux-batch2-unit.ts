@@ -26,6 +26,7 @@ const Ux = ctx.PvStaffUx2 as {
   todayOrder: (role: string) => string[];
   agendaSkipsFlights: (role: string) => boolean;
   nowCount: (d: Record<string, unknown[]>) => number;
+  caseDefaultTab: (x: Record<string, unknown>) => string;
 };
 
 let fail = 0;
@@ -89,6 +90,15 @@ check("Hôm nay: lịch sắp tới và chỉ số luôn ở cuối", ["sales", 
 check("Hôm nay: mỗi vai trò thấy ca đứng đúng 1 lần", ["sales", "document_staff", "operation"].every((r) => Ux.todayOrder(r).filter((k) => k === "stuck").length === 1));
 check("Vận hành: lịch sắp tới bỏ chuyến bay (đã có khối riêng)", Ux.agendaSkipsFlights("operation") && !Ux.agendaSkipsFlights("sales"));
 check("Cần làm ngay đếm khách mới + quá hạn + hôm nay", Ux.nowCount({ leads: [1, 2], overdue: [1], due_today: [1, 2, 3] }) === 6 && Ux.nowCount({}) === 0);
+const tab = Ux.caseDefaultTab;
+check("Trang ca: đang tư vấn mở tab Tiền", tab({ stage: "consult_quote" }) === "money" && tab({ stage: "lead" }) === "money");
+check("Trang ca: Đã cọc / Giấy tờ mở tab Giấy tờ", tab({ stage: "deposit" }) === "docs" && tab({ stage: "documents" }) === "docs");
+check("Trang ca: Vận hành / Chờ bay mở tab Bay", tab({ stage: "operation" }) === "flight" && tab({ stage: "flight" }) === "flight");
+check("Trang ca: Hoàn tất mở tab Mốc", tab({ stage: "complete" }) === "ms");
+check("Trang ca: phản ánh đang mở thắng giai đoạn", tab({ stage: "consult_quote", open_tickets: 1, late_milestones: 2 }) === "tickets");
+check("Trang ca: mốc trễ thắng giai đoạn", tab({ stage: "documents", late_milestones: 1 }) === "ms");
+check("Trang ca: tab muốn mở không có thì về Giấy tờ", tab({ stage: "operation", avail: ["ms", "info", "docs"] }) === "docs");
+check("Trang ca: không có Giấy tờ thì tab đầu", tab({ stage: "x", avail: ["info", "money"] }) === "info");
 check("JS thiếu trường Đã cọc", Ux.missingFieldsForStage("deposit", {}, [{ id: "p", name: "Luna" }]).length >= 4);
 
 if (fail) {
