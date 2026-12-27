@@ -116,6 +116,216 @@ function rulesBlock(c) {
     </div>`;
 }
 
+/* ---------- v2.00: dòng giấy tờ trong ca (giống hồ sơ bé) ---------- */
+const CK_LOCK = ["verified", "not_applicable"];
+const CK_BY = { parent: "Ba mẹ gửi", vet: "Thú y", authority: "Chi cục" };
+function ckKey14(i) { return String(i.item_key || "").split("__")[0]; }
+function ckGroup14(i) {
+  return typeof window.pvReqGroupOf === "function" ? window.pvReqGroupOf(ckKey14(i), i.label || "") : { ic: "doc", label: i.label || "", owner: false };
+}
+/* hộ chiếu / CCCD của ba mẹ: tệp lưu ở dữ liệu khách (không nằm trong tệp của ca) */
+function ckIsIdentity14(i) { const g = ckGroup14(i); return Boolean(g && g.ic === "passport" && g.owner); }
+function ckCanSet14(cur, next) {
+  if (cur === next) return false;
+  if (can("checklist.verify")) return true;
+  return !CK_LOCK.includes(next) && !CK_LOCK.includes(cur);
+}
+function ckFileKind14(a) {
+  const t = String(a.content_type || "").toLowerCase(), n = String(a.file_name || "").toLowerCase();
+  if (t.includes("pdf") || /\.pdf$/.test(n)) return "pdf";
+  if (t.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/.test(n)) return "img";
+  return "";
+}
+function ckTags14(i) {
+  const by = i.customer_provides ? "Ba mẹ gửi" : CK_BY[i.prepared_by] || "";
+  return `${i.is_required ? `<span class="pvd-tag is-req">Bắt buộc</span>` : ""}${by ? `<span class="pvd-tag${by === "Ba mẹ gửi" ? " is-parent" : ""}">${by}</span>` : ""}${i.needs_confirm ? `<span class="pvd-tag is-warn">Cần xác nhận</span>` : ""}`;
+}
+function ckRow14(c, i, files, travel) {
+  const st = i.status || "missing";
+  const fs = (files || []).filter((f) => f.checklist_item_id === i.id);
+  const g = ckGroup14(i);
+  const vis = st === "not_applicable" ? "todo" : (typeof window.pvReqItemState === "function" ? window.pvReqItemState({ s: st, d: i.due_days_before_flight ?? null }, travel) : "todo");
+  const icon = typeof window.pvReqIcon === "function" ? window.pvReqIcon(g.ic, st === "not_applicable" ? "todo" : vis, i.label) : "";
+  const canEdit = can("checklist.edit") && canWrite();
+  const canUp = canEdit && canUpload();
+  const lab = esc(i.label);
+  const hasView = fs.length > 0 || (ckIsIdentity14(i) && st !== "missing");
+  const right = hasView
+    ? `<button type="button" class="pvq-upi ${st === "verified" ? "is-ok" : "is-view"}" data-ckview="${esc(i.id)}" title="Xem tệp" aria-label="Xem tệp ${lab}">${ico("eye", 16)}</button>`
+    : canUp && st !== "not_applicable"
+      ? `<label class="pvq-upi${st === "missing" ? " is-need" : ""}" title="Tải ảnh / tệp lên" aria-label="Tải lên ${lab}">${ico("upload", 16)}<input type="file" hidden accept="${ACCEPT_FILES}" data-ckup="${esc(i.id)}" /></label>`
+      : "";
+  const seg = canEdit
+    ? `<span class="pvq-seg" role="group" aria-label="Trạng thái ${lab}">${["missing", "received", "verified"].map((k) =>
+      `<button type="button" class="${st === k ? `on ${k}` : ""}" data-ckset="${k}"${st !== k && !ckCanSet14(st, k) ? " disabled" : ""}${st === k ? ' aria-pressed="true"' : ""}>${esc(L14.ck[k])}</button>`).join("")}${right}</span>`
+    : `<span class="pvq-pill2"><span class="pvq-st ${esc(st)}">${esc(L14.ck[st] || st)}</span>${right}</span>`;
+  const files0 = fs.length ? `<span class="pvq-files" title="Đã có ${fs.length} tệp">📎 ${fs.length}</span>` : "";
+  const over = vis === "over" ? `<em class="pvq-over">quá hạn</em>` : "";
+  const na = st === "not_applicable" ? `<span class="pvq-st not_applicable">Không áp dụng</span>` : "";
+  return `<li class="pvq-ck pvd-ck${st === "not_applicable" ? " is-na" : ""}" data-ck="${esc(i.id)}">${icon}<button type="button" class="pvd-name" data-ckinfo="${esc(i.id)}" title="${esc(i.description || "Xem chi tiết")}"><span class="pvd-l">${lab}</span>${ckTags14(i)}${na}${over}${files0}</button>${seg}</li>`;
+}
+/* cập nhật số "x/y đã kiểm tra" trên tiêu đề của khối (ca 1 bé hoặc từng bé) */
+function ckUpdateHead14(c, row) {
+  const pane = row.closest(".pvcp-pane, .pv-acc-petblock") || row.closest("#drawerBody") || document;
+  const petId = pane.dataset && pane.dataset.pet ? pane.dataset.pet : null;
+  const isHid = (i) => Number(i.species_hidden) === 1 || Number(i.rule_hidden) === 1 || Number(i.kind_hidden) === 1 || Number(i.tpl_hidden) === 1 || Number(i.pet_hidden) === 1;
+  const items = (c.checklist || []).filter((i) => Number(i.pet_hidden) !== 1 && (!petId || (i.pet_id || c.pet_id) === petId));
+  const shown = items.filter((i) => !isHid(i));
+  const done = shown.filter((i) => CK_LOCK.includes(i.status)).length;
+  const hiddenN = items.filter(isHid).length;
+  const h = [...pane.querySelectorAll("h3")].find((n) => /Checklist giấy tờ/.test(n.textContent || ""));
+  const small = h && h.querySelector(".small.muted");
+  if (small) small.textContent = `${done}/${shown.length} đã kiểm tra${hiddenN ? ` · ${hiddenN} mục không áp dụng` : ""}`;
+}
+function ckMem14(c, item) {
+  [c.checklist, state.currentCase && state.currentCase.id === c.id ? state.currentCase.checklist : null].forEach((list) => {
+    if (!Array.isArray(list)) return;
+    const m = list.find((x) => x.id === item.id);
+    if (m && m !== item) Object.assign(m, item);
+  });
+}
+async function ckSetStatus14(c, itemId, status) {
+  const r = await patch(`/api/cases/${c.id}/checklist/${itemId}`, { status });
+  const item = { ...((c.checklist || []).find((x) => x.id === itemId) || {}), ...(r.data || {}), id: itemId, status };
+  ckMem14(c, item);
+  return item;
+}
+async function ckUpload14(c, item, file) {
+  const fd = new FormData();
+  fd.append("file", file);
+  if (typeof prepareFormDataImages === "function") await prepareFormDataImages(fd);
+  fd.set("case_id", c.id); fd.set("checklist_item_id", item.id); fd.set("label", item.label || "");
+  await api("/api/attachments", { method: "POST", body: fd });
+  (typeof toastWithCompress === "function" ? toastWithCompress : toast)(item.status === "missing" ? "Đã tải lên · chuyển Đã nhận" : "Đã tải tệp lên", fd);
+}
+/* tệp của 1 mục: tệp gắn trong ca; với hộ chiếu / CCCD ba mẹ thì thêm tệp của khách + ảnh hộ chiếu đã lưu */
+async function ckFilesFor14(c, item) {
+  let rows = (c.attachments || []).filter((a) => a.checklist_item_id === item.id && !a.deleted_at);
+  if (ckIsIdentity14(item) && c.customer_id) {
+    try {
+      const cf = ((await api(`/api/attachments?customer_id=${encodeURIComponent(c.customer_id)}`)).data || [])
+        .filter((a) => !a.deleted_at && (String(a.label || "").startsWith(item.label) || /hộ chiếu|passport|cccd|căn cước|cmnd|tu[ỳy] thân/i.test(`${a.label || ""} ${a.file_name || ""}`)));
+      rows = rows.concat(cf);
+    } catch { /* */ }
+    try {
+      const ps = (await api(`/api/customers/${encodeURIComponent(c.customer_id)}/passports`)).data || [];
+      ps.filter((x) => x.has_photo).forEach((x) => rows.push({ id: `psp:${c.customer_id}:${x.id}`, file_name: `Hộ chiếu ${x.full_name || ""}`.trim(), content_type: x.photo_content_type || "image/jpeg" }));
+    } catch { /* */ }
+  }
+  return rows;
+}
+function ckPreview14(a) {
+  if (a.kind === "link") { window.open(a.url, "_blank", "noopener"); return; }
+  const k = ckFileKind14(a);
+  if (typeof window.pvPreviewFile === "function" && k) { window.pvPreviewFile(a, k); return; }
+  downloadFile(`/api/attachments/${encodeURIComponent(a.id)}/download`, a.file_name || "tep").catch((err) => toast(err.message));
+}
+function ckTile14(a) {
+  const nm = esc(a.file_name || a.label || "Tệp");
+  const id = String(a.id || "");
+  const src = id.startsWith("psp:") ? (() => { const [, cid, pid] = id.split(":"); return `/api/customers/${encodeURIComponent(cid)}/passports/${encodeURIComponent(pid)}/photo?inline=1`; })()
+    : `/api/attachments/${encodeURIComponent(id)}/download?inline=1`;
+  const k = a.kind === "link" ? "link" : ckFileKind14(a);
+  const inner = k === "img" ? `<img src="${src}" alt="${nm}" loading="lazy" />`
+    : k === "pdf" ? `<span class="pvo-pdf">${ico("file", 26)}<b>PDF</b></span>`
+    : `<span class="pvo-pdf">${ico(k === "link" ? "arrow" : "file", 26)}${k === "link" ? "<b>Link</b>" : ""}</span>`;
+  return `<button type="button" class="pvo-thumb" data-ckprev="${esc(id)}">${inner}<span>${nm}</span></button>`;
+}
+/* bảng chi tiết 1 giấy tờ: mô tả, ai gửi, giờ nhận / kiểm tra, các tệp (bấm để xem ngay), tải thêm, gắn link, không áp dụng */
+async function openCkSheet14(c, itemId, reopen) {
+  const item = (c.checklist || []).find((x) => x.id === itemId);
+  if (!item) return;
+  const canEdit = can("checklist.edit") && canWrite();
+  const canUp = canEdit && canUpload();
+  const canVerify = can("checklist.verify") && canWrite();
+  openModal(item.label, `<div class="pvq pvd-sheet" id="pvdSheet"><p class="small muted">Đang tải…</p></div>`);
+  const rows = await ckFilesFor14(c, item);
+  const box = $("pvdSheet");
+  if (!box) return;
+  const st = item.status || "missing";
+  const when = [item.received_at ? `nhận ${dt(item.received_at)}` : "", item.reviewer_name ? `kiểm tra: ${esc(item.reviewer_name)} ${item.reviewed_at ? dt(item.reviewed_at) : ""}` : ""].filter(Boolean).join(" · ");
+  box.innerHTML = `
+    <p class="pvd-sheet-tags"><span class="pvq-st ${esc(st)}">${esc(L14.ck[st] || st)}</span>${ckTags14(item)}</p>
+    ${item.description ? `<p class="small">${esc(item.description)}</p>` : ""}
+    ${when ? `<p class="small muted">${when}</p>` : ""}
+    ${rows.length ? `<div class="pvo-files">${rows.map(ckTile14).join("")}</div>` : `<p class="small muted">${st === "missing" ? "Chưa có tệp." : "Mục đã đánh dấu nhận nhưng chưa có tệp trong CRM."}</p>`}
+    ${ckIsIdentity14(item) ? `<p class="small muted">Hộ chiếu / CCCD của ba mẹ lưu ở hồ sơ khách, dùng chung cho các ca.</p>` : ""}
+    <div class="row-actions pvo-acts">
+      ${canUp ? `<label class="secondary pvo-addfile">${ico("upload", 15)} ${rows.length ? "Tải thêm" : "Tải tệp lên"}<input type="file" hidden accept="${ACCEPT_FILES}" id="pvdUp" /></label>
+      <button type="button" class="secondary" id="pvdLink">Gắn link</button>` : ""}
+      ${canVerify && st !== "not_applicable" ? `<button type="button" class="ghost" id="pvdNa">Không áp dụng</button>` : ""}
+      ${canVerify && st === "not_applicable" ? `<button type="button" class="ghost" id="pvdNaOff">Áp dụng lại</button>` : ""}
+    </div>`;
+  box.querySelectorAll("[data-ckprev]").forEach((b) => b.addEventListener("click", () => {
+    const a = rows.find((x) => String(x.id) === b.dataset.ckprev);
+    if (a) ckPreview14(a);
+  }));
+  const up = $("pvdUp");
+  if (up) up.addEventListener("change", async () => {
+    const f = up.files && up.files[0];
+    if (!f) return;
+    up.closest("label").classList.add("is-busy");
+    try { await ckUpload14(c, item, f); closeModal(); reopen(); } catch (err) { toast(err.message || "Không tải được tệp"); up.closest("label").classList.remove("is-busy"); }
+    up.value = "";
+  });
+  const lk = $("pvdLink");
+  if (lk) lk.addEventListener("click", () => openChecklistFile(c, item.id, reopen));
+  const naSet = async (s2) => {
+    try { await ckSetStatus14(c, item.id, s2); closeModal(); toast(s2 === "not_applicable" ? "Đã đánh dấu không áp dụng" : "Đã áp dụng lại · Thiếu"); reopen(); } catch (err) { toast(err.message); }
+  };
+  const na = $("pvdNa"); if (na) na.addEventListener("click", () => naSet("not_applicable"));
+  const na2 = $("pvdNaOff"); if (na2) na2.addEventListener("click", () => naSet("missing"));
+}
+/* gắn thao tác cho các dòng (gọi lại được: dòng đã gắn thì bỏ qua) */
+function bindCkRows14(c, root, reopen) {
+  root.querySelectorAll("li.pvd-ck[data-ck]").forEach((row) => {
+    if (row.dataset.pvdBound) return;
+    row.dataset.pvdBound = "1";
+    const itemId = row.dataset.ck;
+    const item = () => (c.checklist || []).find((x) => x.id === itemId) || { id: itemId };
+    row.querySelectorAll("[data-ckset]").forEach((b) => b.addEventListener("click", async () => {
+      const prev = item().status || "missing";
+      const next = b.dataset.ckset;
+      if (next === prev || !ckCanSet14(prev, next)) return;
+      row.querySelectorAll("[data-ckset]").forEach((x) => { x.disabled = true; });
+      try {
+        const it = await ckSetStatus14(c, itemId, next);
+        const files = (c.attachments || []).filter((a) => a.checklist_item_id && !a.deleted_at);
+        const tmp = document.createElement("ul");
+        tmp.innerHTML = ckRow14(c, it, files, c.travel_date || c.earliest_flight || "");
+        const fresh = tmp.firstElementChild;
+        row.replaceWith(fresh);
+        bindCkRows14(c, fresh.parentElement || root, reopen);
+        ckUpdateHead14(c, fresh);
+        toast(`Đã cập nhật: ${L14.ck[next] || next}`);
+      } catch (err) {
+        toast(err.message || "Không cập nhật được");
+        row.querySelectorAll("[data-ckset]").forEach((x) => { x.disabled = x.classList.contains("on") ? false : !ckCanSet14(prev, x.dataset.ckset); });
+      }
+    }));
+    const view = row.querySelector("[data-ckview]");
+    if (view) view.addEventListener("click", async () => {
+      const it = item();
+      /* 1 tệp xem được → mở ngay trình xem (ảnh / PDF); nhiều tệp hoặc hộ chiếu ba mẹ → bảng chi tiết */
+      const fs = (c.attachments || []).filter((a) => a.checklist_item_id === itemId && !a.deleted_at);
+      if (fs.length === 1 && !ckIsIdentity14(it) && (fs[0].kind === "link" || ckFileKind14(fs[0]))) { ckPreview14(fs[0]); return; }
+      openCkSheet14(c, itemId, reopen).catch((err) => toast(err.message));
+    });
+    const info = row.querySelector("[data-ckinfo]");
+    if (info) info.addEventListener("click", () => openCkSheet14(c, itemId, reopen).catch((err) => toast(err.message)));
+    const inp = row.querySelector("input[data-ckup]");
+    if (inp) inp.addEventListener("change", async () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const lab = inp.closest("label");
+      if (lab) lab.classList.add("is-busy");
+      toast(`Đang tải ${f.name}…`);
+      try { await ckUpload14(c, item(), f); reopen(); } catch (err) { toast(err.message || "Không tải được tệp"); if (lab) lab.classList.remove("is-busy"); }
+      inp.value = "";
+    });
+  });
+}
+
 function checklistBlock(c, ckOpts) {
   ckOpts = ckOpts || {};
   const petId = ckOpts.petId || null;
@@ -127,39 +337,26 @@ function checklistBlock(c, ckOpts) {
     : allItems.filter((i) => Number(i.pet_hidden) !== 1);
   const files = (c.attachments || []).filter((a) => a.checklist_item_id && !a.deleted_at);
   const canEdit = can("checklist.edit");
-  const canVerify = can("checklist.verify");
   const isHid = (i) => Number(i.species_hidden) === 1 || Number(i.rule_hidden) === 1 || Number(i.kind_hidden) === 1 || Number(i.tpl_hidden) === 1 || Number(i.pet_hidden) === 1;
   const hiddenN = items.filter(isHid).length;
   const shown = items.filter((i) => !isHid(i));
   const done = shown.filter((i) => ["verified", "not_applicable"].includes(i.status)).length;
-  const opts = (cur) => Object.entries(L14.ck).map(([k, v]) => {
-    const locked = !canVerify && (["verified", "not_applicable"].includes(k) || ["verified", "not_applicable"].includes(cur)) && k !== cur;
-    return `<option value="${k}" ${k === cur ? "selected" : ""} ${locked ? "disabled" : ""}>${esc(v)}</option>`;
-  }).join("");
-  const rows = shown.concat(items.filter(isHid)).map((i) => {
-    const fs = files.filter((f) => f.checklist_item_id === i.id);
-    if (isHid(i)) {
-      const bySpecies = Number(i.species_hidden) === 1;
-      const byKind = Number(i.kind_hidden) === 1;
-      const byTpl = Number(i.tpl_hidden) === 1;
-      const hidLab = byTpl ? "Ẩn theo template" : byKind ? "Ẩn theo loại ca" : bySpecies ? "Ẩn theo loài" : "Không áp dụng cho nước này";
-      const hidHint = byTpl ? "Không thuộc template đang áp dụng cho ca. Mục được giữ lại; đổi lại điểm đến hoặc loại ca sẽ khôi phục trạng thái cũ." : byKind ? "Không thuộc loại ca hiện tại (Ca xuất / Ca nhập / nội địa). Mục được giữ lại; đổi loại ca sẽ khôi phục trạng thái cũ." : bySpecies ? "Không áp dụng cho loài của bé hiện tại. Mục được giữ lại, đổi lại loài sẽ khôi phục trạng thái cũ." : "Đã bỏ khỏi yêu cầu của nước đến. Mục được giữ lại cùng trạng thái cũ.";
-      return `<tr data-ck="${esc(i.id)}" class="ck-hidden">
-      <td><strong>${esc(i.label)}</strong> <span class="crm-pill ck-hidden-pill">${hidLab}</span><br><span class="small muted">${hidHint}</span></td>
-      <td>${chip(L14.ck.not_applicable, L14.ckCls.not_applicable)}</td><td class="small">—</td><td></td></tr>`;
-    }
-    return `<tr data-ck="${esc(i.id)}">
-      <td><strong>${esc(i.label)}</strong>${i.is_required ? ' <span class="crm-pill pv-req-badge">Bắt buộc</span>' : ' <span class="small muted">(tùy trường hợp)</span>'}${i.needs_confirm ? ' <span class="crm-pill st-warn">Cần xác nhận</span>' : ""}${i.customer_provides || i.prepared_by === "parent" ? ` ${chip("Ba mẹ gửi", "info")}` : (i.prepared_by === "vet" ? ` ${chip("Thú y", "")}` : i.prepared_by === "authority" ? ` ${chip("Chi cục", "")}` : "")}
-        ${i.description ? `<br><span class="small muted">${esc(i.description)}</span>` : ""}
-        ${fs.length ? `<br>${fs.map((f) => f.kind === "link" ? `<a class="small" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || "Link")}</a>` : `${(typeof canPreviewName === "function" && canPreviewName(f.file_name, f.content_type)) ? `<a class="small" href="#" data-attview="${esc(f.id)}" data-name="${esc(f.file_name || "tep")}" data-type="${esc(f.content_type || "")}">Xem</a> ` : ""}<a class="small" href="#" data-attdl="${esc(f.id)}" data-name="${esc(f.file_name || "tep")}">${esc(f.file_name || f.label)}</a>`).join(" · ")}` : ""}</td>
-      <td>${canEdit ? `<select data-ckst>${opts(i.status)}</select>` : chip(L14.ck[i.status], L14.ckCls[i.status])}</td>
-      <td class="small">${i.reviewer_name ? `${esc(i.reviewer_name)}<br><span class="muted">${dt(i.reviewed_at)}</span>` : i.received_at ? `<span class="muted">nhận ${dt(i.received_at)}</span>` : "—"}</td>
-      <td>${canEdit && canUpload() ? `<button class="small ghost" data-ckfile="${esc(i.id)}">Gắn tệp</button>` : ""}</td></tr>`;
+  /* v2.00: mỗi giấy tờ một dòng như hồ sơ bé: biểu tượng + tên + 3 nút trạng thái bấm 1 lần + 👁 xem tệp / ⬆ tải lên.
+     Mô tả, giờ nhận, người kiểm tra nằm trong bảng chi tiết (bấm tên giấy tờ). Mục không áp dụng gom vào 1 dòng gập. */
+  const travel = c.travel_date || c.earliest_flight || "";
+  const rows = shown.map((i) => ckRow14(c, i, files, travel)).join("");
+  const hidRows = items.filter(isHid).map((i) => {
+    const bySpecies = Number(i.species_hidden) === 1;
+    const byKind = Number(i.kind_hidden) === 1;
+    const byTpl = Number(i.tpl_hidden) === 1;
+    const hidLab = byTpl ? "Ẩn theo template" : byKind ? "Ẩn theo loại ca" : bySpecies ? "Ẩn theo loài" : "Không áp dụng cho nước này";
+    const hidHint = byTpl ? "Không thuộc template đang áp dụng cho ca. Mục được giữ lại; đổi lại điểm đến hoặc loại ca sẽ khôi phục trạng thái cũ." : byKind ? "Không thuộc loại ca hiện tại (Ca xuất / Ca nhập / nội địa). Mục được giữ lại; đổi loại ca sẽ khôi phục trạng thái cũ." : bySpecies ? "Không áp dụng cho loài của bé hiện tại. Mục được giữ lại, đổi lại loài sẽ khôi phục trạng thái cũ." : "Đã bỏ khỏi yêu cầu của nước đến. Mục được giữ lại cùng trạng thái cũ.";
+    return `<li class="pvq-ck pvd-ck ck-hidden" data-ck-hid="${esc(i.id)}" title="${esc(hidHint)}"><span class="pvq-ck-l">${esc(i.label)}</span><span class="crm-pill ck-hidden-pill">${hidLab}</span></li>`;
   }).join("");
   const sid = petId ? ` data-ck-pet="${esc(petId)}"` : "";
   const idS = petId ? `-${esc(petId)}` : "";
   return `<h3${sid}>Checklist giấy tờ${c.applied_checklist_template_name ? ` · ${esc(c.applied_checklist_template_name)}` : ""} <span class="small muted">${done}/${shown.length} đã kiểm tra${hiddenN ? ` · ${hiddenN} mục không áp dụng` : ""}</span></h3>
-    ${items.length ? `<table class="ck-table"><thead><tr><th>Giấy tờ</th><th>Trạng thái</th><th>Người kiểm tra</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+    ${items.length ? `${shown.length ? `<ul class="pvq-cks pvd-cks">${rows}</ul>` : ""}${hiddenN ? `<details class="pvd-hid"><summary>${hiddenN} mục không áp dụng cho ca này</summary><ul class="pvq-cks pvd-cks">${hidRows}</ul></details>` : ""}`
       : `<p class="empty">Chưa có checklist cho ca này.</p>`}
     ${canEdit ? `<div class="row-actions">
       <button class="secondary small" id="btnCkSync${idS}" data-ck-sync${sid}>${items.length ? "Cập nhật theo yêu cầu mới" : "Tạo checklist theo điểm đến"}</button>
@@ -238,55 +435,7 @@ function caseV14Html(c) {
 function bindChecklistBlock(c, body, reopen) {
   if (!body || isPartner()) return;
   const id = c.id;
-  body.querySelectorAll("tr[data-ck] select[data-ckst]").forEach((sel) => {
-    if (sel.dataset.ckBound) return;
-    sel.dataset.ckBound = "1";
-    sel.addEventListener("change", async () => {
-      const row = sel.closest("tr");
-      const itemId = row.dataset.ck;
-      const prev = ((c.checklist || []).find((i) => i.id === itemId) || {}).status || sel.value;
-      sel.disabled = true;
-      try {
-        const r = await patch(`/api/cases/${id}/checklist/${itemId}`, { status: sel.value });
-        const item = r.data || { id: itemId, status: sel.value };
-        const mem = (c.checklist || []).find((i) => i.id === itemId);
-        if (mem) Object.assign(mem, item);
-        if (state.currentCase && state.currentCase.id === id && Array.isArray(state.currentCase.checklist)) {
-          const cur = state.currentCase.checklist.find((i) => i.id === itemId);
-          if (cur) Object.assign(cur, item);
-        }
-        const reviewTd = row.querySelectorAll("td")[2];
-        if (reviewTd) {
-          if (item.reviewer_name) reviewTd.innerHTML = `${esc(item.reviewer_name)}<br><span class="muted">${dt(item.reviewed_at)}</span>`;
-          else if (item.received_at) reviewTd.innerHTML = `<span class="muted">nhận ${dt(item.received_at)}</span>`;
-          else reviewTd.textContent = "—";
-        }
-        const pane = row.closest(".pvcp-pane") || body;
-        const petId = pane.classList && pane.classList.contains("pvcp-pane") ? pane.dataset.pet : null;
-        const isHid = (i) => Number(i.species_hidden) === 1 || Number(i.rule_hidden) === 1 || Number(i.kind_hidden) === 1 || Number(i.tpl_hidden) === 1 || Number(i.pet_hidden) === 1;
-        const items = (c.checklist || []).filter((i) => {
-          if (Number(i.pet_hidden) === 1) return false;
-          if (!petId) return true;
-          return (i.pet_id || c.pet_id) === petId;
-        });
-        const shown = items.filter((i) => !isHid(i));
-        const done = shown.filter((i) => ["verified", "not_applicable"].includes(i.status)).length;
-        const hiddenN = items.filter(isHid).length;
-        const h = [...pane.querySelectorAll("h3")].find((n) => /Checklist giấy tờ/.test(n.textContent || ""));
-        const small = h && h.querySelector(".small.muted");
-        if (small) small.textContent = `${done}/${shown.length} đã kiểm tra${hiddenN ? ` · ${hiddenN} mục không áp dụng` : ""}`;
-        toast("Đã cập nhật checklist");
-      } catch (err) {
-        sel.value = prev;
-        toast(err.message);
-      } finally { sel.disabled = false; }
-    });
-  });
-  body.querySelectorAll("[data-ckfile]").forEach((b) => {
-    if (b.dataset.ckBound) return;
-    b.dataset.ckBound = "1";
-    b.addEventListener("click", () => openChecklistFile(c, b.dataset.ckfile, reopen));
-  });
+  bindCkRows14(c, body, reopen);
   const ckSync = async () => {
     try {
       const r = await post(`/api/cases/${id}/checklist/init`);

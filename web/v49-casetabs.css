@@ -84,3 +84,24 @@
   border: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600;
 }
 .drawer.is-case .pvc-act-btns .pvk-more-menu button#btnHideOverdue.crm-icon-btn { color: var(--danger); }
+
+/* v2.00 · Tab Giấy tờ: mỗi giấy tờ một dòng như hồ sơ bé (lớp .pvq-* dùng chung, chế độ tối đã có sẵn).
+   Phần thêm ở đây chỉ dùng biến màu var(--…) nên chế độ tối tự theo. */
+.pvd-cks { gap: 2px; margin-top: 4px; }
+.pvd-cks .pvq-ck { padding: 9px 0; row-gap: 8px; }
+.pvd-name { flex: 1 1 180px; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 2px 0; margin: 0; border: 0; background: none; box-shadow: none; text-align: left; font: inherit; color: var(--heading); cursor: pointer; }
+.pvd-name:hover .pvd-l, .pvd-name:focus-visible .pvd-l { text-decoration: underline; text-underline-offset: 3px; }
+.pvd-l { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.pvd-tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pvd-tag.is-req { color: var(--orange); background: var(--orange-soft); border-color: transparent; }
+.pvd-tag.is-parent { color: var(--info); background: var(--info-soft); border-color: transparent; }
+.pvd-tag.is-warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.pvd-cks .pvq-seg button { height: 36px; padding: 0 12px; font-size: 13.5px; }
+.pvd-cks .pvq-seg button:disabled:not(.on) { opacity: .45; cursor: not-allowed; }
+.pvd-cks .pvq-seg > .pvq-upi { width: 44px; min-height: 36px; }
+.pvd-ck.is-na .pvd-l { color: var(--muted); text-decoration: line-through; }
+.pvd-ck.ck-hidden { color: var(--muted); font-size: 13px; }
+.pvd-ck.ck-hidden .pvq-ck-l { color: var(--muted); }
+.pvd-hid { margin: 6px 0 2px; }
+.pvd-hid > summary { cursor: pointer; padding: 8px 0; font-size: 13px; color: var(--muted); list-style-position: inside; }
+.pvd-sheet-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }

@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v2.00 — Tab Giấy tờ trong ca gọn như hồ sơ bé, xem PDF ngay trong app
+- Mỗi giấy tờ còn **một dòng**: biểu tượng + tên + nhãn gọn **Bắt buộc** / **Ba mẹ gửi** (hoặc Thú y, Chi cục), rồi 3 nút **Thiếu · Đã nhận · Đã kiểm tra** bấm 1 lần là đổi (không còn ô chọn thả xuống). Cùng kiểu với bảng giấy tờ trong hồ sơ bé.
+- Cuối dòng: có tệp thì nút **👁** mở ngay trình xem chung (ảnh, PDF vẽ bằng pdf.js, phóng to, In, Tải về), không tải tệp về máy; chưa có tệp thì nút **⬆** tải lên (mục đang thiếu tự chuyển Đã nhận như trước). Mục có nhiều tệp, hoặc hộ chiếu / CCCD ba mẹ (tệp lưu ở hồ sơ khách), thì 👁 mở bảng chi tiết.
+- Bấm **tên giấy tờ** mở bảng chi tiết: mô tả, giờ nhận, người kiểm tra, các tệp (bấm để xem), Tải thêm, Gắn link, Không áp dụng / Áp dụng lại (người có quyền kiểm tra). Mô tả và giờ nhận không còn chiếm chỗ trên danh sách.
+- Mục không áp dụng (ẩn theo nước, loài, loại ca, template) gom vào một dòng gập "N mục không áp dụng cho ca này".
+- Quyền giữ như cũ: không có quyền kiểm tra thì nút Đã kiểm tra khoá; chỉ xem thì hiện chữ trạng thái và nút 👁. Kiểm thử mới `scripts/case-docs-unit.mjs`. Không đổi API, không đổi schema D1.
+
 ## v1.99 — Kho tệp: xem, chọn, xoá tệp ở một chỗ
 - Trang mới **Kho tệp** (`#files`, menu Thêm › Công việc trên điện thoại, thanh bên › Dữ liệu khác trên máy tính): mọi tệp và link của ca, bé và ba mẹ, mới nhất trước, không phải mở từng ca.
 - Tìm theo tên tệp, nhãn, mã ca, tên ba mẹ, tên bé, mục giấy tờ; lọc **Ảnh / PDF / Khác / Link**; nút **Của tôi** (ca / khách tôi phụ trách hoặc tôi tải lên). 60 tệp mỗi lần, có Xem thêm.
