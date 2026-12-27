@@ -2,6 +2,13 @@
 
 Mới nhất ở trên. Mỗi PR thêm tính năng ghi một mục ở đầu tệp này.
 
+## v1.99 — Kho tệp: xem, chọn, xoá tệp ở một chỗ
+- Trang mới **Kho tệp** (`#files`, menu Thêm › Công việc trên điện thoại, thanh bên › Dữ liệu khác trên máy tính): mọi tệp và link của ca, bé và ba mẹ, mới nhất trước, không phải mở từng ca.
+- Tìm theo tên tệp, nhãn, mã ca, tên ba mẹ, tên bé, mục giấy tờ; lọc **Ảnh / PDF / Khác / Link**; nút **Của tôi** (ca / khách tôi phụ trách hoặc tôi tải lên). 60 tệp mỗi lần, có Xem thêm.
+- Bấm tệp để xem (trình xem chung: phóng to, In, Tải về); chạm ô vuông để chọn nhiều, rồi **Tải về** hoặc **Xoá** (hộp xác nhận nêu số tệp và tên; xoá mềm, ghi nhật ký, lý do "Xoá từ Kho tệp"). Mỗi tệp có link về đúng ca / ba mẹ. Nút **Tải lên** mở hộp tải tệp sẵn có.
+- API: `GET /api/attachments/all` (chỉ nhân viên, đối tác 403), `POST /api/attachments/bulk-delete` (quyền `documents.delete`, tối đa 100 tệp, kiểm quyền và ghi audit từng tệp). Không đổi schema D1.
+- `smoke.sh` thêm 14 kiểm tra KT: (lọc, tìm, chia trang, đối tác bị chặn, Sales không xoá, xoá nhiều, tệp đã xoá biến mất).
+
 ## v1.98 — Danh sách Ca: nhân viên mở "Của tôi", bớt trùng với Hôm nay
 - Nhân viên (Sales, Giấy tờ, Vận hành) mở trang Ca ở tab xem **Của tôi**; tab xem còn Của tôi · Bay 7 ngày · Tất cả. Bỏ "Hôm nay" và "Quá hạn" cho nhân viên vì việc trễ / hôm nay đã ở màn Hôm nay.
 - Admin mở ở **Tất cả**, giữ đủ tab (Hôm nay, Quá hạn, Bay 7 ngày, Chưa giao) để lọc cả nhóm. Đối tác không đổi.
