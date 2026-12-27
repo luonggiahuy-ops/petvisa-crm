@@ -567,10 +567,10 @@
     /* v1.56: bảng gọn kiểu ClickUp — nhóm theo giai đoạn, dòng thấp, nút phụ chỉ hiện khi rê chuột */
     const groups = groupsOf(rows);
     return `<table class="pv18-table pvl-table"><thead><tr>
-      <th class="pvc-th-bulk"><span class="sr-only">Chọn</span></th><th class="pvl-c-pet">Khách · bé</th><th class="pvl-c-route">Tuyến bay</th><th class="pvl-c-stage">Giai đoạn</th>${isPartner() ? "" : `<th class="pvl-c-owner">Phụ trách</th>`}<th class="pvl-c-next">Việc tiếp theo</th><th class="pvl-c-docs" title="Giấy tờ còn thiếu">Giấy tờ</th>
+      <th class="pvc-th-bulk"><span class="sr-only">Chọn</span></th><th class="pvl-c-pet">Khách · bé · giấy tờ</th><th class="pvl-c-route">Tuyến bay · ngày bay</th><th class="pvl-c-stage">${isPartner() ? "Giai đoạn" : "Giai đoạn · phụ trách"}</th><th class="pvl-c-next">Việc tiếp theo</th>
       <th class="pv18-th-acts pvl-c-acts"><span class="sr-only">Thao tác</span></th>
     </tr></thead>${groups.map((g) => `<tbody class="pvl-group ${g.collapsed ? "is-collapsed" : ""}" data-group="${g.k}">
-      <tr class="pvl-ghead"><td colspan="${isPartner() ? 7 : 8}">${groupHeadHtml(g)}</td></tr>
+      <tr class="pvl-ghead"><td colspan="6">${groupHeadHtml(g)}</td></tr>
       ${g.rows.map((r, i) => rowHtml(r, i, g.rows, today)).join("")}
     </tbody>`).join("")}</table>`;
   }
@@ -584,11 +584,9 @@
     return `<tr class="pv18-row pvl-row${ownerGroupClass(rows, i)}" data-case-row="${esc(r.id)}" data-owner="${esc(r.customer_id || "")}" tabindex="0" aria-label="Mở ca ${esc(r.case_number || "")}" title="Cập nhật ${esc(up.text)}">
         <td class="pvc-td-bulk"><input type="checkbox" class="crm-bulk" data-id="${esc(r.id)}" aria-label="Chọn ${esc(r.case_number || "")}" /></td>
         <td class="pvx-td-pet"><div class="pvx-td-head"><button type="button" class="pvx-owner" data-pvx-cust="${esc(r.customer_id || "")}">${sn.prefix ? `<span class="pvx-sal">${esc(sn.prefix)}</span>` : ""}<span class="pvx-owner-name">${esc(sn.name)}</span></button><span class="pvx-cnum">${esc(r.case_number || "")}</span></div>${typeof pvReqOwnerHtml === "function" ? `<div class="pvr-ownerline" data-pvx-ownreq="${esc(r.id)}" role="button" tabindex="0" title="Xem việc của khách">${pvReqOwnerHtml(r)}</div>` : ""}${petsListHtml(r)}</td>
-        <td><div class="pvx-route-inline">${flagRouteHtml(r)}<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>${kind}</div><div class="pvl-sub">${fl.html}</div></td>
-        <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${hhMiss ? `<span class="pvl-warn" title="Thiếu nguồn chia HH (cần trước khi Hoàn tất)">${ico("alert", 13)}</span>` : ""}</div></td>
-        ${isPartner() ? "" : `<td><div class="pvx-staffcell">${staffStackHtml(r)}<span class="pvx-staffname ${r.primary_owner_name ? "" : "none"}">${esc(r.primary_owner_name || (typeof pvCanClaimCase === "function" && pvCanClaimCase(r) ? "" : "Chưa nhận"))}</span>${!(typeof pvIsAdmin === "function" && pvIsAdmin()) && typeof pvCanClaimCase === "function" && pvCanClaimCase(r) ? `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} Nhận ca</button>` : ""}</div></td>`}
+        <td><div class="pvx-route-inline">${flagRouteHtml(r)}${r.route_to_iata ? "" : `<span class="pvl-dest">${esc(shortDest(r.destination_name || "") || "—")}</span>`}${kind}</div><div class="pvl-sub">${fl.html}</div></td>
+        <td><div class="pvl-stagecell">${archPill(r)}${stagePickHtml(r)}${priorityTag(r)}${isPartner() ? "" : staffStackHtml(r)}${!isPartner() && !(typeof pvIsAdmin === "function" && pvIsAdmin()) && typeof pvCanClaimCase === "function" && pvCanClaimCase(r) ? `<button type="button" class="pvl-claim" data-act="claim" data-id="${esc(r.id)}">${ico("user", 13)} Nhận ca</button>` : ""}</div>${hhMiss ? `<div class="pvl-warn-txt" title="Cần nguồn chia hoa hồng trước khi Hoàn tất">${ico("alert", 12)} Thiếu nguồn HH</div>` : ""}</td>
         <td>${na ? `<div class="pvx-remind ${na.cls}">${ico(na.cls === "over" ? "alert" : na.cls === "today" ? "clock" : "bell", 14)}<span class="pvx-remind-text"><b>${esc(na.label)}</b> · ${esc(na.when)}</span></div>` : `<span class="pvl-sub">—</span>`}</td>
-        <td>${Number(r.checklist_total || 0) ? docsBadge(r) : `<span class="pvl-sub" title="Chưa có checklist giấy tờ">—</span>`}</td>
         <td class="pv18-td-acts pvl-td-acts">${hoverActions(r)}</td>
       </tr>`;
   }
